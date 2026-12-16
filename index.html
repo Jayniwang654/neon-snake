@@ -35,44 +35,83 @@
   .wrap{ max-width:1120px; margin:0 auto; padding:14px 14px 28px; }
 
   /* ---------- HUD ---------- */
-  /* 分數/最高分欄加寬（會破萬、破百萬），生命/連擊縮窄，總寬不變不擠壓 */
-  .hud{ display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1.55fr) minmax(0,1.05fr) minmax(0,.82fr) minmax(0,.88fr) minmax(0,.66fr); gap:8px; margin-bottom:12px; }
-  .stat{
+  /* 單一面板＋分隔線，依重要性分級：分數最大，生命/等級次之，
+     最高分/金幣/連擊小字。桌機一列六欄，手機兩列三欄（見下方 media）。 */
+  .hud{
+    display:grid; align-items:stretch;
+    grid-template-columns:minmax(0,1.75fr) minmax(0,.85fr) minmax(0,1.05fr) minmax(0,1.35fr) minmax(0,1fr) minmax(0,.85fr);
     background:linear-gradient(180deg,var(--panel2),var(--panel));
-    border:1px solid var(--line); border-radius:14px;
-    padding:8px 2px 7px; text-align:center; min-width:0; overflow:hidden;
+    border:1px solid var(--line); border-radius:16px;
+    padding:10px 6px; margin-bottom:8px;
   }
-  .stat .label{ font-size:11px; letter-spacing:.12em; color:var(--dim); font-weight:700; }
+  .stat{
+    display:flex; flex-direction:column; justify-content:center; gap:1px;
+    padding:2px 14px; min-width:0; overflow:hidden;
+  }
+  .stat + .stat{ border-left:1px solid rgba(30,42,82,.75); }
+  .stat .label{
+    display:flex; align-items:baseline; gap:8px;
+    font-size:11px; letter-spacing:.14em; color:var(--dim); font-weight:700; white-space:nowrap;
+  }
   .stat .value{
     font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800;
-    font-size:clamp(15px,4.2vw,25px); line-height:1.25; white-space:nowrap;
-    overflow:hidden; max-width:100%;
-    text-shadow:0 0 14px rgba(34,211,238,.55);
+    font-size:17px; line-height:1.3; white-space:nowrap;
+    overflow:hidden; max-width:100%; font-variant-numeric:tabular-nums;
   }
+  /* 分級字級：分數 > 生命/等級 > 最高分/金幣/連擊 */
+  .stat.score .value{ font-size:clamp(26px,4.6vw,38px); line-height:1.12; color:var(--cyan);
+    text-shadow:0 0 16px rgba(34,211,238,.55); }
+  .stat.level .value{ font-size:clamp(20px,3.4vw,27px); color:var(--violet);
+    text-shadow:0 0 14px rgba(167,139,250,.55); }
+  .stat.best .value{ color:var(--gold); text-shadow:0 0 12px rgba(251,191,36,.45); }
+  .stat.coins .value{ color:#fde68a; text-shadow:0 0 12px rgba(251,191,36,.55); }
+  .stat.combo .value{ color:var(--pink); text-shadow:0 0 12px rgba(244,114,182,.5); }
   /* 依顯示字元數（含千分位逗號）分級縮字：12,345=d6、123,456=d7、1,234,567=d9。
-     下限壓低避免窄螢幕被 min 值卡住溢出；JS fitHudText 再實測寬度保證塞得進格子。 */
-  .stat .value.d5{ font-size:clamp(12.5px,3.6vw,22px); }
-  .stat .value.d6{ font-size:clamp(11.5px,3.35vw,21px); }
-  .stat .value.d7{ font-size:clamp(10px,2.95vw,18.5px); }
-  .stat .value.d8{ font-size:clamp(9px,2.6vw,16px); }
-  .stat .value.d9{ font-size:clamp(8px,2.3vw,14.5px); }
-  .stat .value.d10{ font-size:clamp(7px,2.05vw,13px); }
-  .stat.score .value{ color:var(--cyan); }
-  .stat.best .value{ color:var(--gold); text-shadow:0 0 14px rgba(251,191,36,.5); }
-  .stat.coins .value{ color:#fde68a; text-shadow:0 0 14px rgba(251,191,36,.65); }
-  .stat.level .value{ color:var(--violet); text-shadow:0 0 14px rgba(167,139,250,.55); }
-  .stat.combo .value{ color:var(--pink); text-shadow:0 0 14px rgba(244,114,182,.55); }
-  .lives{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800; font-size:clamp(12.5px,3.5vw,20px); line-height:1.5; white-space:nowrap; overflow:hidden; }
+     JS fitHudText 再實測實際寬度，保證塞得進格子不超格。 */
+  .stat.score .value.d5{ font-size:clamp(23px,4.1vw,34px); }
+  .stat.score .value.d6{ font-size:clamp(21px,3.8vw,31px); }
+  .stat.score .value.d7{ font-size:clamp(18px,3.3vw,27px); }
+  .stat.score .value.d8{ font-size:clamp(16px,2.9vw,24px); }
+  .stat.score .value.d9{ font-size:clamp(14px,2.6vw,21px); }
+  .stat.score .value.d10{ font-size:clamp(12px,2.3vw,19px); }
+  .stat.best .value.d6, .stat.coins .value.d6{ font-size:15px; }
+  .stat.best .value.d7, .stat.coins .value.d7{ font-size:13.5px; }
+  .stat.best .value.d8, .stat.coins .value.d8{ font-size:12px; }
+  .stat.best .value.d9, .stat.coins .value.d9{ font-size:11px; }
+  .stat.best .value.d10, .stat.coins .value.d10{ font-size:10px; }
+  .lives{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800;
+    font-size:clamp(19px,3.2vw,26px); line-height:1.3; white-space:nowrap; overflow:hidden; }
   .lives .num{ color:var(--text); }
   .lives .on{ color:var(--red); text-shadow:0 0 10px rgba(251,113,133,.8); }
   .lives .off{ color:#2a3358; }
-  .combo-bar{ height:4px; border-radius:2px; background:#1a2347; margin:3px 8px 2px; overflow:hidden; }
-  .level-bar{ height:4px; border-radius:2px; background:#1a2347; margin:3px 8px 2px; overflow:hidden; }
+  .level-prog{ font-size:10.5px; letter-spacing:0; color:var(--dim); font-weight:700; white-space:nowrap; }
+  .combo-bar, .level-bar{ height:4px; border-radius:2px; background:#1a2347;
+    margin-top:4px; overflow:hidden; }
   .level-bar i{ display:block; height:100%; width:0%; border-radius:2px;
     background:linear-gradient(90deg,var(--violet),var(--cyan)); transition:width .2s ease; }
-  .level-prog{ font-size:10.5px; color:var(--dim); font-weight:700; line-height:1.35; white-space:nowrap; }
   .combo-bar i{ display:block; height:100%; width:0%; border-radius:2px;
     background:linear-gradient(90deg,var(--pink),var(--gold)); transition:width .12s linear; }
+
+  /* ---------- 通知條（計分欄下方，預留高度，不遮擋棋盤） ---------- */
+  .notice-bar{ position:relative; height:38px; margin-bottom:10px; }
+  .toast, .banner{
+    position:absolute; left:50%; top:50%; z-index:7;
+    transform:translate(-50%,-50%) translateY(4px);
+    max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    border-radius:999px; pointer-events:none; opacity:0;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast{
+    background:rgba(10,16,38,.88); border:1px solid var(--line);
+    padding:6px 16px; font-size:13.5px; font-weight:700; line-height:1.45;
+  }
+  .banner{
+    background:rgba(38,26,4,.92); border:1.5px solid rgba(251,191,36,.75);
+    padding:6px 18px; box-shadow:0 0 18px rgba(251,191,36,.35);
+  }
+  .toast.show, .banner.show{ opacity:1; transform:translate(-50%,-50%) translateY(0); }
+  .banner .big{ display:inline; font-size:16px; font-weight:900; letter-spacing:.05em; color:var(--gold); }
+  .banner .sub{ display:inline; margin-left:8px; color:var(--text); font-weight:700; font-size:13px; }
 
   /* ---------- Layout ---------- */
   .stage{ display:grid; grid-template-columns:minmax(0,1fr) 308px; gap:16px; align-items:start; }
@@ -156,26 +195,6 @@
   @media (max-width:520px){ .over-stats{ gap:6px 14px; font-size:13px; } .over-stats b{ font-size:15px; } }
   .new-best{ color:var(--gold); font-weight:900; letter-spacing:.1em; text-shadow:0 0 14px rgba(251,191,36,.7); }
 
-  .toast{
-    position:absolute; left:50%; top:14px; transform:translateX(-50%) translateY(-8px); z-index:7;
-    background:rgba(8,12,28,.93); border:1px solid var(--line); border-radius:16px;
-    padding:7px 16px; font-size:14px; font-weight:700; line-height:1.45; text-align:center;
-    opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease;
-    max-width:94%;
-  }
-  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
-  .banner{
-    position:absolute; left:50%; top:34%; transform:translate(-50%,-50%) scale(.8); z-index:7;
-    text-align:center; pointer-events:none; opacity:0; transition:all .18s ease; width:94%;
-  }
-  .banner.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
-  .banner .big{
-    font-size:clamp(34px,9vw,56px); font-weight:900; letter-spacing:.1em; line-height:1.15;
-    background:linear-gradient(90deg,var(--gold),var(--pink));
-    -webkit-background-clip:text; background-clip:text; color:transparent;
-    filter:drop-shadow(0 0 18px rgba(251,191,36,.55));
-  }
-  .banner .sub{ color:var(--text); font-weight:700; font-size:15px; text-shadow:0 2px 10px #000; }
   .buffer-count{
     position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); z-index:7;
     text-align:center; pointer-events:none; width:94%;
@@ -194,10 +213,11 @@
   }
   @media (prefers-reduced-motion: reduce){ .buffer-count .num.pop{ animation:none; } }
 
-  /* 技能三選一 */
-  .skill-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; width:100%; }
+  /* 技能四選一：2x2 排列，手機也好點選 */
+  .skill-row{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px; width:100%; max-width:560px; }
   .skill-card{
-    flex:1 1 140px; max-width:180px; text-align:left; color:var(--text);
+    text-align:left; color:var(--text);
     background:linear-gradient(180deg,#131c42,#0b1026); border:1.5px solid var(--line);
     border-radius:16px; padding:14px 13px; transition:all .13s ease;
   }
@@ -334,6 +354,9 @@
     .rank-table .col-level, .rank-table .col-kills{ display:none; }
   }
   .rank-medal{ font-size:16px; }
+  .rank-filter{ display:flex; flex-direction:column; gap:7px; margin-bottom:12px; }
+  .rank-filter .seg button{ flex:1 1 22%; padding:7px 2px; font-size:13.5px; min-height:40px; }
+  .rank-filter .seg button:disabled{ opacity:.35; }
   .empty-note{ color:var(--dim); text-align:center; padding:26px 10px; line-height:1.8; font-size:14px; }
 
   @media (max-width:900px){
@@ -341,8 +364,21 @@
     .board-frame{ width:min(94vw, 54dvh, 640px); margin:0 auto; }
     .pad{ display:block; }
     .side{ width:min(94vw,640px); margin:0 auto; }
-    .hud{ width:min(94vw,640px); margin-left:auto; margin-right:auto; gap:5px; }
-    .stat .label{ font-size:10px; letter-spacing:.05em; }
+    .hud{ width:min(94vw,640px); margin:0 auto 8px; padding:8px 2px;
+      grid-template-columns:minmax(0,1.55fr) minmax(0,.95fr) minmax(0,1.15fr);
+      grid-template-areas:"score lives level" "best coins combo"; row-gap:8px; }
+    .stat{ padding:2px 10px; }
+    .stat.score{ grid-area:score; } .stat.best{ grid-area:best; }
+    .stat.coins{ grid-area:coins; } .stat.combo{ grid-area:combo; }
+    .stat.level{ grid-area:level; }
+    .hud .stat:nth-child(2){ grid-area:lives; }
+    /* 第二列上方加分隔線、欄間分隔線只留列內 */
+    .stat.best, .stat.coins, .stat.combo{ border-top:1px solid rgba(30,42,82,.75); padding-top:7px; }
+    .stat.best{ border-left:0; }
+    .stat .label{ font-size:10px; letter-spacing:.08em; gap:5px; }
+    .notice-bar{ width:min(94vw,640px); margin:0 auto 10px; height:36px; }
+    .toast{ font-size:12.5px; padding:5px 12px; }
+    .banner .big{ font-size:14.5px; } .banner .sub{ font-size:12px; }
     .shop-grid{ grid-template-columns:1fr 1fr; }
     /* 手機棋盤較矮，選單（含 ID 欄）要完整塞進覆蓋層 */
     .overlay{ gap:7px; padding:10px 12px; }
@@ -353,6 +389,12 @@
     .overlay .btn{ padding:10px 26px; font-size:16px; }
     .menu-entries{ gap:6px; }
     .menu-entries button{ padding:7px 11px; font-size:13px; min-height:40px; }
+    .skill-row{ gap:8px; }
+    .skill-card{ padding:10px 11px; border-radius:13px; }
+    .skill-card .ic{ font-size:20px; }
+    .skill-card .nm{ font-size:14.5px; }
+    .skill-card .ds{ font-size:11.5px; line-height:1.5; }
+    .skill-card .key{ display:none; }
   }
   @media (pointer:coarse) and (min-width:901px){ .pad{ display:block; } }
   @media (prefers-reduced-motion: reduce){ .btn,.seg button,.toast,.banner,.skill-card{ transition:none; } }
@@ -363,21 +405,25 @@
 
   <div class="hud" aria-label="遊戲狀態">
     <div class="stat score"><div class="label">分數</div><div class="value" id="hudScore">0</div></div>
+    <div class="stat"><div class="label">生命</div><div class="lives" id="hudLives"></div></div>
+    <div class="stat level"><div class="label">等級<span class="level-prog" id="levelProg">0/5 顆</span></div>
+      <div class="value" id="hudLevel">1</div>
+      <div class="level-bar"><i id="levelFill"></i></div></div>
     <div class="stat best"><div class="label">最高分</div><div class="value" id="hudBest">0</div></div>
     <div class="stat coins"><div class="label">金幣</div><div class="value" id="hudCoins">0</div></div>
-    <div class="stat"><div class="label">生命</div><div class="lives" id="hudLives"></div></div>
-    <div class="stat level"><div class="label">等級</div><div class="value" id="hudLevel">1</div>
-      <div class="level-bar"><i id="levelFill"></i></div><div class="level-prog" id="levelProg">0/5 顆</div></div>
     <div class="stat combo"><div class="label">連擊</div><div class="value" id="hudCombo">×1</div>
       <div class="combo-bar"><i id="comboFill"></i></div></div>
+  </div>
+
+  <div class="notice-bar" aria-live="polite">
+    <div class="toast" id="toast" role="status"></div>
+    <div class="banner" id="banner"><span class="big" id="bannerBig"></span><span class="sub" id="bannerSub"></span></div>
   </div>
 
   <div class="stage">
     <div class="board-col">
       <div class="board-frame" id="boardFrame">
         <canvas id="game" aria-label="貪食蛇遊戲畫面"></canvas>
-        <div class="toast" id="toast" role="status"></div>
-        <div class="banner" id="banner"><div class="big" id="bannerBig"></div><div class="sub" id="bannerSub"></div></div>
         <div class="buffer-count" id="bufferCount" hidden aria-live="polite">
           <div class="num" id="bufferNum">3</div>
           <div class="hint">緩衝中，蛇暫停移動 — 可先按方向鍵預輸入轉向</div>
@@ -385,7 +431,7 @@
 
         <div class="overlay" id="menuOverlay">
           <h1>霓虹貪食蛇</h1>
-          <p>六種模式、AI 敵蛇、縮圈毒圈、升級技能三選一。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
+          <p>六種模式、AI 敵蛇、縮圈毒圈、升級技能四選一。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
           <div class="id-field" id="idField">
             <div class="id-row">
               <label for="playerIdInput">玩家 ID</label>
@@ -431,6 +477,7 @@
           <h2>遊戲結束</h2>
           <div class="big-score" id="overScore">0</div>
           <div class="over-player" id="overPlayer"></div>
+          <div class="over-player" id="overRank" style="color:var(--gold);font-weight:900"></div>
           <div class="new-best" id="newBest" hidden>★ 新紀錄！ ★</div>
           <div class="over-stats">
             <span>最高分<b id="overBest">0</b></span>
@@ -508,7 +555,7 @@
         <div class="entry-grid">
           <button data-panel="shop">🛒 商店<small>皮膚與棋盤主題</small></button>
           <button data-panel="ach">🏆 成就<small id="achSummary">0 / 0 已解鎖</small></button>
-          <button data-panel="rank">📊 排行榜<small>依玩家 ID 登錄成績</small></button>
+          <button data-panel="rank">📊 排行榜<small>依模式＋難度分榜</small></button>
           <button id="dailyBtn">📅 每日挑戰<small id="dailySummary">日期種子棋盤</small></button>
         </div>
         <p class="daily-note" id="dailyNote"></p>
@@ -521,14 +568,14 @@
           <span><span class="orb" style="background:#e11d48;color:#fff">櫻</span>櫻桃 15 分</span>
           <span><span class="orb" style="background:#fde047">蕉</span>香蕉 25 分，長 2 節</span>
           <span><span class="orb" style="background:#a855f7;color:#fff">葡</span>葡萄 30 分</span>
-          <span><span class="orb" style="background:#f472b6">莓</span>莓果 20 分，連擊時間延長</span>
+          <span><span class="orb" style="background:#f472b6">莓</span>莓果 20 分，連擊時間延長（限時）</span>
           <span><span class="orb" style="background:#22c55e">瓜</span>西瓜 40 分，長 3 節（稀有）</span>
-          <span><span class="orb" style="background:#ef4444;color:#fff">辣</span>辣椒 15 分，短暫加速衝刺</span>
+          <span><span class="orb" style="background:#ef4444;color:#fff">辣</span>辣椒 15 分，短暫加速衝刺（限時）</span>
           <span><span class="orb" style="background:#facc15">檸</span>檸檬 15 分，短暫減速好操控</span>
-          <span><span class="orb" style="background:#fbbf24">星</span>星星果 80 分 + 短暫無敵（極稀有）</span>
-          <span><span class="orb" style="background:#78716c;color:#fff">菇</span>毒蘑菇：扣分、縮短、斷連擊，避開！</span>
+          <span><span class="orb" style="background:#fbbf24">星</span>星星果 80 分 + 短暫無敵（限時、極稀有）</span>
+          <span><span class="orb" style="background:#78716c;color:#fff">菇</span>毒蘑菇（限時）：扣分、縮短、斷連擊，避開！</span>
           <span><span class="orb" style="background:#f59e0b">金</span>金蘋果限時 50 分</span>
-          <span><span class="orb" style="background:#38bdf8">護</span>護盾：擋一次致命撞擊</span>
+          <span><span class="orb" style="background:#38bdf8">護</span>護盾：擋一次致命撞擊，撞掉後 1.5 秒無敵緩衝</span>
           <span><span class="orb" style="background:#e2e8f0">幽</span>幽靈：5 秒穿牆穿身</span>
           <span><span class="orb" style="background:#a78bfa">慢</span>慢動作：全場減速 6 秒</span>
           <span><span class="orb" style="background:#fbbf24">倍</span>雙倍分（技能重選升倍率與時長）</span>
@@ -543,7 +590,7 @@
         <div class="keys">
           移動 <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><br>
           加速 按住 <kbd>空白鍵</kbd>（AI 對戰中加速會消耗長度）<br>
-          暫停 <kbd>P</kbd> / <kbd>Esc</kbd> · 選技能 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><br>
+          暫停 <kbd>P</kbd> / <kbd>Esc</kbd> · 選技能 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><br>
           手機 滑動棋盤，或用螢幕方向鍵
         </div>
       </div>
@@ -567,7 +614,7 @@
 "use strict";
 /* ================= 霓虹貪食蛇 =================
    玩法概念參考多款公開作品：經典貪食蛇、slither 類 AI 敵蛇、
-   縮圈大逃殺、RPG 技能三選一、金幣商店 / 成就 / 每日挑戰。 */
+   縮圈大逃殺、RPG 技能四選一、金幣商店 / 成就 / 每日挑戰。 */
 var COLS = 24, ROWS = 24;
 var canvas = document.getElementById("game");
 var ctx = canvas.getContext("2d");
@@ -609,18 +656,19 @@ var POWER_TYPES = [
   { id:"life",   ch:"命", color:"#fb7185", label:"加命" }
 ];
 /* 果實：分數/成長/金幣/稀有度（weight 越大越常見）各不相同。
-   main = 常駐果實；special = 限時出現的特殊果實（含毒蘑菇）。 */
+   場上總顆數固定（原本蘋果的數量），種類在每次生成時隨機決定；
+   main = 不限時；其餘（莓果/辣椒/星星果/毒蘑菇）限時，過期換新的一顆。 */
 var FRUITS = {
   apple:      { name:"蘋果",   score:10, grow:1, coins:2,  color:"#fb7185", weight:34, main:true },
-  cherry:     { name:"櫻桃",   score:15, grow:1, coins:3,  color:"#fb7185", weight:18, main:true },
-  banana:     { name:"香蕉",   score:25, grow:2, coins:5,  color:"#fde047", weight:14, main:true },
-  grape:      { name:"葡萄",   score:30, grow:1, coins:6,  color:"#c084fc", weight:10, main:true },
+  cherry:     { name:"櫻桃",   score:15, grow:1, coins:3,  color:"#fb7185", weight:16, main:true },
+  banana:     { name:"香蕉",   score:25, grow:2, coins:5,  color:"#fde047", weight:12, main:true },
+  grape:      { name:"葡萄",   score:30, grow:1, coins:6,  color:"#c084fc", weight:9,  main:true },
   lemon:      { name:"檸檬",   score:15, grow:1, coins:3,  color:"#facc15", weight:8,  main:true },
   watermelon: { name:"西瓜",   score:40, grow:3, coins:8,  color:"#4ade80", weight:5,  main:true },
-  berry:      { name:"莓果",   score:20, grow:1, coins:4,  color:"#f9a8d4", weight:30 },
-  chili:      { name:"辣椒",   score:15, grow:0, coins:3,  color:"#fca5a5", weight:24 },
-  star:       { name:"星星果", score:80, grow:2, coins:12, color:"#fbbf24", weight:7 },
-  mushroom:   { name:"毒蘑菇", score:-30, grow:0, coins:0, color:"#a8a29e", weight:16 }
+  berry:      { name:"莓果",   score:20, grow:1, coins:4,  color:"#f9a8d4", weight:10 },
+  chili:      { name:"辣椒",   score:15, grow:0, coins:3,  color:"#fca5a5", weight:8 },
+  star:       { name:"星星果", score:80, grow:2, coins:12, color:"#fbbf24", weight:3 },
+  mushroom:   { name:"毒蘑菇", score:-30, grow:0, coins:0, color:"#a8a29e", weight:6 }
 };
 function pickWeightedKind(pool){
   var total = 0, k;
@@ -652,6 +700,25 @@ var best = 0;
 var stats = { foods:0, golds:0, maxCombo:1, maxLevel:1, kills:0, games:0,
               bestScore:0, powers:0, maxLen:0, dailyDone:false };
 var leaderboard = [];
+/* 排行榜依「模式＋難度」分榜，每日挑戰獨立一榜。
+   每筆成績記錄 modeKey/diffKey（或 daily），查詢時只取該組合。 */
+function currentCat(){
+  return (G && G.daily) ? "daily" : settings.mode + "|" + settings.diff;
+}
+function entryCat(e){
+  if(e.daily) return "daily";
+  if(e.modeKey && e.diffKey) return e.modeKey + "|" + e.diffKey;
+  return e.mode + "|" + e.diff; /* 舊資料相容 */
+}
+function catLabel(cat){
+  if(cat === "daily") return "每日挑戰";
+  var parts = cat.split("|");
+  return (MODES[parts[0]] || parts[0]) + " · " + ((DIFFS[parts[1]] || {}).name || parts[1]);
+}
+function entriesFor(cat){
+  return leaderboard.filter(function(e){ return entryCat(e) === cat; })
+    .sort(function(a,b){ return b.score - a.score; }).slice(0, 10);
+}
 /* 玩家 ID：開局前必填，成績以此 ID 登錄排行榜，方便判斷是誰的紀錄 */
 var playerId = "";
 function escapeHtml(s){
@@ -813,7 +880,7 @@ function fitHudText(el){
   }
 }
 function refitHud(){
-  ["hudScore","hudBest","hudCoins","hudLevel","hudCombo","hudLives","levelProg","overScore"]
+  ["hudScore","hudBest","hudCoins","hudLevel","hudCombo","hudLives","overScore"]
     .forEach(function(id){ var el = $(id); if(el){ delete el.dataset.fitKey; fitHudText(el); } });
 }
 function setHudValue(id, val){
@@ -837,7 +904,6 @@ function updateHUD(){
   var lvNeed = foodsNeeded(G ? G.level : 1);
   $("levelFill").style.width = Math.max(0, Math.min(100, lvProg / lvNeed * 100)) + "%";
   $("levelProg").textContent = fmtNum(lvProg) + "/" + fmtNum(lvNeed) + " 顆";
-  fitHudText($("levelProg"));
   setHudValue("hudCombo", "×" + (G ? G.combo : 1));
   var lives = G ? G.lives : 3;
   /* 生命改圖示+數字（♥×5），再多命也不會超格 */
@@ -852,8 +918,10 @@ function updateHUD(){
 function updateFx(){
   /* 緩衝期計時凍結，道具條不要先扣再跳回來 */
   var t = (state === "buffer" && bufferStart) ? bufferStart : now();
-  $("fxShield").classList.toggle("show", !!(G && G.shieldCharges > 0));
-  if(G) $("fxShieldText").textContent = "護盾 ×" + G.shieldCharges;
+  var invulnLeft = G ? G.invulnUntil - t : 0;
+  $("fxShield").classList.toggle("show", !!(G && (G.shieldCharges > 0 || invulnLeft > 0)));
+  if(G) $("fxShieldText").textContent = "護盾 ×" + G.shieldCharges +
+    (invulnLeft > 0 ? " · 無敵 " + (invulnLeft/1000).toFixed(1) + " 秒" : "");
   if(G) $("fxDoubleText").textContent = "得分 ×" + G.mods.doubleMult;
   if(G) $("fxMagnetText").textContent = "磁吸 " + G.mods.magnetRange + " 格";
   var calmOn = !!(G && G.mods.calmMult < 1);
@@ -876,18 +944,36 @@ function toggleFx(chip, bar, on, frac){
   $(chip).classList.toggle("show", !!on);
   if(on) $(bar).style.width = Math.max(0, Math.min(100, frac*100)) + "%";
 }
+/* 通知顯示在計分欄下方的通知條，不遮擋棋盤；多則訊息排隊依序顯示不互相蓋掉 */
+var toastQueue = [], toastBusy = false;
 function toast(msg, ms){
+  if(toastQueue.length >= 4) toastQueue.shift();
+  toastQueue.push({ msg:msg, ms:Math.min(ms || 2000, 2600) });
+  if(!toastBusy) nextToast();
+}
+function nextToast(){
+  var item = toastQueue.shift();
   var el = $("toast");
-  el.textContent = msg; el.classList.add("show");
+  if(!item){ toastBusy = false; el.classList.remove("show"); return; }
+  toastBusy = true;
+  el.textContent = item.msg;
+  el.title = item.msg;
+  el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, ms || 2000);
+  toastTimer = setTimeout(nextToast, item.ms);
 }
 function banner(big, sub){
+  /* 重要事件同樣走通知條（金色強調），遊玩中畫面中央不再出現大通知 */
   $("bannerBig").textContent = big;
   $("bannerSub").textContent = sub || "";
+  $("banner").title = big + (sub ? " " + sub : "");
+  $("toast").classList.remove("show");
   $("banner").classList.add("show");
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(function(){ $("banner").classList.remove("show"); }, 1600);
+  bannerTimer = setTimeout(function(){
+    $("banner").classList.remove("show");
+    if(toastBusy) $("toast").classList.add("show");
+  }, 2200);
 }
 function earnCoins(n, why){
   var v = Math.round(n * (G && G.mods ? G.mods.coinMult : 1));
@@ -953,24 +1039,26 @@ function freeCell(){
 }
 var MAIN_FRUITS = ["apple","cherry","banana","grape","lemon","watermelon"];
 var SPECIAL_FRUITS = ["berry","chili","star","mushroom"];
-function ensureFoods(){
-  var mains = G.foods.filter(function(f){ return !f.special; }).length;
+var ALL_FRUITS = MAIN_FRUITS.concat(SPECIAL_FRUITS);
+/* 場上果實總顆數維持原本蘋果版的數量（2 顆，額外食物技能才增加），
+   不因種類變多就一起出現很多顆：每次生成一顆時才隨機決定是哪一種，
+   限時種類過期後補一顆新的，總數不變。pool 僅開局用（先不出現毒蘑菇等限時種）。 */
+function ensureFoods(pool){
   var want = 2 + G.mods.extraFood;
-  while(mains < want){
+  while(G.foods.length < want){
     var c = freeCell(); if(!c) break;
-    G.foods.push({ x:c.x, y:c.y, kind:pickWeightedKind(MAIN_FRUITS) });
-    mains++;
+    var kind = pickWeightedKind(pool || ALL_FRUITS);
+    var f = { x:c.x, y:c.y, kind:kind };
+    if(SPECIAL_FRUITS.indexOf(kind) >= 0){
+      f.special = true;
+      f.until = now() + (kind === "mushroom" ? 14000 : 12000);
+    }
+    G.foods.push(f);
   }
 }
 function spawnGold(){
   var c = freeCell(); if(!c) return;
   G.gold = { x:c.x, y:c.y, until: now() + 6000 };
-}
-function spawnSpecialFood(){
-  var c = freeCell(); if(!c) return;
-  var kind = pickWeightedKind(SPECIAL_FRUITS);
-  G.foods.push({ x:c.x, y:c.y, kind:kind, special:true,
-                 until: now() + (kind === "mushroom" ? 14000 : 12000) });
 }
 function spawnPower(){
   var c = freeCell(); if(!c) return;
@@ -1016,15 +1104,15 @@ function newGame(isDaily){
     zoneInset:0, nextShrinkAt: now() + 14000, outsideSince:0,
     nextGoldAt: now() + 9000 + rand()*6000,
     nextPowerAt: now() + 5500 + rand()*4500,
-    nextSpecialAt: now() + 4500 + rand()*4000,
     boostAcc:0, coinsEarned:0,
     mods:{ magnetRange:4, magnetTime:8000, comboTime:4000, extraFood:0,
            coinMult:1, calmMult:1, scoreMult:1, doubleMult:2, doubleTime:10000 }
   };
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
-  /* 第一顆蘋果放在正前方讓玩家立刻有目標，第二顆隨機果實展現多樣性 */
+  /* 第一顆蘋果放在正前方讓玩家立刻有目標，第二顆隨機常駐果實；
+     總顆數與原本蘋果版相同（2 顆），限時種類之後生成時才隨機出現 */
   G.foods.push({ x:cx+6, y:cy, kind:"apple" });
-  ensureFoods();
+  ensureFoods(MAIN_FRUITS);
   if(settings.mode === "battle" && !isDaily)
     AI_DEFS.forEach(function(def, i){ G.ais.push(makeAI(def, i)); });
   updateHUD();
@@ -1083,7 +1171,7 @@ function startGame(isDaily){
 }
 function shiftTimers(shift){
   ["comboUntil","slowUntil","doubleUntil","magnetUntil","ghostUntil","chiliUntil","lemonUntil",
-   "invulnUntil","nextGoldAt","nextPowerAt","nextSpecialAt","nextShrinkAt","lastKillAt"]
+   "invulnUntil","nextGoldAt","nextPowerAt","nextShrinkAt","lastKillAt"]
     .forEach(function(k){ if(G[k]) G[k] += shift; });
   if(G.gold) G.gold.until += shift;
   if(G.power) G.power.until += shift;
@@ -1161,12 +1249,24 @@ function gameOver(){
   var bonus = Math.floor(G.score / 50);
   var gotBonus = bonus > 0 ? earnCoins(bonus) : 0;
   G.coinsEarned += gotBonus;
-  leaderboard.push({ id:playerId, score:G.score, mode:modeLabel(), diff:diffLabel(),
-                     foods:G.foodsEaten, level:G.level, kills:G.kills,
-                     when:new Date(), latest:true });
-  leaderboard.forEach(function(e){ if(e.score !== G.score || e.when.getTime() !== leaderboard[leaderboard.length-1].when.getTime()) e.latest = false; });
-  leaderboard.sort(function(a,b){ return b.score - a.score; });
-  leaderboard = leaderboard.slice(0, 10);
+  var cat = currentCat();
+  var entry = { id:playerId, score:G.score, mode:modeLabel(), diff:diffLabel(),
+                modeKey: G.daily ? "daily" : settings.mode,
+                diffKey: G.daily ? null : settings.diff, daily: !!G.daily,
+                foods:G.foodsEaten, level:G.level, kills:G.kills,
+                when:new Date(), latest:true };
+  leaderboard.forEach(function(e){ e.latest = false; });
+  leaderboard.push(entry);
+  /* 每個「模式＋難度」組合各保留前十名，不互相排擠 */
+  var keep = [];
+  var cats = {};
+  leaderboard.forEach(function(e){ cats[entryCat(e)] = true; });
+  Object.keys(cats).forEach(function(c){ keep = keep.concat(entriesFor(c)); });
+  if(keep.indexOf(entry) < 0) keep.push(entry); /* 本局未進前十也要能算名次顯示 */
+  leaderboard = keep;
+  var catEntries = leaderboard.filter(function(e){ return entryCat(e) === cat; })
+    .sort(function(a,b){ return b.score - a.score; });
+  var myRank = catEntries.indexOf(entry) + 1;
   if(G.daily && !daily.done && G.score >= daily.target){
     daily.done = true; stats.dailyDone = true;
     wallet.coins += daily.reward; G.coinsEarned += daily.reward;
@@ -1175,6 +1275,8 @@ function gameOver(){
   }
   $("overScore").textContent = fmtNum(G.score);
   $("overPlayer").innerHTML = "玩家 ID：<b>" + escapeHtml(playerId) + "</b> · 已登錄排行榜";
+  $("overRank").textContent = catLabel(cat) + "榜 " +
+    (myRank > 0 && myRank <= 10 ? "第 " + myRank + " 名" : "未進前十名");
   $("overBest").textContent = fmtNum(best);
   $("overFoods").textContent = fmtNum(G.foodsEaten);
   $("overCombo").textContent = "×" + fmtNum(G.maxCombo);
@@ -1261,21 +1363,26 @@ function floatText(cx, cy, text, color){
 }
 
 /* ---------- 死亡 / 重生 ---------- */
+var SHIELD_INVULN_MS = 1500;
 function die(cause){
   var head = G.snake[0], t = now();
   if(t < G.ghostUntil) return;
+  /* 護盾被撞掉後的緩衝無敵期：期間再撞牆/障礙/敵蛇/毒圈都不扣護盾或生命，
+     避免連撞把護盾一次撞光（撞牆判定也走這裡，不會繞過無敵） */
+  if(t < G.invulnUntil) return;
   if(G.shieldCharges > 0){
     G.shieldCharges--;
     SFX.shield();
     burst(head.x+.5, head.y+.5, "#38bdf8", 26, 3);
-    toast("護盾擋下了致命一擊！" + (G.shieldCharges > 0 ? "（剩 " + G.shieldCharges + " 層）" : ""));
+    toast("護盾擋下了致命一擊！" + (G.shieldCharges > 0 ? "（剩 " + G.shieldCharges + " 層）" : "") +
+      " · " + (SHIELD_INVULN_MS/1000) + " 秒無敵緩衝");
     G.snake.reverse();
     G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
     G.dir = { x:G.snake[0].x-G.snake[1].x, y:G.snake[0].y-G.snake[1].y };
     if(Math.abs(G.dir.x) > 1) G.dir.x = -Math.sign(G.dir.x);
     if(Math.abs(G.dir.y) > 1) G.dir.y = -Math.sign(G.dir.y);
     G.queue = [];
-    G.invulnUntil = t + 1500;
+    G.invulnUntil = t + SHIELD_INVULN_MS;
     shake = 6;
     updateHUD();
     return;
@@ -1429,7 +1536,7 @@ function applyPower(p){
   checkAchievements();
 }
 
-/* 技能三選一 */
+/* 技能四選一 */
 function skillMaxed(id){
   var lv = G.skillLv[id] || 0;
   if(id === "food") return lv >= 4;
@@ -1470,7 +1577,7 @@ function skillDesc(s){
 function openChoice(){
   if(state !== "playing") return;
   var pool = SKILL_POOL.filter(function(s){ return !skillMaxed(s.id); }), picks = [];
-  while(picks.length < 3 && pool.length){
+  while(picks.length < 4 && pool.length){
     picks.push(pool.splice((Math.random()*pool.length)|0, 1)[0]);
   }
   pendingChoices = picks;
@@ -1702,13 +1809,14 @@ function step(){
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
   var ghost = t < G.ghostUntil;
   var head = { x:G.snake[0].x + G.dir.x, y:G.snake[0].y + G.dir.y };
+  var invuln = t < G.invulnUntil || ghost;
   if(settings.mode === "zen" && !G.daily || ghost){
     head.x = (head.x + COLS) % COLS;
     head.y = (head.y + ROWS) % ROWS;
   } else if(head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS){
+    if(invuln) return; /* 無敵緩衝中撞牆不扣護盾/生命，原地等玩家轉向 */
     die("撞牆"); return;
   }
-  var invuln = t < G.invulnUntil || ghost;
   if(!invuln){
     for(var i=0;i<G.obstacles.length;i++)
       if(G.obstacles[i].x===head.x && G.obstacles[i].y===head.y){ die("撞上障礙"); return; }
@@ -1784,7 +1892,6 @@ function timers(){
   if(G.gold && t >= G.gold.until){ G.gold = null; G.nextGoldAt = t + 12000 + rand()*8000; }
   if(!G.power && t >= G.nextPowerAt) spawnPower();
   if(G.power && t >= G.power.until){ G.power = null; G.nextPowerAt = t + 7000 + rand()*6000; }
-  if(t >= G.nextSpecialAt){ spawnSpecialFood(); G.nextSpecialAt = t + 8000 + rand()*6000; }
   G.foods = G.foods.filter(function(f){ return !f.until || t < f.until; });
   ensureFoods();
   G.orbs = G.orbs.filter(function(o){ return t < o.until; });
@@ -2416,6 +2523,7 @@ function frame(ts){
 var panelWasPaused = false;
 function openPanel(name){
   audio(); SFX.click();
+  if(name === "rank") rankSel = null; /* 預設顯示目前選的模式/難度 */
   if(state === "playing" || state === "buffer"){ pauseGame(); panelWasPaused = true; }
   renderPanel(name);
   $("modalBack").hidden = false;
@@ -2427,6 +2535,61 @@ function closePanel(){
 function swatchStyle(stops){
   if(!stops) return "background:linear-gradient(90deg,#f87171,#fbbf24,#34d399,#38bdf8,#a78bfa)";
   return "background:linear-gradient(90deg," + stops.join(",") + ")";
+}
+var rankSel = null; /* {mode, diff}；mode="daily" 為每日挑戰獨立榜 */
+function renderRank(){
+  if(!rankSel) rankSel = (G && G.daily && state !== "menu")
+    ? { mode:"daily", diff:settings.diff }
+    : { mode:settings.mode, diff:settings.diff };
+  var cat = rankSel.mode === "daily" ? "daily" : rankSel.mode + "|" + rankSel.diff;
+  var list = entriesFor(cat);
+  $("modalTitle").textContent = "📊 排行榜";
+  $("modalSub").textContent = "依模式＋難度分榜（每日挑戰獨立一榜），每榜前十名。" +
+    (playerId ? "高亮列是目前 ID「" + playerId + "」的成績，金框是最新一局。" : "");
+  var modeBtns = Object.keys(MODES).map(function(m){
+    return "<button data-rank-mode='" + m + "'" + (rankSel.mode === m ? " class='active'" : "") +
+      ">" + MODES[m] + "</button>";
+  }).join("") +
+    "<button data-rank-mode='daily'" + (rankSel.mode === "daily" ? " class='active'" : "") +
+    ">📅 每日挑戰</button>";
+  var diffBtns = Object.keys(DIFFS).map(function(d){
+    return "<button data-rank-diff='" + d + "'" + (rankSel.diff === d ? " class='active'" : "") +
+      (rankSel.mode === "daily" ? " disabled" : "") + ">" + DIFFS[d].name + "</button>";
+  }).join("");
+  var html = "<div class='rank-filter'><div class='seg'>" + modeBtns +
+    "</div><div class='seg'>" + diffBtns + "</div></div>";
+  if(!list.length){
+    html += "<div class='empty-note'>「" + catLabel(cat) + "」還沒有成績紀錄。<br>" +
+      "輸入玩家 ID 完成一局後，分數會登上這一榜！</div>";
+  } else {
+    var medals = ["🥇","🥈","🥉"];
+    html += "<table class='rank-table'><thead><tr>" +
+      "<th>名次</th><th>玩家 ID</th><th>分數</th>" +
+      "<th class='col-level'>等級</th><th class='col-kills'>擊殺</th>" +
+      "</tr></thead><tbody>" +
+      list.map(function(e, i){
+        var mine = playerId && e.id === playerId;
+        var cls = (mine ? "me" : "") + (e.latest ? (mine ? " latest" : "latest") : "");
+        return "<tr" + (cls ? " class='" + cls + "'" : "") + ">" +
+          "<td><span class='rank-medal'>" + (medals[i] || (i+1)) + "</span></td>" +
+          "<td class='pid' title='" + escapeHtml(e.id || "") + "'>" + escapeHtml(e.id || "—") +
+            (mine ? "<span class='you'>你</span>" : "") + "</td>" +
+          "<td class='sc'>" + fmtNum(e.score) + "</td>" +
+          "<td class='col-level'>Lv." + e.level + "</td><td class='col-kills'>" + e.kills + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+  var body = $("modalBody");
+  body.innerHTML = html;
+  body.querySelectorAll("[data-rank-mode]").forEach(function(b){
+    b.addEventListener("click", function(){
+      rankSel.mode = b.getAttribute("data-rank-mode"); SFX.click(); renderRank();
+    });
+  });
+  body.querySelectorAll("[data-rank-diff]").forEach(function(b){
+    b.addEventListener("click", function(){
+      rankSel.diff = b.getAttribute("data-rank-diff"); SFX.click(); renderRank();
+    });
+  });
 }
 function renderPanel(name){
   $("modalWallet").textContent = "🪙 " + fmtNum(wallet.coins);
@@ -2505,28 +2668,7 @@ function renderPanel(name){
         "<div class='reward'>🪙 " + a.reward + "<small>" + (isDone ? "已領取" : "獎勵") + "</small></div></div>";
     }).join("") + "</div>";
   } else if(name === "rank"){
-    $("modalTitle").textContent = "📊 排行榜";
-    $("modalSub").textContent = "本次遊玩前十名，每局結束以玩家 ID 自動登錄。" +
-      (playerId ? "高亮列是目前 ID「" + playerId + "」的成績，金框是最新一局。" : "");
-    if(!leaderboard.length){
-      body.innerHTML = "<div class='empty-note'>還沒有成績紀錄。<br>輸入玩家 ID 完成一局後，分數會以你的 ID 登上排行榜！</div>";
-    } else {
-      var medals = ["🥇","🥈","🥉"];
-      body.innerHTML = "<table class='rank-table'><thead><tr>" +
-        "<th>名次</th><th>玩家 ID</th><th>分數</th><th>模式</th><th>難度</th>" +
-        "<th class='col-level'>等級</th><th class='col-kills'>擊殺</th>" +
-        "</tr></thead><tbody>" +
-        leaderboard.map(function(e, i){
-          var mine = playerId && e.id === playerId;
-          var cls = (mine ? "me" : "") + (e.latest ? (mine ? " latest" : "latest") : "");
-          return "<tr" + (cls ? " class='" + cls + "'" : "") + ">" +
-            "<td><span class='rank-medal'>" + (medals[i] || (i+1)) + "</span></td>" +
-            "<td class='pid' title='" + escapeHtml(e.id || "") + "'>" + escapeHtml(e.id || "—") +
-              (mine ? "<span class='you'>你</span>" : "") + "</td>" +
-            "<td class='sc'>" + fmtNum(e.score) + "</td><td>" + e.mode + "</td><td>" + e.diff + "</td>" +
-            "<td class='col-level'>Lv." + e.level + "</td><td class='col-kills'>" + e.kills + "</td></tr>";
-        }).join("") + "</tbody></table>";
-    }
+    renderRank();
   }
 }
 $("modalClose").addEventListener("click", function(){ SFX.click(); closePanel(); });
@@ -2551,7 +2693,7 @@ document.addEventListener("keydown", function(e){
     return;
   }
   var k = e.key.toLowerCase();
-  if(state === "choice" && ["1","2","3"].indexOf(k) >= 0){
+  if(state === "choice" && ["1","2","3","4"].indexOf(k) >= 0){
     var pick = pendingChoices[parseInt(k,10)-1];
     if(pick) pickSkill(pick.id);
     return;
@@ -2683,40 +2825,53 @@ requestAnimationFrame(function(ts){ resize(); frame(ts); });
 
 <script>
 (function(){
-  function currentId(){
-    var el=document.querySelector('input[id*="id" i],input[id*="name" i],input[placeholder*="ID"]');
-    var v=el?el.value.trim():'';
-    if(v){try{localStorage.setItem('neonSnakeName',v)}catch(e){}}
-    return v||localStorage.getItem('neonSnakeName')||'玩家';
-  }
+  function esc(t){return String(t).replace(/[<>&"]/g,'');}
   var origGameOver=window.gameOver;
   if(typeof origGameOver==='function'){
     window.gameOver=function(){
       origGameOver();
+      var daily=!!(window.G&&G.daily);
       fetch('/api/leaderboard',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({name:currentId(),score:G.score,mode:modeLabel(),level:G.level,
+        body:JSON.stringify({name:(typeof playerId!=='undefined'&&playerId)||'玩家',score:G.score,
+          mode:modeLabel(),diff:daily?'':diffLabel(),level:G.level,
           length:(G.snake?G.snake.length:0)})})
       .then(function(r){return r.json()})
-      .then(function(d){if(d&&d.rank&&typeof banner==='function')banner('排行榜第 '+d.rank+' 名','成績已保存到雲端');})
+      .then(function(d){if(d&&d.rank&&typeof banner==='function')
+        banner('本榜第 '+d.rank+' 名','成績已保存到雲端（'+modeLabel()+(daily?'':'・'+diffLabel())+'）');})
       .catch(function(){});
     };
   }
-  document.querySelectorAll('[data-panel="rank"]').forEach(function(b){
-    b.addEventListener('click',function(){
-      fetch('/api/leaderboard').then(function(r){return r.json()}).then(function(rows){
-        if(!rows||!rows.length)return;
+  var origRenderRank=window.renderRank;
+  if(typeof origRenderRank==='function'){
+    window.renderRank=function(){
+      origRenderRank();
+      var sel=(typeof rankSel!=='undefined'&&rankSel)||{mode:settings.mode,diff:settings.diff};
+      var mode=sel.mode==='daily'?'每日挑戰':MODES[sel.mode];
+      var diff=sel.mode==='daily'?'':DIFFS[sel.diff].name;
+      fetch('/api/leaderboard?mode='+encodeURIComponent(mode)+'&diff='+encodeURIComponent(diff))
+      .then(function(r){return r.json()}).then(function(rows){
         var body=document.getElementById('modalBody');if(!body)return;
-        var medals=['🥇','🥈','🥉'],me=currentId();
         var sub=document.getElementById('modalSub');
-        if(sub)sub.textContent='全服排行榜（雲端保存）· 你是 '+me;
-        body.innerHTML="<table class='rank-table'><thead><tr><th>名次</th><th>玩家 ID</th><th>分數</th><th>模式</th><th>等級</th></tr></thead><tbody>"+
+        if(sub)sub.textContent='雲端排行榜（依模式＋難度分榜）· 目前：'+mode+(diff?'・'+diff:'');
+        var old=body.querySelector('table.rank-table,.empty-note');
+        var medals=['🥇','🥈','🥉'];
+        var html;
+        if(!rows||!rows.length){
+          html="<div class='empty-note'>「"+esc(mode)+(diff?'・'+esc(diff):'')+"」還沒有雲端成績。<br>完成一局後，分數會登上這一榜！</div>";
+        }else{
+          html="<table class='rank-table'><thead><tr><th>名次</th><th>玩家 ID</th><th>分數</th><th class='col-level'>等級</th><th class='col-kills'>長度</th></tr></thead><tbody>"+
           rows.map(function(e,i){
-            return "<tr"+(e.name===me?" class='me'":"")+"><td><span class='rank-medal'>"+(medals[i]||(i+1))+"</span></td>"+
-            "<td>"+String(e.name).replace(/[<>&]/g,'')+"</td><td class='sc'>"+Number(e.score).toLocaleString('en-US')+"</td><td>"+(e.mode||'')+"</td><td>Lv."+(e.level||1)+"</td></tr>";
+            var mine=(typeof playerId!=='undefined'&&playerId&&e.name===playerId);
+            return "<tr"+(mine?" class='me'":"")+"><td><span class='rank-medal'>"+(medals[i]||(i+1))+"</span></td>"+
+            "<td class='pid'>"+esc(e.name)+(mine?"<span class='you'>你</span>":"")+"</td>"+
+            "<td class='sc'>"+Number(e.score).toLocaleString('en-US')+"</td>"+
+            "<td class='col-level'>Lv."+(e.level||1)+"</td><td class='col-kills'>"+(e.length||0)+"</td></tr>";
           }).join('')+"</tbody></table>";
+        }
+        if(old){var d=document.createElement('div');d.innerHTML=html;old.replaceWith(d.firstChild);}
       }).catch(function(){});
-    });
-  });
+    };
+  }
 })();
 </script>
 </body>
