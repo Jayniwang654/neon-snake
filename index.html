@@ -56,7 +56,10 @@
   .stat .value{
     font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800;
     font-size:17px; line-height:1.3; white-space:nowrap;
-    overflow:hidden; max-width:100%; font-variant-numeric:tabular-nums;
+    /* overflow 不可 hidden：Orbitron 字面高（ascent+descent 約 1.46em）大於
+       line-height，hidden 會把數字上下與千分位逗號裁掉（360 結算實測裁 7px）。
+       寬度由 fitHudText 實測縮字保證不超格。 */
+    max-width:100%; font-variant-numeric:tabular-nums;
   }
   /* 分級字級：分數 > 生命/等級 > 最高分/金幣/連擊 */
   .stat.score .value{ font-size:clamp(26px,4.6vw,38px); line-height:1.12; color:var(--cyan);
@@ -80,7 +83,7 @@
   .stat.best .value.d9, .stat.coins .value.d9{ font-size:11px; }
   .stat.best .value.d10, .stat.coins .value.d10{ font-size:10px; }
   .lives{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800;
-    font-size:clamp(19px,3.2vw,26px); line-height:1.3; white-space:nowrap; overflow:hidden; }
+    font-size:clamp(19px,3.2vw,26px); line-height:1.3; white-space:nowrap; }
   .lives .num{ color:var(--text); }
   .lives .on{ color:var(--red); text-shadow:0 0 10px rgba(251,113,133,.8); }
   .lives .off{ color:#2a3358; }
@@ -121,7 +124,7 @@
     border-radius:18px; padding:3px;
     background:linear-gradient(135deg,var(--frame-a),var(--frame-b) 45%,var(--frame-c));
     box-shadow:0 0 26px rgba(34,211,238,.32), 0 0 60px rgba(167,139,250,.2), 0 18px 40px rgba(0,0,0,.55);
-    transition:background .4s ease;
+    /* 不做 background transition：漸層過渡 0.4s 期間邊框色與 canvas 主題底色不一致 */
   }
   /* canvas 絕對定位填滿棋盤框：框高由版面（正方形/選單面板）決定，
      不被 canvas 固有尺寸反過來撐高（選單→開局切換時尤其重要） */
@@ -167,7 +170,7 @@
   .overlay h2{ margin:0; font-size:clamp(24px,5.5vw,34px); font-weight:900; letter-spacing:.05em; }
   .overlay p{ margin:0; color:var(--dim); font-size:14.5px; line-height:1.65; max-width:440px; }
   .overlay .big-score{ font-family:"Orbitron",sans-serif; font-size:clamp(34px,8vw,52px); font-weight:800; color:var(--cyan);
-    text-shadow:0 0 22px rgba(34,211,238,.65); line-height:1.1; max-width:100%; white-space:nowrap; overflow:hidden; }
+    text-shadow:0 0 22px rgba(34,211,238,.65); line-height:1.25; max-width:100%; white-space:nowrap; }
   .id-field{ width:min(360px,100%); text-align:left; }
   .id-row{ display:flex; align-items:center; gap:10px; }
   .id-row label{ flex:0 0 auto; font-weight:900; font-size:15px; letter-spacing:.06em; color:var(--text); }
@@ -177,7 +180,7 @@
     font-family:inherit; font-size:17px; font-weight:700; text-align:center; outline:none;
     transition:border-color .13s ease, box-shadow .13s ease;
   }
-  .id-row input::placeholder{ color:#5b6690; font-weight:500; font-size:14.5px; }
+  .id-row input::placeholder{ color:#7c86b3; font-weight:500; font-size:14.5px; }
   .id-row input:focus{ border-color:var(--cyan); box-shadow:0 0 16px rgba(34,211,238,.45); }
   .id-field.invalid input{ border-color:var(--red); box-shadow:0 0 16px rgba(251,113,133,.5); }
   .id-hint{ margin-top:5px; font-size:12.5px; color:var(--dim); text-align:center; line-height:1.5; }
@@ -249,10 +252,15 @@
   }
   .skill-card:hover{ border-color:var(--gold); transform:translateY(-2px); box-shadow:0 0 18px rgba(251,191,36,.35); }
   .skill-card .card-head{ display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
-  .skill-card .ic{ font-size:24px; line-height:1.15; }
+  .skill-card .ic{ font-size:24px; line-height:1.15; flex:0 0 1.35em; text-align:center; }
   .skill-card .nm{ font-weight:900; font-size:17px; }
   .skill-card .ds{ color:var(--dim); font-size:13px; line-height:1.55; }
-  .skill-card .key{ color:var(--dim); font-size:11px; margin-top:auto; }
+  .skill-card .key{ color:var(--dim); font-size:11px; }
+  /* Lv 膠囊放卡片底部列（與按鍵提示同列）：放標題列時手機寬度不足會換行，
+     四張卡標題高度不一、說明起始位置參差 */
+  .skill-card .card-foot{ display:flex; align-items:center; gap:6px;
+    margin-top:auto; padding-top:2px; }
+  .skill-card .card-foot .key{ margin-left:auto; }
   /* 詛咒/交易卡：紫紅底＋綠字收益、紅字代價，一眼看清等價交換 */
   .skill-card.trade{ border-color:rgba(251,113,133,.6);
     background:linear-gradient(180deg,#2a1226,#120a20); }
@@ -261,7 +269,7 @@
   .skill-card .cost{ color:var(--red); font-weight:800; }
   .skill-card .trade-tag{ font-size:11px; font-weight:900; color:#fff;
     background:linear-gradient(90deg,#e11d48,#9333ea); border-radius:999px; padding:1px 8px; white-space:nowrap; }
-  .skill-card .lv{ display:inline-block; margin-left:auto; font-size:11px; font-weight:900; color:var(--gold);
+  .skill-card .lv{ display:inline-block; font-size:11px; font-weight:900; color:var(--gold);
     border:1px solid rgba(251,191,36,.55); border-radius:999px; padding:1px 8px; white-space:nowrap; }
 
   /* ---------- Sidebar ---------- */
@@ -306,7 +314,9 @@
   .legend{ display:grid; grid-template-columns:1fr 1fr; gap:7px 10px; font-size:12.5px; color:var(--dim); }
   /* 只套圖鑑列本身；寫成 .legend span 會連 .orb 一起套到（特異性高於 .orb），
      把圓圈變成 flex 且靠左對齊，圖案就貼左、右邊留空——這是圖案沒置中的主因 */
-  .legend > span{ display:flex; align-items:center; gap:7px; line-height:1.4; }
+  /* 圖示對齊第一行文字（多行條目圖示不再浮在段落中間） */
+  .legend > span{ display:flex; align-items:flex-start; gap:7px; line-height:1.4; text-wrap:balance; }
+  .legend > span > .orb{ margin-top:1px; }
   /* 圖鑑圖示：inline SVG 繪製（與棋盤果實/道具同造型），不依賴 emoji 字體 */
   .legend > span > .orb{ flex:0 0 31px; width:31px; height:31px; border-radius:50%;
     display:flex; align-items:center; justify-content:center; line-height:0;
@@ -353,7 +363,7 @@
   }
   .modal-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
   .modal-head h2{ margin:0; font-size:22px; font-weight:900; letter-spacing:.05em; }
-  .modal-head .wallet{ color:var(--gold); font-weight:900; font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:17px; white-space:nowrap; }
+  .modal-head .wallet{ color:var(--gold); font-weight:900; font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:17px; white-space:nowrap; margin-left:auto; }
   .modal .sub{ color:var(--dim); font-size:13px; line-height:1.6; margin:0 0 12px; }
   .modal h4{ margin:16px 0 8px; font-size:13px; letter-spacing:.16em; color:var(--dim); font-weight:900; }
   .close-btn{
@@ -405,6 +415,13 @@
   }
   .rank-medal{ font-size:16px; }
   .rank-filter{ display:flex; flex-direction:column; gap:7px; margin-bottom:12px; }
+  /* 模式篩選 7 顆一列等寬（flex 會在桌機折成 4+3 兩列寬窄不一） */
+  .rank-filter .seg:first-child{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+  /* 圖鑑面板（手機入口）：同圖鑑內容，密度略高一屏看完 */
+  .modal-legend{ font-size:11.5px; gap:7px 9px; }
+  .modal-legend > span > .orb{ flex-basis:28px; width:28px; height:28px; }
+  .modal-legend .orb svg{ width:22px; height:22px; }
+  .ach .frac{ white-space:nowrap; }
   .rank-filter .seg button{ flex:1 1 22%; padding:7px 2px; font-size:13.5px; min-height:40px; }
   .rank-filter .seg button:disabled{ opacity:.35; }
   .empty-note{ color:var(--dim); text-align:center; padding:26px 10px; line-height:1.8; font-size:14px; }
@@ -508,14 +525,14 @@
     .stat.best .value.d9, .stat.coins .value.d9{ font-size:11.5px; }
     .stat.best .value.d10, .stat.coins .value.d10{ font-size:11px; }
     /* 周邊高度全部固定/可算，棋盤吃剩下的高度，保證一屏不捲動。
-       棋盤可用高 = 100dvh −（上距6＋計分板≤88＋通知32＋欄距12＋狀態欄50
+       棋盤可用高 = 100dvh −（上距6＋計分板≤94＋通知32＋欄距12＋狀態欄50
        ＋方向鍵間距12）− 方向鍵三列高 − 底部安全區（系統導覽列/分頁列）；
        再與內容寬取小者。360×640：棋盤約 296px，全部在一屏內。 */
     body.in-game .notice-bar{ height:28px; margin-bottom:4px; flex:0 0 auto; }
     body.in-game .board-col{ gap:6px; }
     body.in-game .board-frame{
       flex:0 0 auto;
-      width:min(100%, calc(100dvh - 204px - 3 * clamp(46px, 7dvh, 56px)
+      width:min(100%, calc(100dvh - 210px - 3 * clamp(46px, 7dvh, 56px)
         - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px)), 640px);
     }
     body.in-game .fx-row{ height:50px; flex-basis:50px; }
@@ -565,7 +582,7 @@
     /* 覆蓋層按鈕列一列排完不換行（選單入口/暫停/結算） */
     .menu-entries{ flex-wrap:nowrap; width:100%; max-width:460px; }
     .menu-entries button{
-      flex:1 1 0; min-width:0; padding:7px 2px; font-size:12.5px;
+      flex:1 1 0; min-width:0; padding:7px 1px; font-size:11.5px;
       min-height:40px; white-space:nowrap; }
     .overlay .btn-row{ flex-wrap:nowrap; width:100%; max-width:460px; }
     .overlay .btn-row .btn{
@@ -619,6 +636,13 @@
     .rank-medal{ font-size:14px; }
     .empty-note{ padding:18px 8px; }
   }
+  /* 高手機（>760 高，如 390×844）：選單/結算面板較高，內容間距放大不空洞 */
+  @media (max-width:900px) and (min-height:761px){
+    .overlay{ gap:13px; }
+    .overlay h1{ font-size:34px; }
+    .overlay p{ font-size:13.5px; }
+    #choiceOverlay{ gap:10px; }
+  }
   /* 矮螢幕（≤760 高，含 360×640）：再壓一級，保證各畫面不捲動不裁切 */
   @media (max-width:900px) and (max-height:760px){
     .overlay{ gap:6px; padding:9px 12px; }
@@ -634,16 +658,22 @@
     .skill-card .ic{ font-size:16px; }
     .skill-card .nm{ font-size:13px; }
     .skill-card .ds{ font-size:10px; line-height:1.35; }
-    #overOverlay h2{ font-size:24px; }
-    #overOverlay .big-score{ font-size:34px; }
+    #overOverlay{ gap:4px; }
+    #overOverlay h2{ font-size:23px; }
+    #overOverlay .big-score{ font-size:32px; line-height:1.15; }
     .mode-card, .diff-card{ padding:6px 9px 7px; }
     .mode-card h3, .diff-card h3{ margin-bottom:4px; }
     .mode-card .seg button, .diff-card .seg button{ min-height:38px; }
-    #menuOverlay{ gap:5px; padding:7px 12px; }
+    #menuOverlay{ gap:4px; padding:7px 12px; }
+    #choiceOverlay{ gap:4px; padding:8px 10px; }
+    #choiceOverlay h2{ font-size:18px; }
+    #choiceOverlay p{ font-size:10px; line-height:1.35; }
+    .skill-row{ gap:5px; }
+    .skill-card{ padding:6px 8px; gap:2px; }
     .menu-hint{ font-size:11px !important; line-height:1.45; }
     .menu-daily-note{ font-size:11.5px !important; line-height:1.45 !important; }
-    .skill-card{ padding:7px 8px; }
-    .skill-card .ds{ font-size:9.5px; line-height:1.3; }
+    .skill-card{ padding:6px 8px; }
+    .skill-card .ds{ font-size:9.5px; line-height:1.28; }
     .modal{ padding:10px 12px max(10px, env(safe-area-inset-bottom, 0px)); }
     .shop-item .ds{ display:none; }
     .shop-item .sw{ height:8px; }
@@ -659,8 +689,21 @@
       flex:0 0 auto; aspect-ratio:1/1; width:min(100%, 72dvh, 640px); }
   }
   @media (max-width:380px){
+    .menu-entries button{ font-size:10.5px; }
     .fx-row{ gap:3px; }
     .fx-chip{ font-size:10px; padding:0 6px 2px; }
+  }
+  @media (min-width:901px){
+    /* 桌機一屏：棋盤邊長同時受視窗高限制，1280×800 時計分板＋棋盤＋狀態欄
+       全部在一屏內（原本狀態欄底在 869px，超出 800 視窗） */
+    .board-frame{ width:min(100%,640px,calc(100dvh - 232px)); }
+    .fx-row{ width:min(100%,640px,calc(100dvh - 232px)); }
+    /* 計分板標籤對齊頂、進度條對齊底（原本各欄置中，標籤高度參差） */
+    .stat{ display:grid; grid-template-rows:auto 1fr auto; }
+    .stat .value, .stat .lives{ align-self:center; }
+    /* 難度 4 顆一列等寬（原本折成 3+1，地獄被拉成整列寬） */
+    #diffSeg button{ flex:1 1 22%; }
+    #diffSeg button small{ white-space:nowrap; font-size:10px; }
   }
   @media (pointer:coarse) and (min-width:901px){ .pad{ display:block; } }
   @media (prefers-reduced-motion: reduce){ .btn,.seg button,.toast,.banner,.skill-card{ transition:none; } }
@@ -676,7 +719,7 @@
       <div class="value" id="hudLevel">1</div>
       <div class="level-bar"><i id="levelFill"></i></div></div>
     <div class="stat best"><div class="label">最高分</div><div class="value" id="hudBest">0</div></div>
-    <div class="stat coins"><div class="label"><svg class="coin-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d" stroke="#b45309" stroke-width="2" stroke-dasharray="3 2.6"/><text x="24" y="31.5" text-anchor="middle" font-size="21" font-weight="900" fill="#92400e" font-family="Arial,sans-serif">$</text></svg>金幣</div><div class="value" id="hudCoins">0</div></div>
+    <div class="stat coins"><div class="label"><svg class="coin-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d" stroke="#b45309" stroke-width="2" stroke-dasharray="3 2.6"/><text x="24" y="24.5" dominant-baseline="central" text-anchor="middle" font-size="21" font-weight="900" fill="#92400e" font-family="Arial,sans-serif">$</text></svg>金幣</div><div class="value" id="hudCoins">0</div></div>
     <div class="stat combo"><div class="label">連擊</div><div class="value" id="hudCombo">×1</div>
       <div class="combo-bar"><i id="comboFill"></i></div></div>
   </div>
@@ -714,6 +757,7 @@
             <button data-panel="ach">🏆 成就</button>
             <button data-panel="rank">📊 排行榜</button>
             <button id="menuDailyBtn">📅 每日挑戰</button>
+            <button data-panel="legend">📖 圖鑑</button>
           </div>
           <p class="menu-daily-note" id="menuDailyNote" hidden></p>
           <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）<br>先選模式，再按「開始遊戲」開局</p>
@@ -731,6 +775,7 @@
             <button data-panel="shop">🛒 商店</button>
             <button data-panel="ach">🏆 成就</button>
             <button data-panel="rank">📊 排行榜</button>
+            <button data-panel="legend">📖 圖鑑</button>
           </div>
         </div>
 
@@ -764,13 +809,13 @@
       </div>
 
       <div class="fx-row" id="fxRow" aria-label="生效中的道具">
-        <span class="fx-chip" id="fxMult" title="總倍率 = 永久（難度×得分強化，死亡不消失）× 連擊 × 雙倍分（限時），上限 ×20"><svg class="fx-ic" viewBox="2.5 0 43 43" aria-hidden="true"><polygon points="24,5 28.7,17.5 42,17.9 31.6,26 35.2,38.8 24,31.5 12.8,38.8 16.4,26 6,17.9 19.3,17.5" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/></svg><span id="fxMultText">×1 永久×1</span></span>
+        <span class="fx-chip" id="fxMult" title="總倍率 = 永久（難度×得分強化，死亡不消失）× 連擊 × 雙倍分（限時），上限 ×20"><svg class="fx-ic" viewBox="1.4 -0.7 45.2 45.2" aria-hidden="true"><polygon points="24,5 28.7,17.5 42,17.9 31.6,26 35.2,38.8 24,31.5 12.8,38.8 16.4,26 6,17.9 19.3,17.5" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/></svg><span id="fxMultText">×1 永久×1</span></span>
         <span class="fx-chip" id="fxShield" title="護盾層數（最多 2 層）；無敵緩衝倒數"><svg class="fx-ic" viewBox="1.5 1.5 45 45" aria-hidden="true"><path d="M24 5l14 5v12c0 10-6 17-14 21C16 39 10 32 10 22V10z" fill="#38bdf8"/><path d="M24 11l8 3v8c0 6.5-3.6 11-8 13.6C19.6 33 16 28.5 16 22v-8z" fill="#bae6fd"/><path d="M18 23l4 4 8-9" stroke="#0369a1" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="fxShieldText">×0</span></span>
-        <span class="fx-chip" id="fxGhost" title="幽靈穿牆（限時）"><svg class="fx-ic" viewBox="6 8.5 36 36" aria-hidden="true"><path d="M12 42V24a12 12 0 0 1 24 0v18l-6-5-6 5-6-5z" fill="#e2e8f0"/><circle cx="19" cy="23" r="2.6" fill="#0b1020"/><circle cx="29" cy="23" r="2.6" fill="#0b1020"/><ellipse cx="24" cy="30" rx="2.4" ry="3" fill="#0b1020"/></svg>幽靈<span class="bar"><i id="fxGhostBar" style="background:#e2e8f0"></i></span></span>
-        <span class="fx-chip" id="fxSlow" title="慢動作：全場減速（限時）"><svg class="fx-ic" viewBox="0.5 0.5 47 47" aria-hidden="true"><path d="M14 6h20M14 42h20" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/><path d="M17 8h14c0 7-4 9-7 12-3-3-7-5-7-12zM17 40h14c0-7-4-9-7-12-3 3-7 5-7 12z" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/><path d="M20 12h8l-4 6z" fill="#c4b5fd"/><path d="M19 38h10l-5-6z" fill="#a78bfa"/></svg>慢動作<span class="bar"><i id="fxSlowBar" style="background:#a78bfa"></i></span></span>
+        <span class="fx-chip" id="fxGhost" title="幽靈穿牆（限時）"><svg class="fx-ic" viewBox="6.1 9.1 35.7 35.7" aria-hidden="true"><path d="M12 42V24a12 12 0 0 1 24 0v18l-6-5-6 5-6-5z" fill="#e2e8f0"/><circle cx="19" cy="23" r="2.6" fill="#0b1020"/><circle cx="29" cy="23" r="2.6" fill="#0b1020"/><ellipse cx="24" cy="30" rx="2.4" ry="3" fill="#0b1020"/></svg>幽靈<span class="bar"><i id="fxGhostBar" style="background:#e2e8f0"></i></span></span>
+        <span class="fx-chip" id="fxSlow" title="慢動作：全場減速（限時）"><svg class="fx-ic" viewBox="0.2 0.2 47.6 47.6" aria-hidden="true"><path d="M10 6h28M10 42h28" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/><path d="M14 8h20c0 7-5 9-10 12-5-3-10-5-10-12zM14 40h20c0-7-5-9-10-12-5 3-10 5-10 12z" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/><path d="M18 12h12l-6 6z" fill="#c4b5fd"/><path d="M17 38h14l-7-6z" fill="#a78bfa"/></svg>慢動作<span class="bar"><i id="fxSlowBar" style="background:#a78bfa"></i></span></span>
         <span class="fx-chip" id="fxDouble" title="雙倍分（固定倍率，限時）"><span id="fxDoubleText" style="color:var(--gold);font-weight:900">×2</span><span class="bar"><i id="fxDoubleBar" style="background:#fbbf24"></i></span></span>
-        <span class="fx-chip" id="fxMagnet" title="磁吸範圍（格，上限 6），同時吸取上限依等級 2/3/4 顆，貼到蛇身才吸收"><svg class="fx-ic" viewBox="3.5 1.5 41 41" aria-hidden="true"><path d="M14 10v14a10 10 0 0 0 20 0V10" stroke="#ef4444" stroke-width="11" fill="none"/><rect x="8.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/><rect x="28.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/></svg><span id="fxMagnetText">3格</span><span class="bar"><i id="fxMagnetBar" style="background:#f472b6"></i></span></span>
-        <span class="fx-chip" id="fxCalm" title="速度掌控：本局永久減速"><svg class="fx-ic" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="22" cy="27" rx="15" ry="11" fill="#22c55e"/><ellipse cx="22" cy="26" rx="10" ry="7.5" fill="#16a34a"/><path d="M22 19v14M13 22l18 8M31 22L13 30" stroke="#14532d" stroke-width="2"/><circle cx="40" cy="24" r="5" fill="#4ade80"/><circle cx="41.5" cy="22.5" r="1.3" fill="#052e16"/><ellipse cx="13" cy="39" rx="4.5" ry="3" fill="#4ade80"/><ellipse cx="31" cy="39" rx="4.5" ry="3" fill="#4ade80"/></svg><span id="fxCalmText">-25%</span></span>
+        <span class="fx-chip" id="fxMagnet" title="磁吸範圍（格，上限 6），同時吸取上限依等級 2/3/4 顆，貼到蛇身才吸收"><svg class="fx-ic" viewBox="3.5 2.6 41 41" aria-hidden="true"><path d="M14 10v14a10 10 0 0 0 20 0V10" stroke="#ef4444" stroke-width="11" fill="none"/><rect x="8.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/><rect x="28.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/></svg><span id="fxMagnetText">3格</span><span class="bar"><i id="fxMagnetBar" style="background:#f472b6"></i></span></span>
+        <span class="fx-chip" id="fxCalm" title="速度掌控：本局永久減速"><svg class="fx-ic" viewBox="3.2 6.2 45.6 45.6" aria-hidden="true"><ellipse cx="22" cy="27" rx="15" ry="11" fill="#22c55e"/><ellipse cx="22" cy="26" rx="10" ry="7.5" fill="#16a34a"/><path d="M22 19v14M13 22l18 8M31 22L13 30" stroke="#14532d" stroke-width="2"/><circle cx="40" cy="24" r="5" fill="#4ade80"/><circle cx="41.5" cy="22.5" r="1.3" fill="#052e16"/><ellipse cx="13" cy="39" rx="4.5" ry="3" fill="#4ade80"/><ellipse cx="31" cy="39" rx="4.5" ry="3" fill="#4ade80"/></svg><span id="fxCalmText">-25%</span></span>
         <span class="fx-chip" id="fxGold" title="金蘋果：基礎分 · 剩餘秒數"><svg class="fx-ic" viewBox="1.5 1.5 45 45" aria-hidden="true"><path d="M24 15c-2-3-6-4-9-2C9 16 8 25 11 33c2.4 6.4 6 10 9 10 1.6 0 2.4-.8 4-.8s2.4.8 4 .8c3 0 6.6-3.6 9-10 3-8 2-17-4-20-3-2-7-1-9 2z" fill="#f59e0b"/><path d="M24 14c0-4 2-7 5-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 8c4-3 9-3 12 0-2 4-7 6-12 3z" fill="#34d399"/><ellipse cx="17" cy="24" rx="3" ry="5" fill="rgba(255,255,255,.7)" transform="rotate(-18 17 24)"/></svg><span id="fxGoldText">50·6s</span><span class="bar"><i id="fxGoldBar" style="background:#fbbf24"></i></span></span>
         <span class="fx-chip" id="fxTrade" title="已選交易卡張數"><svg class="fx-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7v30M14 41h20M8 13h32" stroke="#c4b5fd" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="7" r="3" fill="#c4b5fd"/><path d="M8 13L3 25h10zM40 13l-5 12h10z" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linejoin="round"/><path d="M2 25a6 4 0 0 0 12 0zM34 25a6 4 0 0 0 12 0z" fill="#a78bfa"/></svg><span id="fxTradeText">×1</span></span>
         <span class="fx-chip" id="fxZone" title="安全區縮小倒數"><svg class="fx-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6L45 41H3z" fill="#f59e0b" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 19v11" stroke="#451a03" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="35.5" r="2.6" fill="#451a03"/></svg><span id="fxZoneText">14s</span></span>
@@ -834,24 +879,24 @@
       <div class="card legend-card">
         <h3>食物與道具圖鑑</h3>
         <div class="legend">
-          <span><span class="orb" style="border-color:rgba(251,77,109,.65)"><svg viewBox="1.5 1.5 45 45" aria-hidden="true"><path d="M24 15c-2-3-6-4-9-2C9 16 8 25 11 33c2.4 6.4 6 10 9 10 1.6 0 2.4-.8 4-.8s2.4.8 4 .8c3 0 6.6-3.6 9-10 3-8 2-17-4-20-3-2-7-1-9 2z" fill="#fb4d6d"/><path d="M24 14c0-4 2-7 5-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 8c4-3 9-3 12 0-2 4-7 6-12 3z" fill="#34d399"/><ellipse cx="17" cy="24" rx="3" ry="5" fill="rgba(255,255,255,.65)" transform="rotate(-18 17 24)"/></svg></span>蘋果 10 分（常見）</span>
-          <span><span class="orb" style="border-color:rgba(225,29,72,.65)"><svg viewBox="0.5 0 50 50" aria-hidden="true"><path d="M16 29C18 18 26 10 35 7M33 32c0-10 1-18 2-25" stroke="#16a34a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 8c4-4 9-4 12-1-2 4-7 5-12 3z" fill="#34d399"/><circle cx="15" cy="34" r="9" fill="#e11d48"/><circle cx="33" cy="36" r="10" fill="#f43f5e"/><circle cx="12" cy="30" r="2.6" fill="rgba(255,255,255,.75)"/><circle cx="29.5" cy="32" r="3" fill="rgba(255,255,255,.75)"/></svg></span>櫻桃 15 分</span>
-          <span><span class="orb" style="border-color:rgba(253,224,71,.6)"><svg viewBox="-3.5 2 46 46" aria-hidden="true"><path d="M10 7c1 17 12 30 30 34-3 3.4-8.6 4.2-14 1.8C15 38 7.4 24 10 7z" fill="#fde047"/><path d="M13.5 13c2 12 10 21 23 25" stroke="#ca8a04" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M7.5 4.5h6L14.5 11H9z" fill="#65a30d"/></svg></span>香蕉 25 分，長 2 節</span>
-          <span><span class="orb" style="border-color:rgba(168,85,247,.65)"><svg viewBox="-2 1.5 51 51" aria-hidden="true"><path d="M23 15c0-4 1.4-7 4-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 10c4-4 9-4 12-1-2 4-7 5-12 3z" fill="#34d399"/><circle cx="17" cy="19" r="6.6" fill="#a855f7"/><circle cx="30" cy="19" r="6.6" fill="#9333ea"/><circle cx="23.5" cy="26" r="6.6" fill="#a855f7"/><circle cx="12" cy="28" r="6.6" fill="#9333ea"/><circle cx="35" cy="28" r="6.6" fill="#a855f7"/><circle cx="17" cy="35" r="6.6" fill="#9333ea"/><circle cx="30" cy="35" r="6.6" fill="#a855f7"/><circle cx="23.5" cy="42" r="6.6" fill="#7e22ce"/><circle cx="15" cy="16.5" r="1.8" fill="rgba(255,255,255,.7)"/><circle cx="21.5" cy="23.5" r="1.8" fill="rgba(255,255,255,.7)"/></svg></span>葡萄 30 分，連擊時間小幅延長</span>
-          <span><span class="orb" style="border-color:rgba(244,114,182,.65)"><svg viewBox="1 2.5 46 46" aria-hidden="true"><path d="M24 13c3-5.4 9-6.4 13-3.4-2 5-8 7-13 5z" fill="#34d399"/><circle cx="16" cy="21" r="8" fill="#f472b6"/><circle cx="32" cy="21" r="8" fill="#ec4899"/><circle cx="24" cy="31" r="8" fill="#f472b6"/><circle cx="13" cy="34" r="8" fill="#ec4899"/><circle cx="35" cy="34" r="8" fill="#f472b6"/><circle cx="13.5" cy="18" r="2.2" fill="rgba(255,255,255,.75)"/><circle cx="21.5" cy="28" r="2.2" fill="rgba(255,255,255,.75)"/></svg></span>莓果 20 分，連擊時間延長（限時）</span>
-          <span><span class="orb" style="border-color:rgba(34,197,94,.65)"><svg viewBox="2 0 44 44" aria-hidden="true"><path d="M5 15a19 19 0 0 0 38 0z" fill="#15803d"/><path d="M9.5 15a14.5 14.5 0 0 0 29 0z" fill="#dcfce7"/><path d="M13.5 15a10.5 10.5 0 0 0 21 0z" fill="#f43f5e"/><ellipse cx="18.5" cy="20.5" rx="1.4" ry="2.2" fill="#1c1917"/><ellipse cx="24" cy="23.5" rx="1.4" ry="2.2" fill="#1c1917"/><ellipse cx="29.5" cy="20.5" rx="1.4" ry="2.2" fill="#1c1917"/></svg></span>西瓜 40 分，長 3 節（稀有）</span>
-          <span><span class="orb" style="border-color:rgba(239,68,68,.65)"><svg viewBox="1.5 0.5 46 46" aria-hidden="true"><path d="M15 11c11-4 23 2 23 14 0 10-8 17-18 17 8-6.4 10.4-14.4 6.6-21.4C23.6 15.4 19 12 15 11z" fill="#ef4444"/><path d="M15 12c-3.4-3.6-3.6-7.6-.6-10" stroke="#16a34a" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M24 16c5 1.6 8.4 5.6 8.6 10.6" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>辣椒 15 分，短暫加速衝刺（限時）</span>
-          <span><span class="orb" style="border-color:rgba(250,204,21,.6)"><svg viewBox="3.5 3.5 41 41" aria-hidden="true"><circle cx="10" cy="32.5" r="3.2" fill="#eab308"/><circle cx="38" cy="15.5" r="3.2" fill="#eab308"/><ellipse cx="24" cy="24" rx="17" ry="11" fill="#facc15" transform="rotate(-30 24 24)"/><ellipse cx="18" cy="19" rx="6" ry="3" fill="rgba(255,255,255,.65)" transform="rotate(-30 18 19)"/><circle cx="29" cy="29" r="1.3" fill="rgba(161,98,7,.55)"/><circle cx="24" cy="32" r="1.3" fill="rgba(161,98,7,.55)"/></svg></span>檸檬 15 分，短暫減速好操控</span>
-          <span><span class="orb" style="border-color:rgba(251,191,36,.7)"><svg viewBox="2.5 0 43 43" aria-hidden="true"><polygon points="24,5 28.7,17.5 42,17.9 31.6,26 35.2,38.8 24,31.5 12.8,38.8 16.4,26 6,17.9 19.3,17.5" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="24" r="3" fill="#fef3c7"/></svg></span>星星果 80 分 + 短暫無敵（限時、極稀有）</span>
-          <span><span class="orb" style="border-color:rgba(239,68,68,.55)"><svg viewBox="-1 -1 50 50" aria-hidden="true"><circle cx="24" cy="24" r="19.5" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 4"/><g transform="translate(-2.4 -5.8) scale(1.1)"><path d="M19.5 27h9l2.2 13H17.3z" fill="#e7e5e4"/><path d="M8.5 27a15.5 13 0 0 1 31 0c0 2.8-2.8 3.8-5.8 3H14.3c-3 .8-5.8-.2-5.8-3z" fill="#57534e"/><circle cx="17" cy="19.5" r="3" fill="#d6d3d1"/><circle cx="28" cy="15.5" r="3.6" fill="#d6d3d1"/><circle cx="34" cy="22.5" r="2.4" fill="#d6d3d1"/></g></svg></span>毒蘑菇（限時）：扣分、縮短、斷連擊，等級越高越常出現，避開！</span>
+          <span><span class="orb" style="border-color:rgba(251,77,109,.65)"><svg viewBox="1.6 1.4 45.2 45.2" aria-hidden="true"><path d="M24 15c-2-3-6-4-9-2C9 16 8 25 11 33c2.4 6.4 6 10 9 10 1.6 0 2.4-.8 4-.8s2.4.8 4 .8c3 0 6.6-3.6 9-10 3-8 2-17-4-20-3-2-7-1-9 2z" fill="#fb4d6d"/><path d="M24 14c0-4 2-7 5-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 8c4-3 9-3 12 0-2 4-7 6-12 3z" fill="#34d399"/><ellipse cx="17" cy="24" rx="3" ry="5" fill="rgba(255,255,255,.65)" transform="rotate(-18 17 24)"/></svg></span>蘋果 10 分（常見）</span>
+          <span><span class="orb" style="border-color:rgba(225,29,72,.65)"><svg viewBox="0.2 -0.6 50.7 50.7" aria-hidden="true"><path d="M16 29C18 18 26 10 35 7M33 32c0-10 1-18 2-25" stroke="#16a34a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 8c4-4 9-4 12-1-2 4-7 5-12 3z" fill="#34d399"/><circle cx="15" cy="34" r="9" fill="#e11d48"/><circle cx="33" cy="36" r="10" fill="#f43f5e"/><circle cx="12" cy="30" r="2.6" fill="rgba(255,255,255,.75)"/><circle cx="29.5" cy="32" r="3" fill="rgba(255,255,255,.75)"/></svg></span>櫻桃 15 分</span>
+          <span><span class="orb" style="border-color:rgba(253,224,71,.6)"><svg viewBox="0.1 0.7 47.2 47.2" aria-hidden="true"><path d="M10 7c1 17 12 30 30 34-3 3.4-8.6 4.2-14 1.8C15 38 7.4 24 10 7z" fill="#fde047"/><path d="M13.5 13c2 12 10 21 23 25" stroke="#ca8a04" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M7.5 4.5h6L14.5 11H9z" fill="#65a30d"/></svg></span>香蕉 25 分，長 2 節</span>
+          <span><span class="orb" style="border-color:rgba(168,85,247,.65)"><svg viewBox="-2.7 0.3 52.5 52.5" aria-hidden="true"><path d="M23 15c0-4 1.4-7 4-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 10c4-4 9-4 12-1-2 4-7 5-12 3z" fill="#34d399"/><circle cx="17" cy="19" r="6.6" fill="#a855f7"/><circle cx="30" cy="19" r="6.6" fill="#9333ea"/><circle cx="23.5" cy="26" r="6.6" fill="#a855f7"/><circle cx="12" cy="28" r="6.6" fill="#9333ea"/><circle cx="35" cy="28" r="6.6" fill="#a855f7"/><circle cx="17" cy="35" r="6.6" fill="#9333ea"/><circle cx="30" cy="35" r="6.6" fill="#a855f7"/><circle cx="23.5" cy="42" r="6.6" fill="#7e22ce"/><circle cx="15" cy="16.5" r="1.8" fill="rgba(255,255,255,.7)"/><circle cx="21.5" cy="23.5" r="1.8" fill="rgba(255,255,255,.7)"/></svg></span>葡萄 30 分，連擊時間小幅延長</span>
+          <span><span class="orb" style="border-color:rgba(244,114,182,.65)"><svg viewBox="1.4 2.3 45.2 45.2" aria-hidden="true"><path d="M24 13c3-5.4 9-6.4 13-3.4-2 5-8 7-13 5z" fill="#34d399"/><circle cx="16" cy="21" r="8" fill="#f472b6"/><circle cx="32" cy="21" r="8" fill="#ec4899"/><circle cx="24" cy="31" r="8" fill="#f472b6"/><circle cx="13" cy="34" r="8" fill="#ec4899"/><circle cx="35" cy="34" r="8" fill="#f472b6"/><circle cx="13.5" cy="18" r="2.2" fill="rgba(255,255,255,.75)"/><circle cx="21.5" cy="28" r="2.2" fill="rgba(255,255,255,.75)"/></svg></span>莓果 20 分，連擊時間延長（限時）</span>
+          <span><span class="orb" style="border-color:rgba(34,197,94,.65)"><svg viewBox="1.4 2.4 45.2 45.2" aria-hidden="true"><path d="M5 15a19 19 0 0 0 38 0z" fill="#15803d"/><path d="M9.5 15a14.5 14.5 0 0 0 29 0z" fill="#dcfce7"/><path d="M13.5 15a10.5 10.5 0 0 0 21 0z" fill="#f43f5e"/><ellipse cx="18.5" cy="20.5" rx="1.4" ry="2.2" fill="#1c1917"/><ellipse cx="24" cy="23.5" rx="1.4" ry="2.2" fill="#1c1917"/><ellipse cx="29.5" cy="20.5" rx="1.4" ry="2.2" fill="#1c1917"/></svg></span>西瓜 40 分，長 3 節（稀有）</span>
+          <span><span class="orb" style="border-color:rgba(239,68,68,.65)"><svg viewBox="-1.4 -4.1 50 50" aria-hidden="true"><path d="M15 11c11-4 23 2 23 14 0 10-8 17-18 17 8-6.4 10.4-14.4 6.6-21.4C23.6 15.4 19 12 15 11z" fill="#ef4444"/><path d="M15 12c-3.4-3.6-3.6-7.6-.6-10" stroke="#16a34a" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M24 16c5 1.6 8.4 5.6 8.6 10.6" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>辣椒 15 分，短暫加速衝刺（限時）</span>
+          <span><span class="orb" style="border-color:rgba(250,204,21,.6)"><svg viewBox="-0.1 -0.1 48.1 48.1" aria-hidden="true"><circle cx="10" cy="32.5" r="3.2" fill="#eab308"/><circle cx="38" cy="15.5" r="3.2" fill="#eab308"/><ellipse cx="24" cy="24" rx="17" ry="11" fill="#facc15" transform="rotate(-30 24 24)"/><ellipse cx="18" cy="19" rx="6" ry="3" fill="rgba(255,255,255,.65)" transform="rotate(-30 18 19)"/><circle cx="29" cy="29" r="1.3" fill="rgba(161,98,7,.55)"/><circle cx="24" cy="32" r="1.3" fill="rgba(161,98,7,.55)"/></svg></span>檸檬 15 分，短暫減速好操控</span>
+          <span><span class="orb" style="border-color:rgba(251,191,36,.7)"><svg viewBox="1.4 -0.7 45.2 45.2" aria-hidden="true"><polygon points="24,5 28.7,17.5 42,17.9 31.6,26 35.2,38.8 24,31.5 12.8,38.8 16.4,26 6,17.9 19.3,17.5" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="24" r="3" fill="#fef3c7"/></svg></span>星星果 80 分 + 短暫無敵（限時、極稀有）</span>
+          <span><span class="orb" style="border-color:rgba(239,68,68,.55)"><svg viewBox="-0.4 -0.4 48.8 48.8" aria-hidden="true"><circle cx="24" cy="24" r="19.5" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 4"/><g transform="translate(-2.4 -5.8) scale(1.1)"><path d="M19.5 27h9l2.2 13H17.3z" fill="#e7e5e4"/><path d="M8.5 27a15.5 13 0 0 1 31 0c0 2.8-2.8 3.8-5.8 3H14.3c-3 .8-5.8-.2-5.8-3z" fill="#78716c"/><circle cx="17" cy="19.5" r="3" fill="#d6d3d1"/><circle cx="28" cy="15.5" r="3.6" fill="#d6d3d1"/><circle cx="34" cy="22.5" r="2.4" fill="#d6d3d1"/></g></svg></span>毒蘑菇（限時）：扣分、縮短、斷連擊，等級越高越常出現，避開！</span>
           <span><span class="orb" style="border-color:rgba(245,158,11,.75)"><svg viewBox="0 -1.5 49 49" aria-hidden="true"><path d="M24 15c-2-3-6-4-9-2C9 16 8 25 11 33c2.4 6.4 6 10 9 10 1.6 0 2.4-.8 4-.8s2.4.8 4 .8c3 0 6.6-3.6 9-10 3-8 2-17-4-20-3-2-7-1-9 2z" fill="#f59e0b"/><path d="M24 14c0-4 2-7 5-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 8c4-3 9-3 12 0-2 4-7 6-12 3z" fill="#34d399"/><ellipse cx="17" cy="24" rx="3" ry="5" fill="rgba(255,255,255,.7)" transform="rotate(-18 17 24)"/><path d="M39 3l1.7 4.3L45 9l-4.3 1.7L39 15l-1.7-4.3L33 9l4.3-1.7z" fill="#fde68a"/><path d="M8 6l1.2 3L12.2 10.2 9.2 11.4 8 14.4 6.8 11.4 3.8 10.2 6.8 9z" fill="#fde68a"/></svg></span>金蘋果限時：基礎分隨等級上升（50→300 分）、後期出現更稀有，出現時有提示與倒數，把握機會！</span>
           <span><span class="orb" style="border-color:#38bdf8"><svg viewBox="1.5 1.5 45 45" aria-hidden="true"><path d="M24 5l14 5v12c0 10-6 17-14 21C16 39 10 32 10 22V10z" fill="#38bdf8"/><path d="M24 11l8 3v8c0 6.5-3.6 11-8 13.6C19.6 33 16 28.5 16 22v-8z" fill="#bae6fd"/><path d="M18 23l4 4 8-9" stroke="#0369a1" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>護盾（最多 2 層）：擋一次致命撞擊，撞掉後 1.5 秒無敵緩衝</span>
-          <span><span class="orb" style="border-color:#e2e8f0"><svg viewBox="6 8.5 36 36" aria-hidden="true"><path d="M12 42V24a12 12 0 0 1 24 0v18l-6-5-6 5-6-5z" fill="#e2e8f0"/><circle cx="19" cy="23" r="2.6" fill="#0b1020"/><circle cx="29" cy="23" r="2.6" fill="#0b1020"/><ellipse cx="24" cy="30" rx="2.4" ry="3" fill="#0b1020"/><circle cx="15.5" cy="27" r="2.4" fill="rgba(244,114,182,.55)"/><circle cx="32.5" cy="27" r="2.4" fill="rgba(244,114,182,.55)"/></svg></span>幽靈：5 秒穿牆穿身</span>
-          <span><span class="orb" style="border-color:#a78bfa"><svg viewBox="0.5 0.5 47 47" aria-hidden="true"><path d="M14 6h20M14 42h20" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/><path d="M17 8h14c0 7-4 9-7 12-3-3-7-5-7-12zM17 40h14c0-7-4-9-7-12-3 3-7 5-7 12z" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/><path d="M20 12h8l-4 6z" fill="#c4b5fd"/><path d="M19 38h10l-5-6z" fill="#a78bfa"/></svg></span>慢動作：全場減速 6 秒</span>
+          <span><span class="orb" style="border-color:#e2e8f0"><svg viewBox="6.1 9.1 35.7 35.7" aria-hidden="true"><path d="M12 42V24a12 12 0 0 1 24 0v18l-6-5-6 5-6-5z" fill="#e2e8f0"/><circle cx="19" cy="23" r="2.6" fill="#0b1020"/><circle cx="29" cy="23" r="2.6" fill="#0b1020"/><ellipse cx="24" cy="30" rx="2.4" ry="3" fill="#0b1020"/><circle cx="15.5" cy="27" r="2.4" fill="rgba(244,114,182,.55)"/><circle cx="32.5" cy="27" r="2.4" fill="rgba(244,114,182,.55)"/></svg></span>幽靈：5 秒穿牆穿身</span>
+          <span><span class="orb" style="border-color:#a78bfa"><svg viewBox="0.2 0.2 47.6 47.6" aria-hidden="true"><path d="M10 6h28M10 42h28" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/><path d="M14 8h20c0 7-5 9-10 12-5-3-10-5-10-12zM14 40h20c0-7-5-9-10-12-5 3-10 5-10 12z" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/><path d="M18 12h12l-6 6z" fill="#c4b5fd"/><path d="M17 38h14l-7-6z" fill="#a78bfa"/></svg></span>慢動作：全場減速 6 秒</span>
           <span><span class="orb" style="border-color:#fbbf24"><svg viewBox="-0.5 -0.5 49 49" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d"/><text x="24" y="25" dominant-baseline="central" text-anchor="middle" font-size="18" font-weight="900" fill="#78350f" font-family="Arial,sans-serif">×2</text></svg></span>雙倍分固定 ×2（技能重選只延長時長；總得分倍率上限 ×20）</span>
-          <span><span class="orb" style="border-color:#f472b6"><svg viewBox="3.5 1.5 41 41" aria-hidden="true"><path d="M14 10v14a10 10 0 0 0 20 0V10" stroke="#ef4444" stroke-width="11" fill="none"/><rect x="8.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/><rect x="28.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/></svg></span>磁吸 5 秒（範圍 3 格）：同時最多吸 2 顆（技能 2 級 3 顆、3 級以上 4 顆），飛向蛇身、貼到才吸收</span>
-          <span><span class="orb" style="border-color:#34d399"><svg viewBox="1.5 3 45 45" aria-hidden="true"><path d="M13 7l22 27M35 7L13 34" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="20.5" r="2.6" fill="#065f46"/><circle cx="11.5" cy="39.5" r="5.2" fill="none" stroke="#34d399" stroke-width="3.6"/><circle cx="36.5" cy="39.5" r="5.2" fill="none" stroke="#34d399" stroke-width="3.6"/></svg></span>縮短 1/3 蛇身（等級與蛇長越高越少出現，後期幾乎消失）</span>
-          <span><span class="orb" style="border-color:#fb7185"><svg viewBox="3.5 2.5 41 41" aria-hidden="true"><path d="M24 41S7 30 7 18.5C7 11 12 7 17.5 7c3 0 5.4 1.6 6.5 4 1.1-2.4 3.5-4 6.5-4C36 7 41 11 41 18.5 41 30 24 41 24 41z" fill="#fb7185"/><ellipse cx="16" cy="17" rx="3" ry="4.6" fill="rgba(255,255,255,.55)" transform="rotate(-20 16 17)"/></svg></span>加命（上限 5）</span>
+          <span><span class="orb" style="border-color:#f472b6"><svg viewBox="3.5 2.6 41 41" aria-hidden="true"><path d="M14 10v14a10 10 0 0 0 20 0V10" stroke="#ef4444" stroke-width="11" fill="none"/><rect x="8.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/><rect x="28.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/></svg></span>磁吸 5 秒（範圍 3 格）：同時最多吸 2 顆（技能 2 級 3 顆、3 級以上 4 顆），飛向蛇身、貼到才吸收</span>
+          <span><span class="orb" style="border-color:#34d399"><svg viewBox="0.4 1.3 47.2 47.2" aria-hidden="true"><path d="M13 7l22 27M35 7L13 34" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="20.5" r="2.6" fill="#065f46"/><circle cx="11.5" cy="39.5" r="5.2" fill="none" stroke="#34d399" stroke-width="3.6"/><circle cx="36.5" cy="39.5" r="5.2" fill="none" stroke="#34d399" stroke-width="3.6"/></svg></span>縮短 1/3 蛇身（等級與蛇長越高越少出現，後期幾乎消失）</span>
+          <span><span class="orb" style="border-color:#fb7185"><svg viewBox="3.8 3.8 40.5 40.5" aria-hidden="true"><path d="M24 41S7 30 7 18.5C7 11 12 7 17.5 7c3 0 5.4 1.6 6.5 4 1.1-2.4 3.5-4 6.5-4C36 7 41 11 41 18.5 41 30 24 41 24 41z" fill="#fb7185"/><ellipse cx="16" cy="17" rx="3" ry="4.6" fill="rgba(255,255,255,.55)" transform="rotate(-20 16 17)"/></svg></span>加命（上限 5）</span>
         </div>
       </div>
 
@@ -893,7 +938,7 @@ function now(){ return performance.now(); }
 function key(c){ return c.x + "," + c.y; }
 /* 金幣圖示一律用 inline SVG：🪙 emoji 在部分裝置字體缺字會顯示豆腐框 □。
    toast/banner 訊息裡的 🪙 是標記，渲染時由 setRichText 換成此 SVG。 */
-var COIN_SVG = '<svg class="coin-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d" stroke="#b45309" stroke-width="2" stroke-dasharray="3 2.6"/><text x="24" y="31.5" text-anchor="middle" font-size="21" font-weight="900" fill="#92400e" font-family="Arial,sans-serif">$</text></svg>';
+var COIN_SVG = '<svg class="coin-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d" stroke="#b45309" stroke-width="2" stroke-dasharray="3 2.6"/><text x="24" y="24.5" dominant-baseline="central" text-anchor="middle" font-size="21" font-weight="900" fill="#92400e" font-family="Arial,sans-serif">$</text></svg>';
 
 var DIFFS = {
   easy:{tick:175,mult:1,name:"簡單"}, normal:{tick:138,mult:1.5,name:"普通"},
@@ -940,8 +985,8 @@ var SKIN_SHOP = [
   { id:"emerald", name:"翡翠", price:0,   stops:["#6ee7b7","#34d399","#0ea5a4"], desc:"經典青綠霓虹，免費使用。" },
   { id:"pink",    name:"霓粉", price:100, stops:["#fbcfe8","#f472b6","#e11d78"], desc:"粉紅電光，夜店主場。" },
   { id:"gold",    name:"黃金", price:250, stops:["#fde68a","#fbbf24","#ea580c"], desc:"金光閃閃的身價象徵。" },
-  { id:"frost",   name:"冰霜", price:350, stops:["#e0f2fe","#38bdf8","#1d4ed8"], desc:"冰藍寒光，冷靜獵手。" },
-  { id:"violet",  name:"紫電", price:450, stops:["#e9d5ff","#a78bfa","#6d28d9"], desc:"紫色電弧，神秘莫測。" },
+  { id:"frost",   name:"冰霜", price:350, stops:["#e0f2fe","#38bdf8","#2563eb"], desc:"冰藍寒光，冷靜獵手。" },
+  { id:"violet",  name:"紫電", price:450, stops:["#e9d5ff","#a78bfa","#7c3aed"], desc:"紫色電弧，神秘莫測。" },
   { id:"rainbow", name:"彩虹", price:600, stops:null, desc:"流動彩虹，場上最亮的一條。" }
 ];
 var THEME_SHOP = [
@@ -1035,7 +1080,7 @@ function buildChoices(normalPool, tradePool, level, rng){
   return picks;
 }
 var AI_DEFS = [
-  { name:"小青", stops:["#a7f3d0","#10b981","#065f46"] },
+  { name:"小青", stops:["#ecfccb","#a3e635","#4d7c0f"] } /* 萊姆綠：與玩家翡翠青綠區分 */,
   { name:"阿紫", stops:["#e9d5ff","#8b5cf6","#4c1d95"] },
   { name:"橘子", stops:["#fed7aa","#f97316","#9a3412"] }
 ];
@@ -1897,6 +1942,7 @@ function die(cause){
   updateHUD();
   if(G.lives <= 0){
     state = "dying";
+    deathStamp = now();
     setTimeout(function(){ if(state === "dying") gameOver(); }, 900);
     return;
   }
@@ -2224,11 +2270,12 @@ function openChoice(){
     var lv = G.skillLv[s.id] || 0;
     return '<button class="skill-card' + (s.trade ? ' trade' : '') + '" data-skill="' + s.id + '">' +
       '<div class="card-head"><span class="ic">' + s.icon + '</span>' +
-      '<span class="nm">' + s.name + '</span>' +
-      (s.trade ? '<span class="trade-tag">⚖ 交易</span>' : '') +
-      '<span class="lv">' + (lv > 0 ? "Lv." + lv + " → Lv." + (lv + 1) : "新技能 Lv.1") + '</span></div>' +
+      '<span class="nm">' + s.name + '</span></div>' +
       '<div class="ds">' + skillDesc(s) + '</div>' +
-      '<div class="key">按鍵 ' + (i+1) + '</div></button>';
+      '<div class="card-foot"><span class="lv">' +
+      (lv > 0 ? "Lv." + lv + " → Lv." + (lv + 1) : "新技能 Lv.1") + '</span>' +
+      (s.trade ? '<span class="trade-tag">⚖ 交易</span>' : '') +
+      '<span class="key">按鍵 ' + (i+1) + '</span></div></button>';
   }).join("");
   document.querySelectorAll("#skillRow .skill-card").forEach(function(btn){
     btn.addEventListener("click", function(){ pickSkill(btn.getAttribute("data-skill")); });
@@ -2705,19 +2752,34 @@ function drawSnakeBody(segs, prev, stops, alpha, t, opts){
   ctx.save();
   if(opts.alpha != null) ctx.globalAlpha = opts.alpha;
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for(var pass=0; pass<2; pass++){
-    for(var i=n-1; i>=1; i--){
-      var a = lerpSeg(segs, prev, i, alpha), b = lerpSeg(segs, prev, i-1, alpha);
-      if(Math.abs(a.x-b.x) > 1.5 || Math.abs(a.y-b.y) > 1.5) continue;
-      var f = i/n;
-      ctx.strokeStyle = stopsColor(stops, i, n, t);
-      ctx.globalAlpha = (opts.alpha != null ? opts.alpha : 1) * (pass === 0 ? .22 : 1);
-      ctx.lineWidth = cell * (pass === 0 ? 1.15 : .78) * (1 - f*.38);
-      ctx.beginPath();
-      ctx.moveTo((a.x+.5)*cell, (a.y+.5)*cell);
-      ctx.lineTo((b.x+.5)*cell, (b.y+.5)*cell);
-      ctx.stroke();
+  var baseAlpha = opts.alpha != null ? opts.alpha : 1;
+  /* 光暈層整條一次畫完：逐節畫圓頭線段會在邊緣形成一顆顆珠子狀鋸齒 */
+  ctx.globalAlpha = baseAlpha * .2;
+  ctx.strokeStyle = stopsColor(stops, Math.floor(n/2), n, t);
+  ctx.lineWidth = cell * 1.08;
+  ctx.beginPath();
+  for(var gi=n-1; gi>=0; gi--){
+    var gp = lerpSeg(segs, prev, gi, alpha);
+    if(gi === n-1) ctx.moveTo((gp.x+.5)*cell, (gp.y+.5)*cell);
+    else {
+      var gn = lerpSeg(segs, prev, gi+1, alpha);
+      if(Math.abs(gp.x-gn.x) > 1.5 || Math.abs(gp.y-gn.y) > 1.5)
+        ctx.moveTo((gp.x+.5)*cell, (gp.y+.5)*cell);
+      else ctx.lineTo((gp.x+.5)*cell, (gp.y+.5)*cell);
     }
+  }
+  ctx.stroke();
+  for(var i=n-1; i>=1; i--){
+    var a = lerpSeg(segs, prev, i, alpha), b = lerpSeg(segs, prev, i-1, alpha);
+    if(Math.abs(a.x-b.x) > 1.5 || Math.abs(a.y-b.y) > 1.5) continue;
+    var f = i/n;
+    ctx.strokeStyle = stopsColor(stops, i, n, t);
+    ctx.globalAlpha = baseAlpha;
+    ctx.lineWidth = cell * .78 * (1 - f*.38);
+    ctx.beginPath();
+    ctx.moveTo((a.x+.5)*cell, (a.y+.5)*cell);
+    ctx.lineTo((b.x+.5)*cell, (b.y+.5)*cell);
+    ctx.stroke();
   }
   ctx.globalAlpha = opts.alpha != null ? opts.alpha : 1;
   var hp = lerpSeg(segs, prev, 0, alpha);
@@ -2734,16 +2796,28 @@ function drawSnakeBody(segs, prev, stops, alpha, t, opts){
     var ey = hy + (d.y*.16 + py*.2*s)*cell;
     ctx.fillStyle = opts.angry ? "#fee2e2" : "#fff";
     ctx.beginPath(); ctx.arc(ex, ey, cell*.145, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = opts.angry ? "#b91c1c" : "#0b1020";
-    ctx.beginPath();
-    ctx.arc(ex + d.x*cell*.05, ey + d.y*cell*.05, cell*.075, 0, Math.PI*2); ctx.fill();
+    if(opts.dead){
+      /* 死亡動畫：眼睛變 X */
+      ctx.strokeStyle = "#0b1020"; ctx.lineWidth = Math.max(1.6, cell*.06); ctx.lineCap = "round";
+      var xr = cell*.085;
+      ctx.beginPath();
+      ctx.moveTo(ex-xr, ey-xr); ctx.lineTo(ex+xr, ey+xr);
+      ctx.moveTo(ex+xr, ey-xr); ctx.lineTo(ex-xr, ey+xr);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = opts.angry ? "#b91c1c" : "#0b1020";
+      ctx.beginPath();
+      ctx.arc(ex + d.x*cell*.05, ey + d.y*cell*.05, cell*.075, 0, Math.PI*2); ctx.fill();
+    }
   });
   if(opts.name){
     ctx.font = "700 " + Math.max(10, cell*.5) + "px 'Noto Sans TC', sans-serif";
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(232,236,255,.9)";
     ctx.shadowColor = "#000"; ctx.shadowBlur = 6;
-    ctx.fillText(opts.name, hx, hy - cell*.85);
+    /* 往上移動時名字改放頭側邊，不壓在自己身體上 */
+    if(d.y === -1) ctx.fillText(opts.name, hx + cell*1.05, hy + cell*.18);
+    else ctx.fillText(opts.name, hx, hy - cell*.85);
     ctx.shadowBlur = 0;
   }
   ctx.restore();
@@ -2789,18 +2863,31 @@ function draw(alpha, t){
     ctx.restore();
   }
 
-  /* 障礙 */
+  /* 障礙：相鄰牆塊連成整面牆（只在外露邊留內縮與描邊），
+     原本每格獨立圓角方塊，迷宮牆看起來是斷開的點陣、縫隙像能穿過去 */
+  var obsSet = {};
+  G.obstacles.forEach(function(o){ obsSet[key(o)] = 1; });
   G.obstacles.forEach(function(o){
     var x=o.x*cell, y=o.y*cell, p=cell*.1;
+    var L=obsSet[(o.x-1)+","+o.y], R=obsSet[(o.x+1)+","+o.y],
+        U=obsSet[o.x+","+(o.y-1)], D=obsSet[o.x+","+(o.y+1)];
+    var x0=x+(L?0:p), x1=x+cell-(R?0:p), y0=y+(U?0:p), y1=y+cell-(D?0:p);
     ctx.save();
     ctx.shadowColor = "rgba(167,139,250,.75)"; ctx.shadowBlur = 10;
     ctx.fillStyle = "#2a1e52";
-    roundRect(x+p, y+p, cell-2*p, cell-2*p, cell*.22); ctx.fill();
+    ctx.fillRect(x0, y0, x1-x0, y1-y0);
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 1.6;
-    roundRect(x+p, y+p, cell-2*p, cell-2*p, cell*.22); ctx.stroke();
-    ctx.fillStyle = "rgba(196,181,253,.85)";
-    ctx.beginPath(); ctx.arc(x+cell/2, y+cell/2, cell*.09, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+    ctx.beginPath();
+    if(!U){ ctx.moveTo(x0,y0); ctx.lineTo(x1,y0); }
+    if(!D){ ctx.moveTo(x0,y1); ctx.lineTo(x1,y1); }
+    if(!L){ ctx.moveTo(x0,y0); ctx.lineTo(x0,y1); }
+    if(!R){ ctx.moveTo(x1,y0); ctx.lineTo(x1,y1); }
+    ctx.stroke();
+    if(!L && !R && !U && !D){
+      ctx.fillStyle = "rgba(196,181,253,.85)";
+      ctx.beginPath(); ctx.arc(x+cell/2, y+cell/2, cell*.09, 0, Math.PI*2); ctx.fill();
+    }
     ctx.restore();
   });
 
@@ -2828,9 +2915,12 @@ function draw(alpha, t){
   /* 玩家蛇 */
   var ghost = t < G.ghostUntil;
   var blink = t < G.invulnUntil && ((t/130)|0) % 2 === 0;
-  var pAlpha = ghost ? .45 : (blink ? .45 : 1);
+  /* 死亡動畫：蛇身逐漸淡出（原本整條定格 0.9~1.1 秒只有粒子） */
+  var dying = state === "dying";
+  var pAlpha = dying ? Math.max(.12, 1 - (t - deathStamp) / 950)
+             : ghost ? .45 : (blink ? .45 : 1);
   var headPos = drawSnakeBody(G.snake, G.prev, skinDef(wallet.skin).stops, alpha, t,
-    { dir:G.dir, alpha:pAlpha, name:playerId || null });
+    { dir:G.dir, alpha:pAlpha, name:playerId || null, dead:dying });
   var hx = headPos.hx, hy = headPos.hy;
   if(G.shieldCharges > 0){
     ctx.save();
@@ -2931,7 +3021,7 @@ function draw(alpha, t){
 function drawApple(c, cell, t, isGold){
   var cx = (c.x+.5)*cell, cy = (c.y+.5)*cell;
   var pulse = 1 + Math.sin(t/190)*.09;
-  var r = cell*.36*pulse;
+  var r = cell*.4*pulse;
   var main = isGold ? "#fbbf24" : "#fb4d6d";
   var dark = isGold ? "#d97706" : "#be123c";
   ctx.save();
@@ -2979,8 +3069,12 @@ function drawApple(c, cell, t, isGold){
     ctx.textAlign = "center";
     ctx.fillStyle = "#fde68a";
     ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 8;
-    ctx.fillText((c.value || 50) + "分 · " + Math.max(0,(c.until - t)/1000).toFixed(1) + "s",
-      cx, cy - cell*.78);
+    var goldLabel = (c.value || 50) + "分 · " + Math.max(0,(c.until - t)/1000).toFixed(1) + "s";
+    /* 標籤夾在棋盤內：金蘋果在邊緣格時文字不被畫布裁掉 */
+    var labelHalf = ctx.measureText(goldLabel).width / 2 + 3;
+    var labelX = Math.max(labelHalf, Math.min(view.w - labelHalf, cx));
+    var labelY = Math.max(cell*.62, cy - cell*.78);
+    ctx.fillText(goldLabel, labelX, labelY);
     ctx.shadowBlur = 0;
   }
   ctx.restore();
@@ -3099,19 +3193,19 @@ function drawBanana(c, cell, t){
   bg.addColorStop(0,"#fef9c3"); bg.addColorStop(.5,"#fde047"); bg.addColorStop(1,"#ca8a04");
   ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.moveTo(-cell*.42,-cell*.34);
-  ctx.quadraticCurveTo(-cell*.1,cell*.34, cell*.44,cell*.3);
-  ctx.quadraticCurveTo(cell*.1,cell*.52, -cell*.3,cell*.02);
-  ctx.quadraticCurveTo(-cell*.48,-cell*.18, -cell*.42,-cell*.34);
+  ctx.moveTo(-cell*.44,-cell*.4);
+  ctx.quadraticCurveTo(-cell*.08,cell*.36, cell*.48,cell*.3);
+  ctx.quadraticCurveTo(cell*.12,cell*.58, -cell*.26,cell*.1);
+  ctx.quadraticCurveTo(-cell*.52,-cell*.14, -cell*.44,-cell*.4);
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.strokeStyle = "rgba(161,98,7,.75)"; ctx.lineWidth = Math.max(1.6,cell*.05);
   ctx.beginPath();
-  ctx.moveTo(-cell*.36,-cell*.22);
-  ctx.quadraticCurveTo(-cell*.05,cell*.3, cell*.36,cell*.3);
+  ctx.moveTo(-cell*.37,-cell*.26);
+  ctx.quadraticCurveTo(-cell*.04,cell*.32, cell*.4,cell*.3);
   ctx.stroke();
   ctx.fillStyle = "#65a30d";
-  ctx.fillRect(-cell*.5,-cell*.44,cell*.14,cell*.16);
+  ctx.fillRect(-cell*.54,-cell*.52,cell*.16,cell*.18);
   ctx.restore();
 }
 function drawGrape(c, cell, t){
@@ -3165,16 +3259,16 @@ function drawWatermelon(c, cell, t){
   ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 13;
   /* 半片西瓜：綠皮、白瓤、紅肉 */
   ctx.fillStyle = "#15803d";
-  ctx.beginPath(); ctx.arc(cx, cy-cell*.08, cell*.46, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy-cell*.2, cell*.5, 0, Math.PI); ctx.closePath(); ctx.fill();
   ctx.fillStyle = "#dcfce7";
-  ctx.beginPath(); ctx.arc(cx, cy-cell*.08, cell*.4, 0, Math.PI); ctx.closePath(); ctx.fill();
-  var bg = ctx.createRadialGradient(cx,cy,2,cx,cy,cell*.4);
+  ctx.beginPath(); ctx.arc(cx, cy-cell*.2, cell*.44, 0, Math.PI); ctx.closePath(); ctx.fill();
+  var bg = ctx.createRadialGradient(cx,cy,2,cx,cy,cell*.44);
   bg.addColorStop(0,"#fda4af"); bg.addColorStop(.6,"#f43f5e"); bg.addColorStop(1,"#be123c");
   ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.arc(cx, cy-cell*.08, cell*.35, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy-cell*.2, cell*.38, 0, Math.PI); ctx.closePath(); ctx.fill();
   ctx.shadowBlur = 0;
   ctx.fillStyle = "#1c1917";
-  [[-.2,.08],[0,.16],[.2,.08],[-.1,.24],[.12,.26]].forEach(function(o){
+  [[-.2,-.04],[0,.04],[.2,-.04],[-.1,.12],[.12,.14]].forEach(function(o){
     ctx.beginPath();
     ctx.ellipse(cx+o[0]*cell, cy+o[1]*cell, cell*.035, cell*.055, 0, 0, Math.PI*2);
     ctx.fill();
@@ -3220,7 +3314,7 @@ function drawMushroom(c, cell, t){
   ctx.closePath(); ctx.fill();
   ctx.shadowColor = "#78716c"; ctx.shadowBlur = 10;
   var bg = ctx.createRadialGradient(cx-cell*.12,cy-cell*.3,2,cx,cy-cell*.1,cell*.5);
-  bg.addColorStop(0,"#a8a29e"); bg.addColorStop(.6,"#57534e"); bg.addColorStop(1,"#292524");
+  bg.addColorStop(0,"#d6d3d1"); bg.addColorStop(.6,"#78716c"); bg.addColorStop(1,"#44403c");
   ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.arc(cx, cy-cell*.02, cell*.44, Math.PI, 0);
@@ -3514,12 +3608,18 @@ function renderPanel(name){
       return "<div class='ach" + (isDone ? " done" : "") + "'>" +
         "<div class='ic'>" + a.icon + "</div>" +
         "<div class='body'><div class='nm'>" + a.name + (isDone ? " ✓" : "") + "</div>" +
-        "<div class='ds'>" + a.desc + "（" + v + " / " + a.goal + "）</div>" +
+        "<div class='ds'>" + a.desc + "<span class='frac'>（" + v + " / " + a.goal + "）</span></div>" +
         "<div class='prog'><i style='width:" + (v/a.goal*100) + "%'></i></div></div>" +
         "<div class='reward'>" + COIN_SVG + " " + a.reward + "<small>" + (isDone ? "已領取" : "獎勵") + "</small></div></div>";
     }).join("") + "</div>";
   } else if(name === "rank"){
     renderRank();
+  } else if(name === "legend"){
+    /* 手機看不到側欄圖鑑（版面隱藏），圖鑑改走面板，內容與側欄同一份 */
+    $("modalTitle").textContent = "📖 食物與道具圖鑑";
+    $("modalSub").textContent = "果實、限時特殊果與道具的效果一覽。";
+    body.innerHTML = "<div class='legend modal-legend'>" +
+      document.querySelector(".legend").innerHTML + "</div>";
   }
 }
 $("modalClose").addEventListener("click", function(){ SFX.click(); closePanel(); });
