@@ -305,6 +305,19 @@
   .seg button.active{ color:#04121a; border-color:transparent;
     background:linear-gradient(90deg,var(--cyan),var(--green)); box-shadow:0 0 14px rgba(34,211,238,.45); }
   .seg button:disabled{ opacity:.38; cursor:not-allowed; }
+  /* AI 對戰對手數量：只在選 AI 對戰時出現在模式卡內，1–5 條一列排完 */
+  .ai-count-row{ display:flex; align-items:center; gap:8px; margin-top:9px; }
+  .ai-count-row[hidden]{ display:none; }
+  .ai-count-row .lab{ font-size:12.5px; font-weight:900; color:var(--dim);
+    letter-spacing:.08em; white-space:nowrap; }
+  #aiCountSeg{ flex:1 1 auto; flex-wrap:nowrap; }
+  #aiCountSeg button{ flex:1 1 0; min-width:0; padding:7px 2px; font-size:14px; min-height:40px; }
+  #aiCountSeg button.active{ color:#1a1002;
+    background:linear-gradient(90deg,var(--gold),#f97316);
+    box-shadow:0 0 14px rgba(251,191,36,.5); }
+  .rank-table .ai-tag{ display:inline-block; margin-left:5px; font-size:10.5px; font-weight:900;
+    color:var(--gold); border:1px solid rgba(251,191,36,.55); border-radius:999px;
+    padding:0 6px; white-space:nowrap; vertical-align:1px; }
   .action-row{ display:flex; gap:8px; align-items:stretch; }
   .action-row .btn{ flex:1; padding:12px 8px; font-size:16px; }
   /* 遊玩中：重新開始縮成小圖示、移到最右角落，遠離方向鍵防誤觸 */
@@ -605,6 +618,11 @@
       flex:1 1 0; min-width:0; min-height:40px; padding:5px 1px;
       font-size:12.5px; white-space:nowrap; }
     .mode-card .seg button small, .diff-card .seg button small{ display:none; }
+    /* 對手數量列壓扁；選 AI 對戰時主選單隱藏操作提示，把高度還給面板，一屏不破版 */
+    .ai-count-row{ margin-top:6px; gap:6px; }
+    .ai-count-row .lab{ font-size:11.5px; }
+    #aiCountSeg button{ min-height:36px; padding:5px 1px; font-size:13px; }
+    body.battle-sel[data-state="menu"] .menu-hint{ display:none; }
 
     /* 覆蓋層按鈕列一列排完不換行（選單入口/暫停/結算） */
     .menu-entries{ flex-wrap:nowrap; width:100%; max-width:460px; }
@@ -767,7 +785,7 @@
 
         <div class="overlay" id="menuOverlay">
           <h1>霓虹貪食蛇</h1>
-          <p>六種模式、AI 敵蛇、縮圈毒圈、升級技能四選一（可融合／進化）。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
+          <p>六種模式（AI 對戰可選 1–5 名對手）、縮圈毒圈、升級技能四選一（可融合／進化）。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
           <div class="id-field" id="idField">
             <div class="id-row">
               <label for="playerIdInput">玩家 ID</label>
@@ -878,7 +896,17 @@
           <button data-mode="maze">迷宮<small>固定牆陣</small></button>
           <button data-mode="zen">禪模式<small>穿牆而過</small></button>
           <button data-mode="shrink">縮圈<small>毒圈逼近</small></button>
-          <button data-mode="battle">AI 對戰<small>敵蛇遊走</small></button>
+          <button data-mode="battle">AI 對戰<small>對手 1–5 條</small></button>
+        </div>
+        <div class="ai-count-row" id="aiCountRow" hidden>
+          <span class="lab">對手數量</span>
+          <div class="seg" id="aiCountSeg" aria-label="AI 對手數量">
+            <button data-count="1">1 條</button>
+            <button data-count="2">2 條</button>
+            <button data-count="3" class="active">3 條</button>
+            <button data-count="4">4 條</button>
+            <button data-count="5">5 條</button>
+          </div>
         </div>
       </div>
 
@@ -937,6 +965,7 @@
           加速 按住 <kbd>空白鍵</kbd> 或方向鍵右下「⚡加速」（AI 對戰中加速會消耗長度）<br>
           暫停 方向鍵中間「⏸ 暫停」/ <kbd>P</kbd> / <kbd>Esc</kbd> · 選技能 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><br>
           手機 滑動棋盤，或用螢幕方向鍵<br>
+          AI 對戰 對手數量 1–5 條可選（選 AI 對戰後在模式卡下方調整）；敵蛇會用尋路邏輯搶果實／金蘋果／道具、避毒蘑菇與蛇身，地獄難度還會搶位卡位<br>
           撞牆／撞身寬限 0.1 秒（蛇頭紅閃＋警告音）：及時轉向安全方向免死、不扣護盾，超時才扣護盾／生命（輕盈羽毛可延長寬限）
         </div>
       </div>
@@ -1205,10 +1234,13 @@ function buildChoices(normalPool, tradePool, level, rng, specialPool){
   }
   return picks;
 }
+/* AI 對手 1–5 條，每條不同名字與顏色（頭上也會顯示名字） */
 var AI_DEFS = [
   { name:"小青", stops:["#ecfccb","#a3e635","#4d7c0f"] } /* 萊姆綠：與玩家翡翠青綠區分 */,
   { name:"阿紫", stops:["#e9d5ff","#8b5cf6","#4c1d95"] },
-  { name:"橘子", stops:["#fed7aa","#f97316","#9a3412"] }
+  { name:"橘子", stops:["#fed7aa","#f97316","#9a3412"] },
+  { name:"小藍", stops:["#dbeafe","#3b82f6","#1e3a8a"] },
+  { name:"小紅", stops:["#fee2e2","#ef4444","#7f1d1d"] }
 ];
 
 /* ---- 本次遊玩的錢包 / 成就 / 排行榜（工作階段內保存） ---- */
@@ -1289,12 +1321,12 @@ var ACHIEVEMENTS = [
 ];
 var achDone = {};
 
-var settings = { mode:"classic", diff:"normal", sound:true };
+var settings = { mode:"classic", diff:"normal", sound:true, aiCount:3 };
 var state = "menu";   /* menu | playing | paused | choice | buffer | dying | over */
 var G = null;
 var particles = [], floaters = [];
 var shake = 0, lastTs = 0, acc = 0, toastTimer = null, bannerTimer = null;
-var boosting = false, pauseStamp = 0, choiceStamp = 0, pendingChoices = [], aiAcc = 0, deathStamp = 0;
+var boosting = false, pauseStamp = 0, choiceStamp = 0, pendingChoices = [], aiAcc = 0, deathStamp = 0, aiTurn = 0;
 var bufferStart = 0, bufferUntil = 0, bufferLastCount = 0, pauseFrom = "playing";
 var pendingDaily = false; /* 已選擇每日挑戰、等玩家按開始才開局 */
 var BUFFER_MS = 3000;
@@ -1711,13 +1743,73 @@ function addObstacles(n){
     G.obstacles.push(c); occ[key(c)] = 1; added++;
   }
 }
+/* AI 出生：優先用固定角落點，被佔用（玩家/其他敵蛇/障礙/果實）就搜尋
+   安全空位——身體 5 節不重疊、頭前 2 格暢通、離玩家蛇頭夠遠。
+   找不到安全點就延後重生，絕不重疊出生或一出生就撞死。 */
+var AI_SPOTS = [
+  {x:4,y:4,dx:1,dy:0}, {x:19,y:4,dx:0,dy:1}, {x:19,y:19,dx:-1,dy:0},
+  {x:4,y:19,dx:0,dy:-1}, {x:7,y:4,dx:0,dy:1}
+];
+function aiSpawnClear(segs, dir, minPlayerDist){
+  var occ = {}, i;
+  G.snake.forEach(function(s){ occ[key(s)] = 1; });
+  G.obstacles.forEach(function(o){ occ[key(o)] = 1; });
+  G.foods.forEach(function(f){ occ[key(f)] = 1; });
+  if(G.gold) occ[key(G.gold)] = 1;
+  if(G.power) occ[key(G.power)] = 1;
+  G.orbs.forEach(function(o){ occ[key(o)] = 1; });
+  for(i=0;i<G.ais.length;i++){
+    var other = G.ais[i];
+    if(!other.alive) continue;
+    other.segs.forEach(function(s){ occ[key(s)] = 1; });
+    if(other.segs.length &&
+       Math.abs(other.segs[0].x - segs[0].x) + Math.abs(other.segs[0].y - segs[0].y) < 3)
+      return false;
+  }
+  for(i=0;i<segs.length;i++){
+    var c = segs[i];
+    if(c.x < 0 || c.y < 0 || c.x >= COLS || c.y >= ROWS || occ[key(c)]) return false;
+  }
+  for(i=1;i<=2;i++){ /* 頭前 2 格暢通，重生後有反應空間 */
+    var f = { x:segs[0].x + dir.x*i, y:segs[0].y + dir.y*i };
+    if(f.x < 0 || f.y < 0 || f.x >= COLS || f.y >= ROWS || occ[key(f)]) return false;
+  }
+  var ph = G.snake[0];
+  if(Math.abs(ph.x - segs[0].x) + Math.abs(ph.y - segs[0].y) < minPlayerDist) return false;
+  return true;
+}
+function findAISpawn(slot){
+  function build(x, y, dx, dy){
+    var segs = [];
+    for(var i=0;i<5;i++) segs.push({ x:x - dx*i, y:y - dy*i });
+    return { segs:segs, dir:{x:dx,y:dy} };
+  }
+  var s = AI_SPOTS[slot % AI_SPOTS.length];
+  var first = build(s.x, s.y, s.dx, s.dy);
+  if(aiSpawnClear(first.segs, first.dir, 6)) return first;
+  var dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+  var phases = [6, 4, 3];
+  for(var p=0;p<phases.length;p++){
+    for(var t=0;t<220;t++){
+      var d = dirs[(Math.random()*4)|0];
+      var cand = build(2 + ((Math.random()*(COLS-4))|0),
+                       2 + ((Math.random()*(ROWS-4))|0), d.x, d.y);
+      if(aiSpawnClear(cand.segs, cand.dir, phases[p])) return cand;
+    }
+  }
+  return null;
+}
 function makeAI(def, slot){
-  var spots = [ {x:4,y:4,dx:1,dy:0}, {x:19,y:4,dx:0,dy:1}, {x:19,y:19,dx:-1,dy:0} ];
-  var s = spots[slot % spots.length], segs = [];
-  for(var i=0;i<5;i++) segs.push({ x:s.x - s.dx*i, y:s.y - s.dy*i });
-  return { name:def.name, stops:def.stops, segs:segs,
-           prev:segs.map(function(p){return {x:p.x,y:p.y};}),
-           dir:{x:s.dx,y:s.dy}, grow:0, orbBank:0, alive:true, respawnAt:0, slot:slot };
+  var spawn = G ? findAISpawn(slot) : null;
+  if(!spawn) /* 暫時無安全出生點：先以死亡狀態排隊，timers 會再試 */
+    return { name:def.name, stops:def.stops, segs:[], prev:[],
+             dir:{x:1,y:0}, grow:0, orbBank:0, alive:false,
+             respawnAt:now() + 800, slot:slot,
+             eaten:0, deaths:0, stepCount:0, plan:null };
+  return { name:def.name, stops:def.stops, segs:spawn.segs,
+           prev:spawn.segs.map(function(p){return {x:p.x,y:p.y};}),
+           dir:spawn.dir, grow:0, orbBank:0, alive:true, respawnAt:0, slot:slot,
+           eaten:0, deaths:0, stepCount:0, plan:null };
 }
 
 function newGame(isDaily){
@@ -1757,8 +1849,11 @@ function newGame(isDaily){
   if(!G.obstacles.some(function(o){ return o.x===cx+6 && o.y===cy; }))
     G.foods.push({ x:cx+6, y:cy, kind:"apple" });
   ensureFoods(MAIN_FRUITS);
-  if(settings.mode === "battle" && !isDaily)
-    AI_DEFS.forEach(function(def, i){ G.ais.push(makeAI(def, i)); });
+  /* 對手數量開局時快照進 G：結算/排行榜顯示本局實際對手數，
+     遊玩中改設定（已鎖定）也不影響本局 */
+  G.aiCount = (settings.mode === "battle" && !isDaily)
+    ? Math.max(1, Math.min(5, settings.aiCount || 3)) : 0;
+  for(var aiI=0; aiI<G.aiCount; aiI++) G.ais.push(makeAI(AI_DEFS[aiI], aiI));
   aiAcc = 0;
   updateHUD();
 }
@@ -1802,8 +1897,18 @@ function syncMainBtn(){
 }
 function syncSegs(){
   var lock = ["playing","paused","dying","choice","buffer"].indexOf(state) >= 0;
-  document.querySelectorAll("#modeSeg button, #diffSeg button").forEach(function(b){
+  document.querySelectorAll("#modeSeg button, #diffSeg button, #aiCountSeg button").forEach(function(b){
     b.disabled = lock;
+  });
+  updateAiCountUI();
+}
+/* 對手數量列只在選 AI 對戰（非每日挑戰）時顯示；選數量不自動開始 */
+function updateAiCountUI(){
+  var show = settings.mode === "battle" && !pendingDaily;
+  $("aiCountRow").hidden = !show;
+  document.body.classList.toggle("battle-sel", show);
+  document.querySelectorAll("#aiCountSeg button").forEach(function(b){
+    b.classList.toggle("active", parseInt(b.getAttribute("data-count"), 10) === settings.aiCount);
   });
 }
 function modeLabel(){ return G && G.daily ? "每日挑戰" : MODES[settings.mode]; }
@@ -1847,7 +1952,7 @@ function startGame(isDaily){
   if(isDaily)
     toast("📅 每日挑戰 " + daily.date + "：目標 " + daily.target + " 分，獎勵 🪙" + daily.reward, 3000);
   else if(settings.mode === "battle")
-    toast("AI 對戰：逼敵蛇撞你得分，加速消耗長度", 3200);
+    toast("AI 對戰（對手 ×" + G.aiCount + "）：逼敵蛇撞你得分，加速消耗長度", 3200);
   else if(settings.mode === "shrink")
     toast("縮圈模式：待在安全區內，毒圈每 14 秒縮小", 3000);
   else
@@ -1879,7 +1984,8 @@ function pauseGame(){
   var ownedEvo = EVOLUTION_POOL.filter(function(e){ return G.evolutions[e.id]; })
     .map(function(e){ return e.name; });
   $("pauseInfo").textContent = "玩家 " + playerId + " · 分數 " + fmtNum(G.score) + " · 等級 " + G.level +
-    " · 生命 " + G.lives + " · " + modeLabel() + " / " + diffLabel() +
+    " · 生命 " + G.lives + " · " + modeLabel() +
+    (G.aiCount ? "（對手 ×" + G.aiCount + "）" : "") + " / " + diffLabel() +
     (ownedFusion.length ? " · 🧬融合：" + ownedFusion.join("、") : "") +
     (ownedEvo.length ? " · ⬆進化：" + ownedEvo.join("、") : "");
   showOverlay("pauseOverlay");
@@ -1948,6 +2054,7 @@ function gameOver(){
                 modeKey: G.daily ? "daily" : settings.mode,
                 diffKey: G.daily ? null : settings.diff, daily: !!G.daily,
                 foods:G.foodsEaten, level:G.level, kills:G.kills,
+                aiCount:G.aiCount || 0,
                 when:new Date(), latest:true };
   leaderboard.forEach(function(e){ e.latest = false; });
   leaderboard.push(entry);
@@ -1968,7 +2075,8 @@ function gameOver(){
     SFX.buy();
   }
   $("overScore").textContent = fmtNum(G.score);
-  $("overPlayer").innerHTML = "玩家 ID：<b>" + escapeHtml(playerId) + "</b> · 已登錄排行榜";
+  $("overPlayer").innerHTML = "玩家 ID：<b>" + escapeHtml(playerId) + "</b>" +
+    (G.aiCount ? " · AI 對戰 對手 ×" + G.aiCount : "") + " · 已登錄排行榜";
   $("overRank").textContent = catLabel(cat) + "榜 " +
     (myRank > 0 && myRank <= 10 ? "第 " + myRank + " 名" : "未進前十名");
   $("overBest").textContent = fmtNum(best);
@@ -2766,7 +2874,34 @@ function pickSkill(id){
   updateHUD();
 }
 
-/* ---------- AI 敵蛇 ---------- */
+/* ---------- AI 敵蛇 ----------
+   目標邏輯（機器人式尋路，不是舊版貪心曼哈頓距離）：
+   1. BFS 在棋盤上找路到每個候選目標，毒蘑菇/牆/障礙/所有蛇身當障礙。
+   2. 目標依「價值 − 距離成本」挑選：金蘋果 > 道具 > 星星果 > 高分果實
+      > 普通果實 > 食物光點；限時目標趕不到就放棄；別人（玩家/其他敵蛇）
+      更近的目標降權，避免五條蛇全擠同一顆蘋果。
+   3. 安全檢查：虛擬走完整條路吃掉目標後，蛇頭還能走到自己尾巴
+      （或可達空間夠大）才去吃，否則改追尾巴拖時間，再不行選
+      可達空間最大的方向——不把自己困死在死巷。
+   4. 預判蛇頭：玩家/其他敵蛇下一步可能到的格子加危險權重，
+      避免正面對撞；地獄難度且明顯較長時反過來卡玩家前路。
+   難度分級：簡單反應慢（計畫沿用久）、偶爾失誤、安全檢查常跳過；
+   普通正常尋路；地獄重規劃最勤、距離成本低（願意遠征搶金蘋果/道具）。
+   效能：24×24 BFS 一次約 576 格，計畫快取沿用數步、只在目標消失/
+   路被擋/玩家逼近/到期時重規劃，5 條敵蛇也不卡。 */
+var AI_BRAIN = {
+  easy:   { replan:6, mistake:.12,  safety:.5, distCost:9, noise:16, react:0 },
+  normal: { replan:4, mistake:.015, safety:1,  distCost:7, noise:3,  react:3 },
+  hard:   { replan:3, mistake:0,    safety:1,  distCost:6, noise:1,  react:4 },
+  hell:   { replan:2, mistake:0,    safety:1,  distCost:5, noise:0,  react:5 }
+};
+function aiBrain(){ return AI_BRAIN[settings.diff] || AI_BRAIN.normal; }
+var AI_DIRS = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+function aiIdx(x, y){ return y * COLS + x; }
+function aiManhattan(a, b){ return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+
+/* 立刻踩上去會死的格子：牆/障礙/玩家身體/其他敵蛇身體/自己身體
+   （自己尾巴在沒成長時會讓開，可以踩；成長中尾巴不動，當障礙） */
 function cellBlockedForAI(c, self){
   if(c.x < 0 || c.y < 0 || c.x >= COLS || c.y >= ROWS) return true;
   if(G.obstacles.some(function(o){ return o.x===c.x && o.y===c.y; })) return true;
@@ -2774,39 +2909,311 @@ function cellBlockedForAI(c, self){
   for(var i=0;i<G.ais.length;i++){
     var ai = G.ais[i];
     if(!ai.alive) continue;
-    var end = ai === self ? ai.segs.length - 1 : ai.segs.length;
+    var end = ai === self ? (ai.grow > 0 ? ai.segs.length : ai.segs.length - 1)
+                          : ai.segs.length;
     for(var j=0;j<end;j++) if(ai.segs[j].x===c.x && ai.segs[j].y===c.y) return true;
   }
   return false;
 }
-function aiStep(ai){
-  if(!ai.alive) return;
-  ai.prev = ai.segs.map(function(s){ return {x:s.x,y:s.y}; });
+function aiIsMushroom(c){
+  return G.foods.some(function(f){
+    return f.kind === "mushroom" && f.x===c.x && f.y===c.y;
+  });
+}
+/* BFS 障礙圖：牆外、障礙、毒蘑菇、所有蛇身（自己尾巴視成長狀態） */
+function aiBlockedGrid(ai){
+  var g = new Uint8Array(COLS * ROWS);
+  G.obstacles.forEach(function(o){ g[aiIdx(o.x,o.y)] = 1; });
+  G.foods.forEach(function(f){ if(f.kind === "mushroom") g[aiIdx(f.x,f.y)] = 1; });
+  G.snake.forEach(function(s){ g[aiIdx(s.x,s.y)] = 1; });
+  G.ais.forEach(function(o){
+    if(!o.alive) return;
+    var end = o === ai ? (o.grow > 0 ? o.segs.length : o.segs.length - 1)
+                       : o.segs.length;
+    for(var j=0;j<end;j++) g[aiIdx(o.segs[j].x, o.segs[j].y)] = 1;
+  });
+  return g;
+}
+/* 預判危險圖：其他蛇頭下一步可能到的格子（正面＋轉彎），權重越高越避開 */
+function aiDangerGrid(ai){
+  var g = new Uint8Array(COLS * ROWS);
+  function add(c, w){
+    if(c.x < 0 || c.y < 0 || c.x >= COLS || c.y >= ROWS) return;
+    var k = aiIdx(c.x, c.y);
+    if(w > g[k]) g[k] = w;
+  }
+  var ph = G.snake[0], pd = G.dir;
+  var hellLonger = settings.diff === "hell" && ai.segs.length > G.snake.length + 2;
+  /* 玩家正前方：對撞通常 AI 吃虧（玩家較長時 AI 死），強避；
+     地獄且明顯較長時降低避讓，改走卡位（見 fallback 加分） */
+  add({x:ph.x+pd.x, y:ph.y+pd.y}, hellLonger ? 10 : (G.snake.length >= ai.segs.length ? 95 : 55));
+  if(aiManhattan(ai.segs[0], ph) <= 4){ /* 近距離：玩家轉彎格也危險 */
+    add({x:ph.x+pd.y, y:ph.y+pd.x}, 40);
+    add({x:ph.x-pd.y, y:ph.y-pd.x}, 40);
+  }
+  G.ais.forEach(function(o){
+    if(o === ai || !o.alive || !o.segs.length) return;
+    add({x:o.segs[0].x+o.dir.x, y:o.segs[0].y+o.dir.y},
+        o.segs.length >= ai.segs.length ? 70 : 45);
+  });
+  return g;
+}
+/* BFS：回傳距離與前驅；第一步不可回頭（forbidDir 為目前方向）。
+   opts.goals（Uint8Array 標記）全找到或 opts.cap 可達格數達標就早停，
+   不必每次探索整張 24×24——這是 5 條敵蛇不卡的關鍵節流。 */
+var AI_DIR_OFF = [1, -1, COLS, -COLS];
+function aiBfs(start, blocked, forbidDir, opts){
+  var dist = new Int16Array(COLS * ROWS).fill(-1);
+  var prev = new Int16Array(COLS * ROWS).fill(-1);
+  var goals = opts && opts.goals, cap = (opts && opts.cap) || 0;
+  var goalsLeft = 0, i;
+  if(goals) for(i=0;i<goals.length;i++) if(goals[i]) goalsLeft++;
+  var startK = aiIdx(start.x, start.y);
+  var queue = [startK], qi = 0, count = 1;
+  dist[startK] = 0;
+  if(goals && goals[startK]) goalsLeft--;
+  while(qi < queue.length){
+    if((!goals || goalsLeft <= 0) && cap && count >= cap) break;
+    if(goals && goalsLeft <= 0 && !cap) break;
+    var cur = queue[qi++], cx = cur % COLS, cy = (cur / COLS) | 0;
+    for(var d=0;d<4;d++){
+      var dir = AI_DIRS[d];
+      if(cur === startK && forbidDir &&
+         dir.x === -forbidDir.x && dir.y === -forbidDir.y) continue;
+      var nx = cx + dir.x, ny = cy + dir.y;
+      if(nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+      var nk = cur + AI_DIR_OFF[d];
+      if(dist[nk] >= 0 || blocked[nk]) continue;
+      dist[nk] = dist[cur] + 1; prev[nk] = cur;
+      queue.push(nk); count++;
+      if(goals && goals[nk]) goalsLeft--;
+    }
+  }
+  return { dist:dist, prev:prev, count:count };
+}
+function aiPathTo(bfs, start, target){
+  var tk = aiIdx(target.x, target.y);
+  if(bfs.dist[tk] < 0) return null;
+  var path = [], cur = tk, sk = aiIdx(start.x, start.y);
+  while(cur !== sk && cur >= 0){
+    path.push({ x:cur % COLS, y:(cur / COLS) | 0 });
+    cur = bfs.prev[cur];
+  }
+  if(cur !== sk) return null;
+  path.reverse();
+  return path;
+}
+function aiReachableCount(bfs){
+  var n = 0;
+  for(var i=0;i<bfs.dist.length;i++) if(bfs.dist[i] >= 0) n++;
+  return n;
+}
+/* 安全檢查：虛擬走完整條路吃掉目標後，頭還到得了尾巴嗎？空間夠大嗎？ */
+function aiPathSafety(ai, path, targetGrow, baseBlocked){
+  var body = ai.segs.map(function(s){ return {x:s.x, y:s.y}; });
+  var grow = ai.grow, i;
+  for(i=0;i<path.length;i++){
+    body.unshift({x:path[i].x, y:path[i].y});
+    if(grow > 0) grow--; else body.pop();
+  }
+  grow += targetGrow || 0;
+  /* 沿用規劃時的障礙圖（牆/障礙/毒蘑菇/其他蛇都在裡面），只換自己身體 */
+  var blocked = baseBlocked.slice();
+  ai.segs.forEach(function(s){ blocked[aiIdx(s.x,s.y)] = 0; });
+  var tail = body[body.length - 1];
+  for(i=0;i<body.length;i++) blocked[aiIdx(body[i].x, body[i].y)] = 1;
+  blocked[aiIdx(body[0].x, body[0].y)] = 0; /* 虛擬蛇頭是 BFS 起點 */
+  blocked[aiIdx(tail.x, tail.y)] = 0;       /* 尾巴會移動，是逃生門 */
+  var goalMark = new Uint8Array(COLS * ROWS);
+  goalMark[aiIdx(tail.x, tail.y)] = 1;
+  var bfs = aiBfs(body[0], blocked, null,
+    { goals:goalMark, cap:Math.ceil(Math.max(26, body.length * 1.15)) + 1 });
+  return {
+    tail: bfs.dist[aiIdx(tail.x, tail.y)] >= 0,
+    space: bfs.count,
+    len: body.length
+  };
+}
+/* 候選目標與價值：金蘋果 > 道具 > 星星果 > 高分果實 > 普通 > 光點 */
+var AI_FRUIT_VALUE = { star:260, watermelon:130, grape:95, banana:85,
+                       berry:70, cherry:55, lemon:45, apple:40, chili:30 };
+var AI_POWER_VALUE = { shield:340, life:340, double:320, magnet:320,
+                       ghost:300, slow:300, cut:180 };
+function aiTargets(ai){
+  var list = [], t = now();
+  if(G.gold) list.push({ x:G.gold.x, y:G.gold.y, kind:"gold", grow:2,
+    value:620 + (G.gold.value || 50), until:G.gold.until,
+    key:"gold:" + G.gold.x + "," + G.gold.y });
+  if(G.power) list.push({ x:G.power.x, y:G.power.y, kind:"power", grow:1,
+    value:AI_POWER_VALUE[G.power.type.id] || 300, until:G.power.until,
+    key:"power:" + G.power.x + "," + G.power.y });
+  G.foods.forEach(function(f){
+    if(f.kind === "mushroom") return; /* 毒蘑菇避開，當障礙 */
+    list.push({ x:f.x, y:f.y, kind:"food", grow:(FRUITS[f.kind] || FRUITS.apple).grow,
+      value:AI_FRUIT_VALUE[f.kind] || 40, until:f.until || 0,
+      key:"food:" + f.x + "," + f.y });
+  });
+  /* 光點只考慮最近 10 顆（死亡掉落可能很多顆，全算會拖慢規劃） */
   var head = ai.segs[0];
-  var targets = G.foods.filter(function(f){ return f.kind !== "mushroom"; })
-    .concat(G.gold ? [G.gold] : []).concat(G.orbs);
-  var target = null, bestD = 1e9;
-  targets.forEach(function(f){
-    var d = Math.abs(f.x-head.x) + Math.abs(f.y-head.y);
-    if(d < bestD){ bestD = d; target = f; }
+  G.orbs.slice().sort(function(a, b){
+    return aiManhattan(head, a) - aiManhattan(head, b);
+  }).slice(0, 10).forEach(function(o){
+    var near = 0;
+    G.orbs.forEach(function(o2){ if(aiManhattan(o, o2) <= 3) near++; });
+    list.push({ x:o.x, y:o.y, kind:"orb", grow:.5, value:24 + near * 6,
+      until:o.until, key:"orb:" + o.x + "," + o.y });
   });
-  var dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}].filter(function(d){
-    return !(d.x === -ai.dir.x && d.y === -ai.dir.y);
+  return list;
+}
+function aiTargetAlive(plan){
+  if(!plan || !plan.targetKey) return false;
+  var parts = plan.targetKey.split(":"), kind = parts[0];
+  if(kind === "tail" || kind === "wander") return true;
+  var xy = (parts[1] || "").split(","), x = +xy[0], y = +xy[1];
+  if(kind === "gold") return !!(G.gold && G.gold.x === x && G.gold.y === y);
+  if(kind === "power") return !!(G.power && G.power.x === x && G.power.y === y);
+  if(kind === "food") return G.foods.some(function(f){
+    return f.kind !== "mushroom" && f.x === x && f.y === y; });
+  if(kind === "orb") return G.orbs.some(function(o){ return o.x === x && o.y === y; });
+  return false;
+}
+/* 沒安全目標時的保命走法：選可達空間最大、危險最低、還到得了尾巴的方向 */
+function aiFallbackCell(ai, blocked, danger, brain, targets){
+  var head = ai.segs[0], tail = ai.segs[ai.segs.length - 1];
+  var ph = G.snake[0];
+  var best = null, bestScore = -1e18;
+  AI_DIRS.forEach(function(d){
+    if(d.x === -ai.dir.x && d.y === -ai.dir.y) return;
+    var c = { x:head.x + d.x, y:head.y + d.y };
+    if(cellBlockedForAI(c, ai)) return;
+    var grid = blocked.slice();
+    grid[aiIdx(head.x, head.y)] = 1;         /* 舊蛇頭變身體 */
+    grid[aiIdx(c.x, c.y)] = 0;
+    if(ai.grow === 0) grid[aiIdx(tail.x, tail.y)] = 0;
+    var goalMark = new Uint8Array(COLS * ROWS);
+    goalMark[aiIdx(tail.x, tail.y)] = 1;
+    var bfs = aiBfs(c, grid, null, { goals:goalMark, cap:221 });
+    var space = bfs.count;
+    var score = Math.min(space, 220) * 1.3 - (danger[aiIdx(c.x,c.y)] || 0);
+    if(bfs.dist[aiIdx(tail.x, tail.y)] >= 0) score += 45; /* 還能追尾巴 */
+    if(aiIsMushroom(c)) score -= 90; /* 真沒路才踩毒蘑菇 */
+    var nearTarget = 1e9;
+    (targets || []).forEach(function(tg){
+      nearTarget = Math.min(nearTarget, aiManhattan(c, tg));
+    });
+    if(nearTarget < 1e9) score -= nearTarget * 1.2;
+    if(d.x === ai.dir.x && d.y === ai.dir.y) score += 2;
+    /* 地獄卡位：明顯較長時站到玩家正前方，逼玩家轉向或撞上來 */
+    if(settings.diff === "hell" && ai.segs.length > G.snake.length + 2 &&
+       c.x === ph.x + G.dir.x && c.y === ph.y + G.dir.y) score += 55;
+    score += Math.random() * brain.noise;
+    if(score > bestScore){ bestScore = score; best = c; }
   });
-  var scored = dirs.map(function(d){
-    var c = { x:head.x+d.x, y:head.y+d.y };
-    var score = Math.random() * 3;
-    if(cellBlockedForAI(c, ai)) score += 1000;
-    /* 前方第二格也危險就扣分 */
-    var c2 = { x:head.x+d.x*2, y:head.y+d.y*2 };
-    if(cellBlockedForAI(c2, ai)) score += 6;
-    if(target) score += Math.abs(target.x-c.x) + Math.abs(target.y-c.y);
-    if(d.x === ai.dir.x && d.y === ai.dir.y) score -= 1.5;
-    return { d:d, c:c, score:score };
-  }).sort(function(a,b){ return a.score - b.score; });
-  var pick = scored[0];
-  ai.dir = pick.d;
-  var nh = pick.c;
+  return best;
+}
+/* 規劃：挑目標 → BFS 路徑 → 安全檢查；不行就追尾巴/保命 */
+function aiPlan(ai){
+  var brain = aiBrain(), head = ai.segs[0];
+  var blocked = aiBlockedGrid(ai), danger = aiDangerGrid(ai);
+  var allTargets = aiTargets(ai);
+  var goalMark = new Uint8Array(COLS * ROWS);
+  allTargets.forEach(function(tg){ goalMark[aiIdx(tg.x, tg.y)] = 1; });
+  var bfs = aiBfs(head, blocked, ai.dir, { goals:goalMark });
+  var tick = Math.max(36, aiTickMs()), t = now();
+  var cands = [];
+  allTargets.forEach(function(tg){
+    var dist = bfs.dist[aiIdx(tg.x, tg.y)];
+    if(dist <= 0) return; /* 到不了或就在頭上 */
+    if(tg.until){
+      var stepsLeft = (tg.until - t) / tick;
+      if(dist > stepsLeft) return; /* 限時目標趕不到，放棄 */
+      if(dist > stepsLeft * .8) tg.value *= .6;
+    }
+    var util = (settings.diff === "easy" ? tg.value * .55 : tg.value)
+               - dist * brain.distCost;
+    /* 競速：我比玩家近就加分搶，玩家明顯更近就降權（地獄不輕易放棄） */
+    var playerDist = aiManhattan(G.snake[0], tg);
+    if(dist < playerDist) util += Math.min(70, (playerDist - dist) * 7);
+    else if(dist > playerDist + 3)
+      util -= Math.min(90, (dist - playerDist) * (settings.diff === "hell" ? 2 : 5));
+    /* 其他敵蛇已鎖定同一目標且更近：降權分流，不全擠一顆 */
+    G.ais.forEach(function(o){
+      if(o === ai || !o.alive || !o.plan || o.plan.targetKey !== tg.key) return;
+      if(aiManhattan(o.segs[0], tg) < dist)
+        util *= (settings.diff === "hell" && tg.kind === "gold") ? .8 : .45;
+    });
+    tg.dist = dist; tg.util = util;
+    cands.push(tg);
+  });
+  cands.sort(function(a, b){ return b.util - a.util; });
+  for(var i=0;i<Math.min(cands.length, 4);i++){
+    var tg2 = cands[i];
+    var path = aiPathTo(bfs, head, tg2);
+    if(!path || !path.length) continue;
+    if(danger[aiIdx(path[0].x, path[0].y)] >= 85) continue; /* 第一步就對撞 */
+    if(brain.safety >= 1 || Math.random() < brain.safety){
+      var safe = aiPathSafety(ai, path, tg2.grow, blocked);
+      var needSpace = Math.max(26, safe.len * (settings.diff === "hell" ? 1 : 1.15));
+      if(!safe.tail && safe.space < needSpace) continue; /* 吃完會被困死 */
+    }
+    ai.plan = { path:path, targetKey:tg2.key, bornStep:ai.stepCount,
+                replanAt:ai.stepCount + brain.replan };
+    return;
+  }
+  /* 沒有安全目標：追自己尾巴拖時間（尾巴會讓開，經典保命法） */
+  var tail = ai.segs[ai.segs.length - 1];
+  var tailGrid = blocked.slice();
+  tailGrid[aiIdx(tail.x, tail.y)] = 0;
+  var tailMark = new Uint8Array(COLS * ROWS);
+  tailMark[aiIdx(tail.x, tail.y)] = 1;
+  var tailBfs = aiBfs(head, tailGrid, ai.dir, { goals:tailMark });
+  var tailPath = aiPathTo(tailBfs, head, tail);
+  if(tailPath && tailPath.length > 1 &&
+     danger[aiIdx(tailPath[0].x, tailPath[0].y)] < 85){
+    ai.plan = { path:tailPath, targetKey:"tail", bornStep:ai.stepCount,
+                replanAt:ai.stepCount + 2 };
+    return;
+  }
+  var cell = aiFallbackCell(ai, blocked, danger, brain, allTargets);
+  ai.plan = { path: cell ? [cell] : [{ x:head.x + ai.dir.x, y:head.y + ai.dir.y }],
+              targetKey:"wander", bornStep:ai.stepCount,
+              replanAt:ai.stepCount + 1 };
+}
+function aiStep(ai){
+  if(!ai.alive || !ai.segs.length) return;
+  ai.prev = ai.segs.map(function(s){ return {x:s.x,y:s.y}; });
+  ai.stepCount = (ai.stepCount || 0) + 1;
+  var brain = aiBrain(), head = ai.segs[0], nh = null;
+  /* 簡單偶爾失誤：隨機選一個不會立刻死的方向（普通極少、地獄不會） */
+  if(Math.random() < brain.mistake){
+    var safeDirs = AI_DIRS.filter(function(d){
+      return !(d.x === -ai.dir.x && d.y === -ai.dir.y) &&
+        !cellBlockedForAI({x:head.x+d.x, y:head.y+d.y}, ai);
+    });
+    if(safeDirs.length){
+      var md = safeDirs[(Math.random() * safeDirs.length) | 0];
+      nh = { x:head.x + md.x, y:head.y + md.y };
+      ai.plan = null;
+    }
+  }
+  if(!nh){
+    var danger = aiDangerGrid(ai);
+    var plan = ai.plan;
+    var needPlan = !plan || !plan.path.length ||
+      ai.stepCount >= plan.replanAt || !aiTargetAlive(plan) ||
+      (brain.react && aiManhattan(head, G.snake[0]) <= brain.react &&
+       plan.bornStep < ai.stepCount);
+    if(!needPlan){
+      var nxt = plan.path[0];
+      if(aiManhattan(head, nxt) !== 1 || cellBlockedForAI(nxt, ai) ||
+         danger[aiIdx(nxt.x, nxt.y)] >= 95) needPlan = true;
+    }
+    if(needPlan) aiPlan(ai);
+    nh = ai.plan.path.shift();
+    if(!nh || aiManhattan(head, nh) !== 1)
+      nh = { x:head.x + ai.dir.x, y:head.y + ai.dir.y };
+  }
+  ai.dir = { x:nh.x - head.x, y:nh.y - head.y };
   if(nh.x < 0 || nh.y < 0 || nh.x >= COLS || nh.y >= ROWS ||
      G.obstacles.some(function(o){ return o.x===nh.x && o.y===nh.y; }) ||
      ai.segs.slice(0, ai.segs.length-1).some(function(s){ return s.x===nh.x && s.y===nh.y; })){
@@ -2822,9 +3229,10 @@ function aiStep(ai){
   if(hitOther){ killAI(ai, false); return; }
   ai.segs.unshift(nh);
   if(ai.grow > 0) ai.grow--; else ai.segs.pop();
-  /* AI 吃食物 */
+  /* AI 吃食物：依果實種類成長（與玩家相同規則） */
   for(var i=G.foods.length-1;i>=0;i--){
     if(G.foods[i].x===nh.x && G.foods[i].y===nh.y){
+      ai.eaten = (ai.eaten || 0) + 1;
       if(G.foods[i].kind === "mushroom"){
         var aiCancel = Math.min(ai.grow, 2); ai.grow -= aiCancel;
         if(ai.segs.length > 5) ai.segs.length -= (2 - aiCancel);
@@ -2833,11 +3241,20 @@ function aiStep(ai){
     }
   }
   if(G.gold && G.gold.x===nh.x && G.gold.y===nh.y){
+    ai.eaten = (ai.eaten || 0) + 1;
     ai.grow += 2; G.gold = null; G.nextGoldAt = now() + goldGap();
     toast(ai.name + " 搶走了金蘋果！");
   }
+  if(G.power && G.power.x===nh.x && G.power.y===nh.y){
+    ai.eaten = (ai.eaten || 0) + 1;
+    ai.grow += 1;
+    toast(ai.name + " 搶走了道具（" + G.power.type.label + "）！");
+    burst(nh.x+.5, nh.y+.5, G.power.type.color, 16, 2.4);
+    G.power = null; G.nextPowerAt = now() + 9000 + rand()*7000;
+  }
   for(var j=G.orbs.length-1;j>=0;j--){
     if(G.orbs[j].x===nh.x && G.orbs[j].y===nh.y){
+      ai.eaten = (ai.eaten || 0) + 1;
       ai.orbBank = (ai.orbBank || 0) + 1; /* 與玩家相同：2 顆光點長 1 節 */
       if(ai.orbBank >= 2){ ai.orbBank = 0; ai.grow += 1; }
       G.orbs.splice(j,1);
@@ -2846,6 +3263,8 @@ function aiStep(ai){
 }
 function killAI(ai, byPlayer){
   ai.alive = false;
+  ai.deaths = (ai.deaths || 0) + 1;
+  ai.plan = null;
   ai.respawnAt = now() + 5000;
   var t = now();
   ai.segs.forEach(function(s, i){
@@ -3150,8 +3569,9 @@ function timers(){
   G.ais.forEach(function(ai){
     if(!ai.alive && t >= ai.respawnAt){
       var fresh = makeAI(AI_DEFS[ai.slot], ai.slot);
+      if(!fresh.alive){ ai.respawnAt = t + 800; return; } /* 無安全出生點，稍後再試 */
       ai.segs = fresh.segs; ai.prev = fresh.prev; ai.dir = fresh.dir;
-      ai.grow = 0; ai.orbBank = 0; ai.alive = true;
+      ai.grow = 0; ai.orbBank = 0; ai.plan = null; ai.alive = true;
       toast(ai.name + " 重新進場！");
     }
   });
@@ -3963,7 +4383,10 @@ function frame(ts){
       aiAcc += dt;
       var aiMs = aiTickMs(), aiGuard = 0;
       while(aiAcc >= aiMs && state === "playing" && aiGuard < 6){
-        G.ais.forEach(function(ai){ aiStep(ai); });
+        /* 輪流先手：多敵蛇時不讓固定第一條永遠先吃先卡位 */
+        for(var aiK=0; aiK<G.ais.length; aiK++)
+          aiStep(G.ais[(aiTurn + aiK) % G.ais.length]);
+        aiTurn++;
         aiAcc -= aiMs; aiGuard++; aiMs = aiTickMs();
       }
       if(aiAcc > aiMs) aiAcc = aiMs;
@@ -4027,7 +4450,10 @@ function renderRank(){
         return "<tr" + (cls ? " class='" + cls + "'" : "") + ">" +
           "<td><span class='rank-medal'>" + (medals[i] || (i+1)) + "</span></td>" +
           "<td class='pid' title='" + escapeHtml(e.id || "") + "'>" + escapeHtml(e.id || "—") +
-            (mine ? "<span class='you'>你</span>" : "") + "</td>" +
+            (mine ? "<span class='you'>你</span>" : "") +
+            /* AI 對戰成績標對手數（舊紀錄無此欄，舊版固定 3 條） */
+            (e.modeKey === "battle"
+              ? "<span class='ai-tag'>對手×" + (e.aiCount || 3) + "</span>" : "") + "</td>" +
           "<td class='sc'>" + fmtNum(e.score) + "</td>" +
           "<td class='col-level'>Lv." + e.level + "</td><td class='col-kills'>" + e.kills + "</td></tr>";
       }).join("") + "</tbody></table>";
@@ -4275,7 +4701,17 @@ segWire("modeSeg", "data-mode", function(v){
   pendingDaily = false; /* 選一般模式即取消每日挑戰選擇 */
   if(state === "menu" || state === "over") toMenu();
   updateDailySelection();
-  if(state === "menu") toast("已選擇" + MODES[v] + "模式，按「開始遊戲」才開局", 2200);
+  if(state === "menu") toast(v === "battle"
+    ? "已選擇 AI 對戰（對手 ×" + settings.aiCount + "），按「開始遊戲」才開局"
+    : "已選擇" + MODES[v] + "模式，按「開始遊戲」才開局", 2400);
+});
+segWire("aiCountSeg", "data-count", function(v){
+  settings.aiCount = Math.max(1, Math.min(5, parseInt(v, 10) || 3));
+  /* 只做選擇、不自動開始；選單預覽棋盤換成對應對手數 */
+  if(state === "menu" || state === "over") toMenu();
+  updateAiCountUI();
+  if(state === "menu")
+    toast("AI 對戰對手 ×" + settings.aiCount + "，按「開始遊戲」才開局", 2200);
 });
 segWire("diffSeg", "data-diff", function(v){
   settings.diff = v;
