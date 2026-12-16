@@ -124,20 +124,22 @@
     transition:background .4s ease;
   }
   canvas#game{ display:block; width:100%; height:100%; border-radius:15px; background:#070b18; touch-action:none; }
-  /* 狀態欄固定高度、單列橫向捲動：狀態再多也不換行推擠/覆蓋下方方向鍵 */
-  .fx-row{ display:flex; flex-wrap:nowrap; gap:6px; justify-content:safe center; align-items:center;
-    height:38px; flex:0 0 38px; width:min(100%,640px);
-    overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:2px; }
-  .fx-row::-webkit-scrollbar{ display:none; }
+  /* 狀態欄固定兩列高度：晶片改圖示+短數字、只顯示啟動中的狀態，
+     全部狀態同時啟動也完整顯示，不橫向滑動、不推擠下方方向鍵（位置固定）。
+     限時狀態的進度條改晶片底邊細條，不占文字寬度。 */
+  .fx-row{ display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-content:center;
+    height:62px; flex:0 0 62px; width:min(100%,640px); overflow:hidden;
+    padding:2px; box-sizing:border-box; }
   .fx-chip{
-    display:none; align-items:center; gap:6px; font-size:12.5px; font-weight:700;
-    border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:4px 10px 4px 8px;
+    display:none; position:relative; overflow:hidden; align-items:center;
+    font-size:12px; font-weight:700; line-height:1; height:26px; box-sizing:border-box;
+    border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:0 9px 2px;
     flex:0 0 auto; white-space:nowrap;
   }
   .fx-chip.show{ display:inline-flex; }
-  .fx-chip .dot{ width:9px; height:9px; border-radius:50%; }
-  .fx-chip .bar{ width:44px; height:4px; border-radius:2px; background:#1a2347; overflow:hidden; }
-  .fx-chip .bar i{ display:block; height:100%; }
+  .fx-chip .bar{ position:absolute; left:0; right:0; bottom:0; height:3px;
+    background:rgba(26,35,71,.85); }
+  .fx-chip .bar i{ display:block; height:100%; width:0; }
   .fx-chip.capped{ border-color:rgba(251,191,36,.8); color:var(--gold); }
 
   /* ---------- Overlay ---------- */
@@ -417,7 +419,8 @@
     .overlay .btn{ padding:10px 26px; font-size:16px; }
     .menu-entries{ gap:6px; }
     .menu-entries button{ padding:7px 11px; font-size:13px; min-height:40px; }
-    .fx-row{ width:min(94vw,640px); }
+    .fx-row{ width:min(94vw,640px); height:56px; flex-basis:56px; gap:4px; }
+    .fx-chip{ font-size:10.5px; height:24px; padding:0 7px 2px; }
     #choiceOverlay{ gap:6px; padding:10px; }
     #choiceOverlay h2{ font-size:21px; }
     #choiceOverlay p{ font-size:11.5px; line-height:1.45; }
@@ -428,6 +431,10 @@
     .skill-card .lv{ font-size:10px; padding:0 6px; }
     .skill-card .ds{ font-size:11px; line-height:1.45; }
     .skill-card .key{ display:none; }
+  }
+  @media (max-width:380px){
+    .fx-row{ gap:3px; }
+    .fx-chip{ font-size:10px; padding:0 6px 2px; }
   }
   @media (pointer:coarse) and (min-width:901px){ .pad{ display:block; } }
   @media (prefers-reduced-motion: reduce){ .btn,.seg button,.toast,.banner,.skill-card{ transition:none; } }
@@ -530,16 +537,16 @@
       </div>
 
       <div class="fx-row" id="fxRow" aria-label="生效中的道具">
-        <span class="fx-chip" id="fxMult"><span class="dot" style="background:#fbbf24"></span><span id="fxMultText">總倍率 ×1</span></span>
-        <span class="fx-chip" id="fxShield"><span class="dot" style="background:#38bdf8"></span><span id="fxShieldText">護盾</span></span>
-        <span class="fx-chip" id="fxGhost"><span class="dot" style="background:#e2e8f0"></span>幽靈穿牆<span class="bar"><i id="fxGhostBar" style="background:#e2e8f0"></i></span></span>
-        <span class="fx-chip" id="fxSlow"><span class="dot" style="background:#a78bfa"></span>慢動作<span class="bar"><i id="fxSlowBar" style="background:#a78bfa"></i></span></span>
-        <span class="fx-chip" id="fxDouble"><span class="dot" style="background:#fbbf24"></span><span id="fxDoubleText">雙倍分</span><span class="bar"><i id="fxDoubleBar" style="background:#fbbf24"></i></span></span>
-        <span class="fx-chip" id="fxMagnet"><span class="dot" style="background:#f472b6"></span><span id="fxMagnetText">磁吸</span><span class="bar"><i id="fxMagnetBar" style="background:#f472b6"></i></span></span>
-        <span class="fx-chip" id="fxCalm"><span class="dot" style="background:#34d399"></span><span id="fxCalmText">速度掌控</span></span>
-        <span class="fx-chip" id="fxGold"><span class="dot" style="background:#fbbf24"></span><span id="fxGoldText">金蘋果</span><span class="bar"><i id="fxGoldBar" style="background:#fbbf24"></i></span></span>
-        <span class="fx-chip" id="fxTrade"><span class="dot" style="background:#e11d48"></span><span id="fxTradeText">交易</span></span>
-        <span class="fx-chip" id="fxZone"><span class="dot" style="background:#fb7185"></span><span id="fxZoneText">安全區</span></span>
+        <span class="fx-chip" id="fxMult" title="總倍率 = 永久（難度×得分強化，死亡不消失）× 連擊 × 雙倍分（限時），上限 ×20"><span id="fxMultText">⭐×1 永久×1</span></span>
+        <span class="fx-chip" id="fxShield" title="護盾層數（最多 2 層）；無敵緩衝倒數"><span id="fxShieldText">🛡×0</span></span>
+        <span class="fx-chip" id="fxGhost" title="幽靈穿牆（限時）">👻幽靈<span class="bar"><i id="fxGhostBar" style="background:#e2e8f0"></i></span></span>
+        <span class="fx-chip" id="fxSlow" title="慢動作：全場減速（限時）">⏳慢動作<span class="bar"><i id="fxSlowBar" style="background:#a78bfa"></i></span></span>
+        <span class="fx-chip" id="fxDouble" title="雙倍分（固定倍率，限時）"><span id="fxDoubleText">✖️×2</span><span class="bar"><i id="fxDoubleBar" style="background:#fbbf24"></i></span></span>
+        <span class="fx-chip" id="fxMagnet" title="磁吸範圍（格），果實貼到蛇身才吸收"><span id="fxMagnetText">🧲4格</span><span class="bar"><i id="fxMagnetBar" style="background:#f472b6"></i></span></span>
+        <span class="fx-chip" id="fxCalm" title="速度掌控：本局永久減速"><span id="fxCalmText">🐢-25%</span></span>
+        <span class="fx-chip" id="fxGold" title="金蘋果：基礎分 · 剩餘秒數"><span id="fxGoldText">🌟50·6s</span><span class="bar"><i id="fxGoldBar" style="background:#fbbf24"></i></span></span>
+        <span class="fx-chip" id="fxTrade" title="已選交易卡張數"><span id="fxTradeText">⚖×1</span></span>
+        <span class="fx-chip" id="fxZone" title="安全區縮小倒數"><span id="fxZoneText">☣14s</span></span>
       </div>
 
       <div class="pad" aria-label="螢幕方向鍵">
@@ -615,7 +622,7 @@
           <span><span class="orb" style="background:#e2e8f0">幽</span>幽靈：5 秒穿牆穿身</span>
           <span><span class="orb" style="background:#a78bfa">慢</span>慢動作：全場減速 6 秒</span>
           <span><span class="orb" style="background:#fbbf24">倍</span>雙倍分固定 ×2（技能重選只延長時長；總得分倍率上限 ×20）</span>
-          <span><span class="orb" style="background:#f472b6">磁</span>磁吸：果實快速飛向蛇身，貼到才吸收</span>
+          <span><span class="orb" style="background:#f472b6">磁</span>磁吸：果實飛向蛇身，貼到才吸收</span>
           <span><span class="orb" style="background:#34d399">剪</span>縮短 1/3 蛇身（等級與蛇長越高越少出現，後期幾乎消失）</span>
           <span><span class="orb" style="background:#fb7185">命</span>加命（上限 5）</span>
         </div>
@@ -667,6 +674,11 @@ var MODES = { classic:"經典", arcade:"街機", maze:"迷宮", zen:"禪模式",
 /* ---- 平衡上限（防倍率堆疊與容錯過高） ---- */
 var MAX_SCORE_MULT = 20;  /* 總得分倍率上限：得分強化×雙倍分×連擊×難度 */
 var MAX_SHIELD = 2;       /* 護盾最多 2 層 */
+/* 連擊：基本維持 3 秒，技能卡每次 +0.5 秒線性上升，上限 8 秒（最多有效 10 次）；
+   連擊倍率上限 ×10（總倍率仍受 ×20 封頂）。 */
+var COMBO_BASE_MS = 3000, COMBO_STEP_MS = 500, COMBO_MAX_MS = 8000, COMBO_MAX_MULT = 10;
+var MAGNET_PULL_SPEED = 1.75; /* 磁吸果實每步飛入格數（原 3 格太快，改約 1.75 格） */
+function fmtSec(ms){ return String(Math.round(ms / 100) / 10); }
 /* 百分比技能重選收益遞減：第 1 次 base%，之後每次約 ×0.64
    （得分強化 +15→+10→+6→+4→+3→+2→+1…，金幣獵手 +50→+32→+20→+13…） */
 function diminishingPct(base, lv){ return Math.max(1, Math.round(base * Math.pow(0.64, lv))); }
@@ -728,8 +740,8 @@ function pickWeightedKind(pool){
   return pool[0];
 }
 var SKILL_POOL = [
-  { id:"magnet", icon:"🧲", name:"磁吸強化", desc:"磁吸範圍與時間提升並立刻啟動，果實快速飛向蛇身，貼到蛇身才吸收。" },
-  { id:"combo",  icon:"🔥", name:"連擊延長", desc:"連擊維持時間 +1.5 秒，更容易疊高倍率。" },
+  { id:"magnet", icon:"🧲", name:"磁吸強化", desc:"磁吸範圍與時間提升並立刻啟動，果實飛向蛇身，貼到蛇身才吸收。" },
+  { id:"combo",  icon:"🔥", name:"連擊延長", desc:"連擊維持時間 +0.5 秒（基本 3 秒、上限 8 秒），更容易疊高倍率，連擊倍率最高 ×10。" },
   { id:"food",   icon:"🍎", name:"額外食物", desc:"場上永久多一顆果實，成長更快。" },
   { id:"shield", icon:"🛡️", name:"護盾充能", desc:"立刻獲得護盾（最多 2 層），之後每次升級自動補盾。" },
   { id:"coin",   icon:"🪙", name:"金幣獵手", desc:"本局金幣收入 +50%，重選收益遞減。" },
@@ -1002,34 +1014,39 @@ function updateFx(){
   var t = (state === "buffer" && bufferStart) ? bufferStart : now();
   var invulnLeft = G ? G.invulnUntil - t : 0;
   $("fxShield").classList.toggle("show", !!(G && (G.shieldCharges > 0 || invulnLeft > 0)));
-  if(G) $("fxShieldText").textContent = "護盾 ×" + G.shieldCharges + "/" + MAX_SHIELD +
-    (invulnLeft > 0 ? " · 無敵 " + (invulnLeft/1000).toFixed(1) + " 秒" : "");
-  if(G) $("fxDoubleText").textContent = "得分 ×" + G.mods.doubleMult + "（固定）";
-  /* 總倍率常駐顯示（含封頂提示），玩家隨時知道堆到哪了 */
+  if(G) $("fxShieldText").textContent = "🛡×" + G.shieldCharges +
+    (invulnLeft > 0 ? " 無敵" + (invulnLeft/1000).toFixed(1) + "s" : "");
+  if(G) $("fxDoubleText").textContent = "✖️×" + G.mods.doubleMult;
+  /* 總倍率短格式：⭐×總倍率（封頂另標）永久×P，永久部分死亡不消失、玩家看得出還在；
+     連擊在上方計分欄顯示，完整拆解放在 title。 */
   var multOn = !!(G && state !== "menu");
   $("fxMult").classList.toggle("show", multOn);
   if(multOn){
     var rawMult = rawScoreMult(t), capped = rawMult > MAX_SCORE_MULT;
     $("fxMult").classList.toggle("capped", capped);
-    $("fxMultText").textContent = "總倍率 ×" + fmtMult(Math.min(rawMult, MAX_SCORE_MULT)) +
-      (capped ? "（已封頂）" : " / 上限 ×" + MAX_SCORE_MULT);
+    $("fxMultText").textContent = "⭐×" + fmtMult(Math.min(rawMult, MAX_SCORE_MULT)) +
+      (capped ? "封頂" : "") + " 永久×" + fmtMult(permanentScoreMult());
+    $("fxMult").title = "總倍率 ×" + fmtMult(Math.min(rawMult, MAX_SCORE_MULT)) +
+      " = 永久 ×" + fmtMult(permanentScoreMult()) + "（難度×得分強化，死亡不消失）· 連擊 ×" +
+      G.combo + (t < G.doubleUntil ? " · 雙倍 ×" + G.mods.doubleMult : "") +
+      "，上限 ×" + MAX_SCORE_MULT;
   }
-  if(G) $("fxMagnetText").textContent = "磁吸 " + G.mods.magnetRange + " 格";
+  if(G) $("fxMagnetText").textContent = "🧲" + G.mods.magnetRange + "格";
   var calmOn = !!(G && G.mods.calmMult < 1);
   $("fxCalm").classList.toggle("show", calmOn);
   if(calmOn) $("fxCalmText").textContent =
-    "🐢 速度 -" + Math.round((1 - G.mods.calmMult) * 100) + "%（永久）";
+    "🐢-" + Math.round((1 - G.mods.calmMult) * 100) + "%";
   var goldOn = !!(G && G.gold && state !== "menu");
   $("fxGold").classList.toggle("show", goldOn);
   if(goldOn){
-    $("fxGoldText").textContent = "🌟 金蘋果 基礎 " + G.gold.value + " 分 · 剩 " +
-      Math.max(0, (G.gold.until - t)/1000).toFixed(1) + " 秒";
+    $("fxGoldText").textContent = "🌟" + G.gold.value + "·" +
+      Math.max(0, (G.gold.until - t)/1000).toFixed(1) + "s";
     $("fxGoldBar").style.width = Math.max(0, Math.min(100, (G.gold.until - t)/(G.gold.total || 6000)*100)) + "%";
   }
   var tradeCount = 0;
   if(G) TRADE_POOL.forEach(function(x){ tradeCount += G.skillLv[x.id] || 0; });
   $("fxTrade").classList.toggle("show", !!(G && tradeCount > 0 && state !== "menu"));
-  if(tradeCount > 0) $("fxTradeText").textContent = "⚖ 交易 ×" + tradeCount;
+  if(tradeCount > 0) $("fxTradeText").textContent = "⚖×" + tradeCount;
   toggleFx("fxGhost","fxGhostBar", G && G.ghostUntil > t, G ? (G.ghostUntil - t)/5000 : 0);
   toggleFx("fxSlow","fxSlowBar", G && G.slowUntil > t, G ? (G.slowUntil - t)/6000 : 0);
   toggleFx("fxDouble","fxDoubleBar", G && G.doubleUntil > t, G ? (G.doubleUntil - t)/(G.mods.doubleTime) : 0);
@@ -1038,8 +1055,7 @@ function updateFx(){
   $("fxZone").classList.toggle("show", zoneOn);
   if(zoneOn && G){
     var remain = Math.max(0, Math.ceil((G.nextShrinkAt - t)/1000));
-    $("fxZoneText").textContent = G.zoneInset >= 8
-      ? "安全區已最小" : "安全區縮小倒數 " + remain + " 秒";
+    $("fxZoneText").textContent = G.zoneInset >= 8 ? "☣最小" : "☣" + remain + "s";
   }
 }
 function toggleFx(chip, bar, on, frac){
@@ -1145,13 +1161,14 @@ var ALL_FRUITS = MAIN_FRUITS.concat(SPECIAL_FRUITS);
 /* 場上果實總顆數維持原本蘋果版的數量（2 顆，額外食物技能才增加），
    不因種類變多就一起出現很多顆：每次生成一顆時才隨機決定是哪一種，
    限時種類過期後補一顆新的，總數不變。pool 僅開局用（先不出現毒蘑菇等限時種）。 */
-/* 後期壓力：果實補充生成間隔隨等級增加（Lv.1 立刻補、Lv.10 約 1.6 秒、
-   Lv.20 約 3.4 秒、上限 3.6 秒），等級越高場上越常缺果實、連擊越難維持。 */
+/* 後期壓力：果實補充生成間隔隨等級增加（Lv.1 立刻補、Lv.10 約 1.2 秒、
+   Lv.20 約 2.6 秒、上限 2.7 秒），等級越高場上越常缺果實、連擊越難維持。
+   整體曲線比舊版快約 25%，常駐顆數不變、不會失控。 */
 function foodRefillDelay(level){
-  var base = Math.min(3600, Math.max(0, level - 1) * 180);
-  /* 貪婪交易：果實生成再慢 60%/次（Lv.1 也生效，最少等 600ms） */
+  var base = Math.min(2700, Math.max(0, level - 1) * 135);
+  /* 貪婪交易：果實生成再慢 60%/次（Lv.1 也生效，最少等 450ms） */
   if(G && G.mods.fruitDelayMult > 1)
-    return Math.max(base, 600) * G.mods.fruitDelayMult;
+    return Math.max(base, 450) * G.mods.fruitDelayMult;
   return base;
 }
 function spawnOneFood(pool){
@@ -1259,8 +1276,8 @@ function newGame(isDaily){
     zoneInset:0, nextShrinkAt: now() + 14000, outsideSince:0,
     nextGoldAt: now() + 9000 + rand()*6000,
     nextPowerAt: now() + 5500 + rand()*4500,
-    boostAcc:0, coinsEarned:0, foodReadyAt:0,
-    mods:{ magnetRange:4, magnetTime:8000, comboTime:4000, extraFood:0,
+    boostAcc:0, coinsEarned:0, foodReadyAt:0, magnetAcc:0,
+    mods:{ magnetRange:4, magnetTime:8000, comboTime:COMBO_BASE_MS, extraFood:0,
            coinMult:1, calmMult:1, scoreMult:1, doubleMult:2, doubleTime:10000,
            /* 交易卡代價/收益狀態（本局永久，newGame 重置） */
            speedMult:1, fruitDelayMult:1, lifeCap:5, magnetSpeedMult:1,
@@ -1535,9 +1552,13 @@ function canBoost(){
 }
 /* 總得分倍率 = 難度 × 連擊 × 得分強化 × 雙倍分（啟動時），硬上限 ×20。
    再怎麼堆技能，單顆果實價值封頂，高分要靠存活與走位、不是堆倍率。 */
+/* 永久倍率 = 難度 × 得分強化（含交易卡得分收益）：本局永久，死亡不消失。
+   總倍率掉下來是因為連擊歸 1、雙倍分到期，不是技能倍率歸零。 */
+function permanentScoreMult(){
+  return (G.daily ? DIFFS.normal.mult : DIFFS[settings.diff].mult) * G.mods.scoreMult;
+}
 function rawScoreMult(t){
-  var mult = G.daily ? DIFFS.normal.mult : DIFFS[settings.diff].mult;
-  var v = mult * G.combo * G.mods.scoreMult;
+  var v = permanentScoreMult() * G.combo;
   if((t == null ? now() : t) < G.doubleUntil) v *= G.mods.doubleMult;
   return v;
 }
@@ -1548,7 +1569,7 @@ function scoreGain(base){
 }
 function bumpCombo(extraMs){
   var t = now();
-  G.combo = t < G.comboUntil ? Math.min(8, G.combo + 1) : 1;
+  G.combo = t < G.comboUntil ? Math.min(COMBO_MAX_MULT, G.combo + 1) : 1;
   G.comboUntil = t + G.mods.comboTime + (extraMs || 0);
   if(G.combo > G.maxCombo) G.maxCombo = G.combo;
   if(G.combo > stats.maxCombo) stats.maxCombo = G.combo;
@@ -1608,29 +1629,85 @@ function die(cause){
     state = "playing"; acc = 0;
   }, 1100);
 }
+/* 死亡重生：身體長度 = 死亡時長度的 1/2（最少 4 節），技能與永久倍率保留、
+   只有連擊歸 1。用蛇行折行（逐列填滿、列尾折到下一列反向續填）找能容納
+   該長度的位置：從棋盤中央附近往外試起點列、折行方向與頭尾朝向，要求整條
+   身體不壓到障礙/敵蛇、且蛇頭前方一格暢通（重生後不會立刻撞死）。
+   真的放不下（障礙太多/縮圈空間太小）才逐步縮短，取最接近的可放長度。 */
 function respawn(){
-  var cx = (COLS/2)|0, cy = (ROWS/2)|0;
-  var len = Math.max(4, Math.min(G.snake.length, 8));
+  var deathLen = G.snake.length;
+  var want = Math.max(4, Math.floor(deathLen / 2));
   var inset = settings.mode === "shrink" ? G.zoneInset : 0;
-  outer:
-  for(var y=Math.max(cy,inset+1); y<ROWS-inset; y++){
-    for(var x=Math.max(len,inset+len); x<COLS-inset-1; x++){
-      var ok = true;
-      for(var i=0;i<len && ok;i++){
-        var c = {x:x-i, y:y};
-        if(G.obstacles.some(function(o){ return o.x===c.x && o.y===c.y; })) ok = false;
-        if(G.ais.some(function(ai){ return ai.alive && ai.segs.some(function(s){ return s.x===c.x && s.y===c.y; }); })) ok = false;
-      }
-      if(ok){ cx=x; cy=y; break outer; }
+  var lo = inset, hiX = COLS - 1 - inset, hiY = ROWS - 1 - inset;
+  var blocked = {};
+  G.obstacles.forEach(function(o){ blocked[key(o)] = 1; });
+  G.ais.forEach(function(ai){
+    if(ai.alive) ai.segs.forEach(function(sg){ blocked[key(sg)] = 1; });
+  });
+  function tryPlace(len){
+    var cy = (ROWS/2)|0, rowOrder = [], d;
+    for(d=0; d<ROWS; d++){
+      if(cy + d <= hiY) rowOrder.push(cy + d);
+      if(d > 0 && cy - d >= lo) rowOrder.push(cy - d);
     }
+    /* 起點偏移優先置中（短身體置中、長身體從邊填滿整列） */
+    var width = hiX - lo + 1;
+    var offPref = Math.max(0, Math.floor((width - Math.min(len, width)) / 2));
+    var offOrder = [];
+    for(d=0; d<width; d++){
+      if(offPref + d < width) offOrder.push(offPref + d);
+      if(d > 0 && offPref - d >= 0) offOrder.push(offPref - d);
+    }
+    for(var ri=0; ri<rowOrder.length; ri++){
+      var y0 = rowOrder[ri];
+      for(var vd=0; vd<2; vd++){           /* 折行往下 / 往上 */
+        var rowStep = vd === 0 ? 1 : -1;
+        for(var hd=0; hd<2; hd++){         /* 第一列往右填 / 往左填 */
+          var firstDir = hd === 0 ? 1 : -1;
+          for(var oi=0; oi<offOrder.length; oi++){
+            var off = offOrder[oi];
+            var x = firstDir > 0 ? lo + off : hiX - off, y = y0, dirX = firstDir;
+            var path = [], ok = true;
+            while(path.length < len){
+              if(x < lo || x > hiX || y < lo || y > hiY || blocked[x + "," + y]){ ok = false; break; }
+              path.push({x:x, y:y});
+              var nx = x + dirX;
+              if(nx < lo || nx > hiX){ y += rowStep; dirX = -dirX; }
+              else x = nx;
+            }
+            if(!ok) continue;
+            /* 兩種頭尾朝向都試：頭在路徑尾端或起點，頭前方一格須暢通 */
+            for(var flip=0; flip<2; flip++){
+              var body = flip === 0 ? path.slice().reverse() : path.slice();
+              var head = body[0], neck = body[1];
+              var dir = { x:head.x - neck.x, y:head.y - neck.y };
+              var fx = head.x + dir.x, fy = head.y + dir.y;
+              if(fx < lo || fx > hiX || fy < lo || fy > hiY) continue;
+              if(blocked[fx + "," + fy]) continue;
+              if(body.some(function(sg){ return sg.x===fx && sg.y===fy; })) continue;
+              return { body:body, dir:dir };
+            }
+          }
+        }
+      }
+    }
+    return null;
   }
-  G.snake = [];
-  for(var k=0;k<len;k++) G.snake.push({x:cx-k, y:cy});
-  G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
-  G.dir = {x:1,y:0}; G.queue = []; G.grow = 0;
+  var placed = null, len = want;
+  while(len >= 4 && !(placed = tryPlace(len))) len--;
+  if(!placed){ /* 極端情況（空間被堵死）：退回棋盤中央 4 節 */
+    var cx = (COLS/2)|0, cy2 = (ROWS/2)|0;
+    placed = { body:[{x:cx,y:cy2},{x:cx-1,y:cy2},{x:cx-2,y:cy2},{x:cx-3,y:cy2}], dir:{x:1,y:0} };
+    len = 4;
+  }
+  G.snake = placed.body;
+  G.prev = G.snake.map(function(sg){ return {x:sg.x,y:sg.y}; });
+  G.dir = placed.dir; G.queue = []; G.grow = 0;
   G.combo = 1; G.comboUntil = 0; G.outsideSince = 0;
   G.invulnUntil = now() + 2000;
   ensureFoods();
+  toast("重生：身體 " + len + " 節（死亡時 " + deathLen + " 節的一半）· 連擊重置，" +
+    "技能倍率保留（永久 ×" + fmtMult(permanentScoreMult()) + "）· 2 秒無敵", 2400);
   updateHUD();
 }
 
@@ -1730,7 +1807,7 @@ function applyPower(p){
       toast("得分 ×" + G.mods.doubleMult + "（固定）！" +
         Math.round((G.doubleUntil - t)/1000) + " 秒"); break;
     case "magnet": G.magnetUntil = t + G.mods.magnetTime;
-      toast("磁吸啟動！範圍 " + G.mods.magnetRange + " 格，果實快速飛向蛇身，貼到蛇身才吸收"); break;
+      toast("磁吸啟動！範圍 " + G.mods.magnetRange + " 格，果實飛向蛇身，貼到蛇身才吸收"); break;
     case "cut":
       var cut = Math.max(0, Math.floor(G.snake.length/3));
       if(G.snake.length - cut >= 3) G.snake.length -= cut;
@@ -1753,7 +1830,7 @@ function applyPower(p){
 function skillMaxed(id){
   var lv = G.skillLv[id] || 0;
   if(id === "food") return lv >= 4;
-  if(id === "combo") return lv >= 4;
+  if(id === "combo") return lv >= 10 || G.mods.comboTime >= COMBO_MAX_MS; /* 3 秒起跳、每次 +0.5、上限 8 秒 */
   if(id === "magnet") return lv >= 6;
   /* 護盾技能 Lv.2 封頂（自動補到 2 層）；滿 2 層時卡片不再出現，
      被撞掉後卡片回來、選了直接補滿。 */
@@ -1762,6 +1839,7 @@ function skillMaxed(id){
   if(id === "calm") return G.mods.calmMult <= 0.46;
   if(TRADE_POOL.some(function(x){ return x.id === id; })){
     if(id === "glass" && G.mods.lifeCap <= 2) return true;
+    if(id === "timeSwap" && G.mods.comboTime >= COMBO_MAX_MS) return true; /* 連擊時間已封頂，換了只剩代價 */
     return lv >= TRADE_MAX_LV;
   }
   return false;
@@ -1771,8 +1849,9 @@ function skillDesc(s){
   switch(s.id){
     case "magnet": return "範圍 " + m.magnetRange + "→" + (m.magnetRange + 1) + " 格 · " +
       (m.magnetTime/1000) + "→" + (m.magnetTime/1000 + 3) + " 秒，立刻啟動；果實飛向蛇身，貼到才吸收。";
-    case "combo": return "連擊維持 " + (m.comboTime/1000) + " → " + (m.comboTime/1000 + 1.5) +
-      " 秒，更容易疊高倍率。";
+    case "combo": return "連擊維持 " + fmtSec(m.comboTime) + " → " +
+      fmtSec(Math.min(COMBO_MAX_MS, m.comboTime + COMBO_STEP_MS)) +
+      " 秒（上限 " + fmtSec(COMBO_MAX_MS) + " 秒，連擊倍率最高 ×" + COMBO_MAX_MULT + "）。";
     case "food": return "場上果實 " + (2 + m.extraFood) + " → " + (3 + m.extraFood) + " 顆（本局永久）。";
     case "shield": return lv >= MAX_SHIELD
       ? "護盾 " + G.shieldCharges + " → " + MAX_SHIELD + " 層（補滿，上限 " + MAX_SHIELD + " 層）。"
@@ -1804,7 +1883,10 @@ function skillDesc(s){
       '<span class="cost">▼ 生命上限 ' + m.lifeCap + ' → ' + (m.lifeCap - 1) + '（目前生命超出會被扣）</span>';
     case "giant": return '<span class="gain">▲ 得分 +' + diminishingPct(25, lv) + '%</span><br>' +
       '<span class="cost">▼ 立刻變長 ' + Math.round(20 * Math.pow(0.64, lv)) + ' 節（蛇長就是壓力）</span>';
-    case "timeSwap": return '<span class="gain">▲ 連擊時間 +' + diminishingPct(50, lv) + '%</span><br>' +
+    case "timeSwap": return '<span class="gain">▲ 連擊時間 +' + diminishingPct(50, lv) + '%（' +
+      fmtSec(m.comboTime) + ' → ' +
+      fmtSec(Math.min(COMBO_MAX_MS, Math.round(m.comboTime * (1 + diminishingPct(50, lv) / 100)))) +
+      ' 秒，上限 ' + fmtSec(COMBO_MAX_MS) + ' 秒）</span><br>' +
       '<span class="cost">▼ 雙倍分時長 -30%（' + (m.doubleTime/1000).toFixed(1) + ' → ' +
       (Math.max(3000, m.doubleTime * 0.7)/1000).toFixed(1) + ' 秒）</span>';
     case "overload": return '<span class="gain">▲ 磁吸範圍 +' + [3,2,1][Math.min(lv,2)] + ' 格並立刻啟動</span><br>' +
@@ -1827,6 +1909,7 @@ function openChoice(){
   state = "choice";
   $("choiceInfo").textContent = "到達等級 " + G.level + "（下一級需 " + foodsNeeded(G.level) +
     " 顆）· 目前總倍率 ×" + fmtMult(totalScoreMult()) +
+    "（永久 ×" + fmtMult(permanentScoreMult()) + " · 連擊 ×" + G.combo + "）" +
     (rawScoreMult() > MAX_SCORE_MULT ? "（已封頂）" : " / 上限 ×" + MAX_SCORE_MULT) +
     " · 選完 3 秒緩衝";
   $("skillRow").innerHTML = picks.map(function(s, i){
@@ -1853,8 +1936,9 @@ function pickSkill(id){
       G.magnetUntil = now() + G.mods.magnetTime;
       toast("🧲 磁吸 Lv." + lv + "：範圍 " + G.mods.magnetRange + " 格 · " +
         (G.mods.magnetTime/1000) + " 秒，立刻啟動"); break;
-    case "combo": G.mods.comboTime += 1500;
-      toast("🔥 連擊延長 Lv." + lv + "：維持 " + (G.mods.comboTime/1000) + " 秒"); break;
+    case "combo": G.mods.comboTime = Math.min(COMBO_MAX_MS, G.mods.comboTime + COMBO_STEP_MS);
+      toast("🔥 連擊延長 Lv." + lv + "：維持 " + fmtSec(G.mods.comboTime) + " 秒" +
+        (G.mods.comboTime >= COMBO_MAX_MS ? "（已達上限）" : "")); break;
     case "food": G.mods.extraFood += 1; ensureFoods(null, true);
       toast("🍎 額外食物 Lv." + lv + "：場上 " + (2 + G.mods.extraFood) + " 顆果實"); break;
     case "shield":
@@ -1903,10 +1987,12 @@ function pickSkill(id){
       toast("🐉 巨蟒 Lv." + lv + "：得分 +" + diminishingPct(25, lv - 1) +
         "%，立刻變長 " + Math.round(20 * Math.pow(0.64, lv - 1)) + " 節"); break;
     case "timeSwap":
-      G.mods.comboTime = Math.round(G.mods.comboTime * (1 + diminishingPct(50, lv - 1) / 100));
+      G.mods.comboTime = Math.min(COMBO_MAX_MS,
+        Math.round(G.mods.comboTime * (1 + diminishingPct(50, lv - 1) / 100)));
       G.mods.doubleTime = Math.max(3000, Math.round(G.mods.doubleTime * 0.7));
-      toast("⏳ 時間交易 Lv." + lv + "：連擊時間 +" + diminishingPct(50, lv - 1) +
-        "%，雙倍分時長降為 " + (G.mods.doubleTime/1000).toFixed(1) + " 秒"); break;
+      toast("⏳ 時間交易 Lv." + lv + "：連擊時間 " + fmtSec(G.mods.comboTime) + " 秒（+" +
+        diminishingPct(50, lv - 1) + "%），雙倍分時長降為 " +
+        (G.mods.doubleTime/1000).toFixed(1) + " 秒"); break;
     case "overload": G.mods.magnetRange += [3,2,1][Math.min(lv - 1, 2)];
       G.mods.magnetSpeedMult *= 1.2;
       G.magnetUntil = now() + G.mods.magnetTime;
@@ -2051,10 +2137,14 @@ function absorbMagnetFoods(){
   }
   return false;
 }
-/* 磁吸飛行：範圍內所有果實每步朝最近的蛇身節飛 3 格（明顯快於蛇速），
-   每飛 1 格就檢查是否已貼上蛇身（同格）→ 立刻吸收，不隔空、也不慢慢追著蛇跑。 */
+/* 磁吸飛行：範圍內所有果實每步朝最近的蛇身節飛約 1.75 格（比蛇速快一點、
+   不再像舊版 3 格那樣瞬間吸光），小數用累積器攤到每步實際飛 1 或 2 格。
+   每飛 1 格就檢查是否已貼上蛇身（同格）→ 立刻吸收，不隔空吸收。 */
 function magnetPull(){
   if(absorbMagnetFoods()) return true;
+  G.magnetAcc = (G.magnetAcc || 0) + MAGNET_PULL_SPEED;
+  var pullSteps = Math.floor(G.magnetAcc);
+  G.magnetAcc -= pullSteps;
   var targets = G.foods.filter(function(f){ return f.kind !== "mushroom" || G.mods.poisonLv > 0; });
   if(G.gold) targets.push(G.gold);
   for(var ti=0; ti<targets.length; ti++){
@@ -2066,7 +2156,7 @@ function magnetPull(){
       if(d < sd){ sd = d; seg = G.snake[i]; }
     }
     if(!seg || sd > G.mods.magnetRange) continue;
-    for(var stepN=0; stepN<3; stepN++){
+    for(var stepN=0; stepN<pullSteps; stepN++){
       if(onBody(f)) break;
       var dx = seg.x - f.x, dy = seg.y - f.y;
       var horiz = dx !== 0 ? { x:f.x + Math.sign(dx), y:f.y } : null;
@@ -2079,7 +2169,7 @@ function magnetPull(){
         var blocked = G.obstacles.some(function(o){ return o.x===cand.x && o.y===cand.y; });
         if(!blocked){
           f.x = cand.x; f.y = cand.y; moved = true;
-          /* 飛行尾跡，讓快速飛入看得見 */
+          /* 飛行尾跡，讓飛入看得見 */
           particles.push({ x:f.x+.5, y:f.y+.5, vx:0, vy:0, life:.55, decay:.09,
                            color:"#f472b6", r:2.2 });
           break;
@@ -2139,7 +2229,7 @@ function step(){
     }
   } else G.boostAcc = 0;
 
-  /* 磁吸：範圍內果實快速飛向蛇身，貼到蛇身才吸收 */
+  /* 磁吸：範圍內果實飛向蛇身，貼到蛇身才吸收 */
   if(t < G.magnetUntil && magnetPull()) return;
 
   /* 吃東西 */
