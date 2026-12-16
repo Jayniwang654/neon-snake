@@ -271,6 +271,26 @@
     background:linear-gradient(90deg,#e11d48,#9333ea); border-radius:999px; padding:1px 8px; white-space:nowrap; }
   .skill-card .lv{ display:inline-block; font-size:11px; font-weight:900; color:var(--gold);
     border:1px solid rgba(251,191,36,.55); border-radius:999px; padding:1px 8px; white-space:nowrap; }
+  /* 融合卡：金邊＋暖底；進化卡：綠邊＋深綠底，與普通/交易卡一眼區分 */
+  .skill-card.fusion{ position:relative; border-color:rgba(251,191,36,.9);
+    background:linear-gradient(180deg,#2e2210,#16102a);
+    box-shadow:0 0 16px rgba(251,191,36,.3); }
+  .skill-card.fusion:hover{ border-color:#fde68a; box-shadow:0 0 22px rgba(251,191,36,.55); }
+  .skill-card.evolution{ position:relative; border-color:rgba(52,211,153,.85);
+    background:linear-gradient(180deg,#0e2e24,#0b1026);
+    box-shadow:0 0 16px rgba(52,211,153,.3); }
+  .skill-card.evolution:hover{ border-color:#6ee7b7; box-shadow:0 0 22px rgba(52,211,153,.55); }
+  /* 融合/進化標籤定位卡片右上角：底部列整寬留給配方文字，窄螢幕不擠爆 */
+  .skill-card .fusion-tag{ position:absolute; top:9px; right:9px;
+    font-size:11px; font-weight:900; color:#1a1002;
+    background:linear-gradient(90deg,#fbbf24,#f97316); border-radius:999px; padding:1px 8px; white-space:nowrap; }
+  .skill-card .evo-tag{ position:absolute; top:9px; right:9px;
+    font-size:11px; font-weight:900; color:#04150e;
+    background:linear-gradient(90deg,#34d399,#22d3ee); border-radius:999px; padding:1px 8px; white-space:nowrap; }
+  .skill-card.fusion .card-head, .skill-card.evolution .card-head{ padding-right:62px; }
+  .skill-card.fusion .lv{ color:#fde68a; border-color:rgba(251,191,36,.7); }
+  .skill-card.evolution .lv{ color:#6ee7b7; border-color:rgba(52,211,153,.65); }
+  .skill-card .ic{ font-weight:900; }
 
   /* ---------- Sidebar ---------- */
   .side{ display:flex; flex-direction:column; gap:12px; min-width:0; }
@@ -329,6 +349,13 @@
   .skill-card .ic{ display:inline-flex; align-items:center; }
   .skill-card .ic .coin-ic{ margin:0; }
   .fx-ic{ width:15px; height:15px; flex:0 0 auto; display:block; }
+  .recipe-head{ margin:13px 0 7px; font-size:12.5px; letter-spacing:.14em; color:var(--gold); font-weight:900; }
+  .recipe-list{ display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--dim); line-height:1.5; }
+  .recipe-list .recipe b{ color:var(--text); }
+  .recipe-list .r-ic{ display:inline-block; width:1.5em; text-align:center; }
+  .recipe-list .r-eq{ color:var(--gold); font-weight:800; }
+  .recipe-note{ font-size:11.5px; color:var(--dim); line-height:1.55; margin:8px 0 0; }
+  .modal .recipe-list{ font-size:11.5px; }
   .keys{ font-size:13px; color:var(--dim); line-height:2; }
   kbd{ font-family:inherit; font-size:12px; font-weight:700; color:var(--text);
     background:#131c3d; border:1px solid var(--line); border-bottom-width:2.5px; border-radius:6px; padding:1px 7px; margin:0 1px; }
@@ -740,7 +767,7 @@
 
         <div class="overlay" id="menuOverlay">
           <h1>霓虹貪食蛇</h1>
-          <p>六種模式、AI 敵蛇、縮圈毒圈、升級技能四選一。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
+          <p>六種模式、AI 敵蛇、縮圈毒圈、升級技能四選一（可融合／進化）。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
           <div class="id-field" id="idField">
             <div class="id-row">
               <label for="playerIdInput">玩家 ID</label>
@@ -893,11 +920,14 @@
           <span><span class="orb" style="border-color:#38bdf8"><svg viewBox="1.5 1.5 45 45" aria-hidden="true"><path d="M24 5l14 5v12c0 10-6 17-14 21C16 39 10 32 10 22V10z" fill="#38bdf8"/><path d="M24 11l8 3v8c0 6.5-3.6 11-8 13.6C19.6 33 16 28.5 16 22v-8z" fill="#bae6fd"/><path d="M18 23l4 4 8-9" stroke="#0369a1" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>護盾（最多 2 層）：擋一次致命撞擊，撞掉後 1.5 秒無敵緩衝</span>
           <span><span class="orb" style="border-color:#e2e8f0"><svg viewBox="6.1 9.1 35.7 35.7" aria-hidden="true"><path d="M12 42V24a12 12 0 0 1 24 0v18l-6-5-6 5-6-5z" fill="#e2e8f0"/><circle cx="19" cy="23" r="2.6" fill="#0b1020"/><circle cx="29" cy="23" r="2.6" fill="#0b1020"/><ellipse cx="24" cy="30" rx="2.4" ry="3" fill="#0b1020"/><circle cx="15.5" cy="27" r="2.4" fill="rgba(244,114,182,.55)"/><circle cx="32.5" cy="27" r="2.4" fill="rgba(244,114,182,.55)"/></svg></span>幽靈：5 秒穿牆穿身</span>
           <span><span class="orb" style="border-color:#a78bfa"><svg viewBox="0.2 0.2 47.6 47.6" aria-hidden="true"><path d="M10 6h28M10 42h28" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/><path d="M14 8h20c0 7-5 9-10 12-5-3-10-5-10-12zM14 40h20c0-7-5-9-10-12-5 3-10 5-10 12z" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/><path d="M18 12h12l-6 6z" fill="#c4b5fd"/><path d="M17 38h14l-7-6z" fill="#a78bfa"/></svg></span>慢動作：全場減速 6 秒</span>
-          <span><span class="orb" style="border-color:#fbbf24"><svg viewBox="-0.5 -0.5 49 49" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d"/><text x="24" y="25" dominant-baseline="central" text-anchor="middle" font-size="18" font-weight="900" fill="#78350f" font-family="Arial,sans-serif">×2</text></svg></span>雙倍分固定 ×2（技能重選只延長時長；總得分倍率上限 ×20）</span>
+          <span><span class="orb" style="border-color:#fbbf24"><svg viewBox="-0.5 -0.5 49 49" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d"/><text x="24" y="25" dominant-baseline="central" text-anchor="middle" font-size="18" font-weight="900" fill="#78350f" font-family="Arial,sans-serif">×2</text></svg></span>雙倍分固定 ×2（重選只延長時長；進化「三倍時刻」後 ×3、時長減半；總倍率上限 ×20）</span>
           <span><span class="orb" style="border-color:#f472b6"><svg viewBox="3.5 2.6 41 41" aria-hidden="true"><path d="M14 10v14a10 10 0 0 0 20 0V10" stroke="#ef4444" stroke-width="11" fill="none"/><rect x="8.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/><rect x="28.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/></svg></span>磁吸 5 秒（範圍 3 格）：同時最多吸 2 顆（技能 2 級 3 顆、3 級以上 4 顆），飛向蛇身、貼到才吸收</span>
           <span><span class="orb" style="border-color:#34d399"><svg viewBox="0.4 1.3 47.2 47.2" aria-hidden="true"><path d="M13 7l22 27M35 7L13 34" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="20.5" r="2.6" fill="#065f46"/><circle cx="11.5" cy="39.5" r="5.2" fill="none" stroke="#34d399" stroke-width="3.6"/><circle cx="36.5" cy="39.5" r="5.2" fill="none" stroke="#34d399" stroke-width="3.6"/></svg></span>縮短 1/3 蛇身（等級與蛇長越高越少出現，後期幾乎消失）</span>
           <span><span class="orb" style="border-color:#fb7185"><svg viewBox="3.8 3.8 40.5 40.5" aria-hidden="true"><path d="M24 41S7 30 7 18.5C7 11 12 7 17.5 7c3 0 5.4 1.6 6.5 4 1.1-2.4 3.5-4 6.5-4C36 7 41 11 41 18.5 41 30 24 41 24 41z" fill="#fb7185"/><ellipse cx="16" cy="17" rx="3" ry="4.6" fill="rgba(255,255,255,.55)" transform="rotate(-20 16 17)"/></svg></span>加命（上限 5）</span>
         </div>
+        <h4 class="recipe-head">🧬 融合與進化配方</h4>
+        <div class="recipe-list" id="recipeList"></div>
+        <p class="recipe-note">集齊配方兩技能（各至少 1 級）後，升級四選一有機率出現融合卡；同一技能選滿 3 次，下次升級保證出現進化卡。每種融合／進化每局最多 1 次。</p>
       </div>
 
       <div class="card keys-card">
@@ -1062,20 +1092,91 @@ var TRADE_POOL = [
   { id:"poison",   icon:"☠️", name:"毒抗",     trade:true }
 ];
 var TRADE_MAX_LV = 3;
+/* 融合技能：集齊配方兩技能（各至少 1 級，含交易卡）後，升級四選一有機率
+   出現融合卡；每種融合每局最多 1 次，選了不消耗原技能等級。
+   進化技能：同一技能選滿 3 次後，下次升級保證出現進化卡（質變效果）；
+   每種進化每局最多 1 次，之後原技能仍可繼續選。 */
+var FUSION_POOL = [
+  { id:"fuse_magnetCombo", kind:"fusion", icon:"🌀", name:"磁力連擊",
+    recipe:["magnet","combo"], short:"磁吸吸到的果實，連擊時間額外 +1 秒" },
+  { id:"fuse_mountain", kind:"fusion", icon:"⛰️", name:"不動如山",
+    recipe:["shield","calm"], short:"護盾擋撞後 3 秒速度再降 20%" },
+  { id:"fuse_golden", kind:"fusion", icon:"🌊", name:"黃金狂潮",
+    recipe:["double","coin"], short:"雙倍分期間，金幣收入翻倍" },
+  { id:"fuse_destroyer", kind:"fusion", icon:"💀", name:"毀滅者",
+    recipe:["frenzy","glass"], short:"得分倍率 ×1.5，但生命上限 -1" },
+  { id:"fuse_alchemy", kind:"fusion", icon:"⚗️", name:"毒藥鍊金",
+    recipe:["poison","greed"], short:"吃毒蘑菇額外得 20 金幣" },
+  { id:"fuse_nightHunter", kind:"fusion", icon:"🦉", name:"暗夜獵手",
+    recipe:["night","magnet"], short:"夜行視野 +2 格、磁吸範圍 +1 格" }
+];
+var EVOLUTION_POOL = [
+  { id:"evo_magnet", kind:"evolution", icon:"🕳️", name:"黑洞", base:"magnet",
+    short:"磁吸同時吸道具與食物光點，貼到蛇身吸收" },
+  { id:"evo_shield", kind:"evolution", icon:"🪞", name:"反彈護盾", base:"shield",
+    short:"護盾擋撞時清除周圍 3 格內的毒蘑菇" },
+  { id:"evo_combo", kind:"evolution", icon:"👑", name:"連擊大師", base:"combo",
+    short:"連擊倍率上限 ×10 → ×12（總倍率仍封頂 ×20）" },
+  { id:"evo_calm", kind:"evolution", icon:"🧊", name:"時空凝滯", base:"calm",
+    short:"每 30 秒自動全場慢動作 3 秒" },
+  { id:"evo_double", kind:"evolution", icon:"×3", name:"三倍時刻", base:"double",
+    short:"雙倍分改 ×3，但時長減半" }
+];
+var FUSION_CHANCE = 0.6; /* 配方集齊後，每次升級出現融合卡的機率 */
+function skillName(id){
+  var all = SKILL_POOL.concat(TRADE_POOL);
+  for(var i=0;i<all.length;i++) if(all[i].id === id) return all[i].name;
+  return id;
+}
+function fusionEligible(f){
+  return !!(G && !G.fusions[f.id] &&
+    f.recipe.every(function(id){ return (G.skillLv[id] || 0) >= 1; }));
+}
+function evolutionEligible(e){
+  return !!(G && !G.evolutions[e.id] && (G.skillPicks[e.base] || 0) >= 3);
+}
+function recipeListHtml(){
+  var html = FUSION_POOL.map(function(f){
+    return "<div class='recipe'><span class='r-ic'>" + f.icon + "</span><b>" + f.name +
+      "</b> <span class='r-eq'>融合</span> " +
+      f.recipe.map(skillName).join("＋") + "：" + f.short + "</div>";
+  }).join("");
+  html += EVOLUTION_POOL.map(function(e){
+    return "<div class='recipe'><span class='r-ic'>" + e.icon + "</span><b>" + e.name +
+      "</b> <span class='r-eq'>進化</span> " + skillName(e.base) +
+      " 選滿 3 次：" + e.short + "</div>";
+  }).join("");
+  return html;
+}
 /* 交易卡每格出現率隨等級上升：Lv.2 約 10%、Lv.10 約 26%、Lv.20 起 45%；
    Lv.6 起保證 4 張中至少混入 1 張交易卡（選不選由玩家決定）。 */
 function tradeChance(level){
   return Math.min(0.45, 0.08 + Math.max(0, level - 1) * 0.02);
 }
-function buildChoices(normalPool, tradePool, level, rng){
+function buildChoices(normalPool, tradePool, level, rng, specialPool){
   var normals = normalPool.slice(), trades = tradePool.slice(), picks = [];
+  var specials = (specialPool || []).slice();
+  var evos = specials.filter(function(s){ return s.kind === "evolution"; });
+  var fusions = specials.filter(function(s){ return s.kind === "fusion"; });
+  /* 進化保證出現（選滿 3 次的回報）；多種同時可進化時先隨機給一張，
+     其餘下次升級再出現。融合有機率出現，湊齊配方後約一兩級內遇得到。 */
+  if(evos.length) picks.push(evos.splice((rng()*evos.length)|0, 1)[0]);
+  if(fusions.length && picks.length < 4 && rng() < FUSION_CHANCE)
+    picks.push(fusions.splice((rng()*fusions.length)|0, 1)[0]);
   while(picks.length < 4 && (normals.length || trades.length)){
     var wantTrade = trades.length && (!normals.length || rng() < tradeChance(level));
     var src = wantTrade ? trades : normals;
     picks.push(src.splice((rng()*src.length)|0, 1)[0]);
   }
   if(level >= 6 && trades.length && !picks.some(function(x){ return x.trade; })){
-    picks[picks.length - 1] = trades.splice((rng()*trades.length)|0, 1)[0];
+    /* 保證混入交易卡時不擠掉融合/進化卡，換掉最後一張普通卡 */
+    for(var i=picks.length-1; i>=0; i--){
+      if(!picks[i].kind){ picks[i] = trades.splice((rng()*trades.length)|0, 1)[0]; break; }
+    }
+  }
+  /* 洗牌：融合/進化卡不固定出現在第一格 */
+  for(var j=picks.length-1; j>0; j--){
+    var k = (rng()*(j+1))|0, tmp = picks[j]; picks[j] = picks[k]; picks[k] = tmp;
   }
   return picks;
 }
@@ -1313,9 +1414,11 @@ function updateFx(){
         : state === "paused" && pauseStamp ? pauseStamp
         : state === "choice" && choiceStamp ? choiceStamp : now();
   var invulnLeft = G ? G.invulnUntil - t : 0;
-  $("fxShield").classList.toggle("show", !!(G && (G.shieldCharges > 0 || invulnLeft > 0)));
+  var mountainLeft = G ? G.mountainUntil - t : 0;
+  $("fxShield").classList.toggle("show", !!(G && (G.shieldCharges > 0 || invulnLeft > 0 || mountainLeft > 0)));
   if(G) $("fxShieldText").textContent = "×" + G.shieldCharges +
-    (invulnLeft > 0 ? " 無敵" + (invulnLeft/1000).toFixed(1) + "s" : "");
+    (invulnLeft > 0 ? " 無敵" + (invulnLeft/1000).toFixed(1) + "s" : "") +
+    (mountainLeft > 0 ? " ⛰️" + (mountainLeft/1000).toFixed(1) + "s" : "");
   if(G) $("fxDoubleText").textContent = "×" + G.mods.doubleMult;
   /* 總倍率短格式：⭐×總倍率（封頂另標）永久×P，永久部分死亡不消失、玩家看得出還在；
      連擊在上方計分欄顯示，完整拆解放在 title。 */
@@ -1343,10 +1446,31 @@ function updateFx(){
       Math.max(0, (G.gold.until - t)/1000).toFixed(1) + "s";
     $("fxGoldBar").style.width = Math.max(0, Math.min(100, (G.gold.until - t)/(G.gold.total || 6000)*100)) + "%";
   }
-  var tradeCount = 0;
-  if(G) TRADE_POOL.forEach(function(x){ tradeCount += G.skillLv[x.id] || 0; });
-  $("fxTrade").classList.toggle("show", !!(G && tradeCount > 0 && state !== "menu"));
-  if(tradeCount > 0) $("fxTradeText").textContent = "×" + tradeCount;
+  /* 構築晶片：交易卡張數＋已獲得融合/進化（合併一顆，狀態欄不增高） */
+  var tradeCount = 0, fusionNames = [], evoNames = [];
+  if(G){
+    TRADE_POOL.forEach(function(x){ tradeCount += G.skillLv[x.id] || 0; });
+    FUSION_POOL.forEach(function(f){ if(G.fusions[f.id]) fusionNames.push(f.name); });
+    EVOLUTION_POOL.forEach(function(e){ if(G.evolutions[e.id]) evoNames.push(e.name); });
+  }
+  var buildParts = [];
+  if(tradeCount > 0) buildParts.push("×" + tradeCount);
+  if(fusionNames.length) buildParts.push("🧬×" + fusionNames.length);
+  if(evoNames.length) buildParts.push("⬆×" + evoNames.length);
+  $("fxTrade").classList.toggle("show", !!(G && buildParts.length && state !== "menu"));
+  if(buildParts.length){
+    $("fxTradeText").textContent = buildParts.join(" ");
+    $("fxTrade").title = [
+      tradeCount > 0 ? "交易卡 ×" + tradeCount : "",
+      fusionNames.length ? "融合：" + fusionNames.join("、") : "",
+      evoNames.length ? "進化：" + evoNames.join("、") +
+        (G.evolutions.evo_calm && G.nextStasisAt
+          ? "（時空凝滯下次 " + Math.max(0, Math.ceil((G.nextStasisAt - t)/1000)) + "s）" : "") : ""
+    ].filter(Boolean).join(" · ");
+  }
+  if(G) $("fxMagnet").title = "磁吸範圍（格，上限 " + MAGNET_MAX_RANGE +
+    "），同時吸取上限依等級 2/3/4 顆，貼到蛇身才吸收" +
+    (G.evolutions.evo_magnet ? " · 黑洞：同時吸道具與食物光點" : "");
   toggleFx("fxGhost","fxGhostBar", G && G.ghostUntil > t, G ? (G.ghostUntil - t)/5000 : 0);
   toggleFx("fxSlow","fxSlowBar", G && G.slowUntil > t, G ? (G.slowUntil - t)/6000 : 0);
   toggleFx("fxDouble","fxDoubleBar", G && G.doubleUntil > t, G ? (G.doubleUntil - t)/(G.mods.doubleTime) : 0);
@@ -1397,7 +1521,10 @@ function banner(big, sub){
   }, 2200);
 }
 function earnCoins(n, why){
-  var v = Math.round(n * (G && G.mods ? G.mods.coinMult : 1));
+  var mult = G && G.mods ? G.mods.coinMult : 1;
+  /* 黃金狂潮融合：雙倍分期間金幣收入再翻倍 */
+  if(G && G.fusions && G.fusions.fuse_golden && now() < G.doubleUntil) mult *= 2;
+  var v = Math.round(n * mult);
   if(v <= 0) return 0;
   wallet.coins += v;
   if(why) toast("🪙 +" + v + " 金幣（" + why + "）");
@@ -1575,6 +1702,7 @@ function newGame(isDaily){
     shieldCharges:0, ghostUntil:0, slowUntil:0, doubleUntil:0, magnetUntil:0,
     skillLv:{ magnet:0, combo:0, food:0, shield:0, coin:0, double:0, calm:0, score:0, heal:0,
               frenzy:0, greed:0, glass:0, giant:0, timeSwap:0, overload:0, night:0, poison:0 },
+    skillPicks:{}, fusions:{}, evolutions:{}, mountainUntil:0, nextStasisAt:0,
     chiliUntil:0, lemonUntil:0, invulnUntil:0, startedAt:now(), elapsed:0,
     zoneInset:0, nextShrinkAt: now() + 14000, outsideSince:0,
     nextGoldAt: now() + 9000 + rand()*6000,
@@ -1584,7 +1712,7 @@ function newGame(isDaily){
            coinMult:1, calmMult:1, scoreMult:1, doubleMult:2, doubleTime:10000,
            /* 交易卡代價/收益狀態（本局永久，newGame 重置） */
            speedMult:1, fruitDelayMult:1, lifeCap:5, magnetSpeedMult:1,
-           darkness:0, poisonLv:0, fruitScoreMult:1 }
+           darkness:0, poisonLv:0, fruitScoreMult:1, comboMaxMult:COMBO_MAX_MULT, visionBonus:0 }
   };
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
   /* 第一顆蘋果放在正前方讓玩家立刻有目標，第二顆隨機常駐果實；
@@ -1691,7 +1819,8 @@ function startGame(isDaily){
 }
 function shiftTimers(shift){
   ["comboUntil","slowUntil","doubleUntil","magnetUntil","ghostUntil","chiliUntil","lemonUntil",
-   "invulnUntil","nextGoldAt","nextPowerAt","nextShrinkAt","lastKillAt"]
+   "invulnUntil","nextGoldAt","nextPowerAt","nextShrinkAt","lastKillAt",
+   "mountainUntil","nextStasisAt"]
     .forEach(function(k){ if(G[k]) G[k] += shift; });
   if(G.gold) G.gold.until += shift;
   if(G.power) G.power.until += shift;
@@ -1707,8 +1836,14 @@ function pauseGame(){
   pauseFrom = state;
   pauseStamp = now();
   state = "paused";
+  var ownedFusion = FUSION_POOL.filter(function(f){ return G.fusions[f.id]; })
+    .map(function(f){ return f.name; });
+  var ownedEvo = EVOLUTION_POOL.filter(function(e){ return G.evolutions[e.id]; })
+    .map(function(e){ return e.name; });
   $("pauseInfo").textContent = "玩家 " + playerId + " · 分數 " + fmtNum(G.score) + " · 等級 " + G.level +
-    " · 生命 " + G.lives + " · " + modeLabel() + " / " + diffLabel();
+    " · 生命 " + G.lives + " · " + modeLabel() + " / " + diffLabel() +
+    (ownedFusion.length ? " · 🧬融合：" + ownedFusion.join("、") : "") +
+    (ownedEvo.length ? " · ⬆進化：" + ownedEvo.join("、") : "");
   showOverlay("pauseOverlay");
 }
 function resumeGame(){
@@ -1861,6 +1996,7 @@ function tickMs(){
   ms /= G.mods.speedMult;                    /* 狂暴：永久速度 +15%/次 */
   if(t < G.magnetUntil) ms /= G.mods.magnetSpeedMult; /* 磁力過載：磁吸中速度 +20%/次 */
   if(t < G.lemonUntil) ms *= 1.4;   /* 檸檬：短暫減速好操控 */
+  if(t < G.mountainUntil) ms /= 0.8; /* 不動如山融合：護盾擋撞後 3 秒速度再降 20%（只影響玩家） */
   if(t < G.slowUntil) ms *= 1.75;
   return ms;
 }
@@ -1893,7 +2029,7 @@ function scoreGain(base){
 }
 function bumpCombo(extraMs){
   var t = now();
-  G.combo = t < G.comboUntil ? Math.min(COMBO_MAX_MULT, G.combo + 1) : 1;
+  G.combo = t < G.comboUntil ? Math.min(G.mods.comboMaxMult, G.combo + 1) : 1; /* 連擊大師進化後上限 ×12 */
   G.comboUntil = t + G.mods.comboTime + (extraMs || 0);
   if(G.combo > G.maxCombo) G.maxCombo = G.combo;
   if(G.combo > stats.maxCombo) stats.maxCombo = G.combo;
@@ -1921,8 +2057,26 @@ function die(cause){
     G.shieldCharges--;
     SFX.shield();
     burst(head.x+.5, head.y+.5, "#38bdf8", 26, 3);
+    var shieldExtra = "";
+    if(G.fusions.fuse_mountain){ /* 不動如山融合：擋撞後 3 秒速度再降 20% */
+      G.mountainUntil = t + 3000;
+      shieldExtra += " · ⛰️ 不動如山：3 秒減速 20%";
+    }
+    if(G.evolutions.evo_shield){ /* 反彈護盾進化：清除周圍 3 格（曼哈頓距離）毒蘑菇 */
+      var cleared = 0;
+      G.foods = G.foods.filter(function(f){
+        var hit = f.kind === "mushroom" &&
+          Math.abs(f.x - head.x) + Math.abs(f.y - head.y) <= 3;
+        if(hit){ cleared++; burst(f.x+.5, f.y+.5, "#a3e635", 12, 2.2); }
+        return !hit;
+      });
+      if(cleared){
+        shieldExtra += " · 🪞 反彈護盾清除 " + cleared + " 顆毒蘑菇";
+        ensureFoods();
+      }
+    }
     toast("護盾擋下了致命一擊！" + (G.shieldCharges > 0 ? "（剩 " + G.shieldCharges + " 層）" : "") +
-      " · " + (SHIELD_INVULN_MS/1000) + " 秒無敵緩衝");
+      " · " + (SHIELD_INVULN_MS/1000) + " 秒無敵緩衝" + shieldExtra, shieldExtra ? 2600 : undefined);
     G.snake.reverse();
     G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
     G.dir = { x:G.snake[0].x-G.snake[1].x, y:G.snake[0].y-G.snake[1].y };
@@ -2071,10 +2225,12 @@ function cutSnake(n){
   if(cut > 0) G.snake.length -= cut;
   return cancel + cut;
 }
-function eatFood(kind, cell){
+function eatFood(kind, cell, viaMagnet){
   var t = now();
+  /* 磁力連擊融合：磁吸吸到的果實，連擊時間額外 +1 秒（自己吃到的不算） */
+  var magnetBonus = (viaMagnet && G.fusions.fuse_magnetCombo) ? 1000 : 0;
   if(kind === "gold"){
-    bumpCombo();
+    bumpCombo(magnetBonus);
     var gv = scoreGain(cell.value || goldBaseScore(G.level));
     G.score += gv; G.gold = null; G.foodsEaten++; stats.foods++; stats.golds++;
     G.grow += 2;
@@ -2095,12 +2251,16 @@ function eatFood(kind, cell){
   } else if(kind === "mushroom" && G.mods.poisonLv > 0){
     /* 毒抗交易：毒蘑菇變補品（基礎 50 分、重選 +25，仍受總倍率封頂），
        代價是一般果實得分打折（fruitScoreMult）。 */
-    bumpCombo();
+    bumpCombo(magnetBonus);
     var pv = scoreGain(50 + 25 * (G.mods.poisonLv - 1));
     G.score += pv; G.foodsEaten++; stats.foods++; G.grow += 1;
+    /* 毒藥鍊金融合：吃毒蘑菇額外得金幣（受金幣收入加成與黃金狂潮影響） */
+    var alchemyCoins = G.fusions.fuse_alchemy ? earnCoins(20) : 0;
+    if(alchemyCoins) G.coinsEarned += alchemyCoins;
     SFX.berry();
     burst(cell.x+.5, cell.y+.5, "#a3e635", 22, 2.8);
-    floatText(cell.x+.5, cell.y, "+" + pv + " 毒蘑菇（毒抗）", "#a3e635");
+    floatText(cell.x+.5, cell.y, "+" + pv + " 毒蘑菇（毒抗）" +
+      (alchemyCoins ? " ⚗️鍊金+" + alchemyCoins + "幣" : ""), "#a3e635");
   } else if(kind === "mushroom"){
     /* 毒蘑菇：扣分、縮短、斷連擊，不計入升級食物數 */
     G.score = Math.max(0, G.score + FRUITS.mushroom.score);
@@ -2113,7 +2273,7 @@ function eatFood(kind, cell){
     toast("🍄 毒蘑菇！扣 " + (-FRUITS.mushroom.score) + " 分、連擊中斷" + (cutN ? "、蛇身縮短 " + cutN + " 節" : ""));
   } else {
     var def = FRUITS[kind] || FRUITS.apple;
-    bumpCombo(kind === "berry" ? 2500 : kind === "grape" ? 1200 : 0);
+    bumpCombo((kind === "berry" ? 2500 : kind === "grape" ? 1200 : 0) + magnetBonus);
     var v = scoreGain(def.score * G.mods.fruitScoreMult); /* 毒抗代價：一般果實打折 */
     G.score += v; G.foodsEaten++; stats.foods++; G.grow += def.grow;
     if(def.coins) G.coinsEarned += earnCoins(def.coins);
@@ -2203,7 +2363,8 @@ function skillDesc(s){
     }
     case "combo": return "連擊維持 " + fmtSec(m.comboTime) + " → " +
       fmtSec(Math.min(COMBO_MAX_MS, m.comboTime + COMBO_STEP_MS)) +
-      " 秒（上限 " + fmtSec(COMBO_MAX_MS) + " 秒，連擊倍率最高 ×" + COMBO_MAX_MULT + "）。";
+      " 秒（上限 " + fmtSec(COMBO_MAX_MS) + " 秒，連擊倍率最高 ×" + m.comboMaxMult +
+      (G.evolutions.evo_combo ? "，連擊大師進化中" : "") + "）。";
     case "food": return "場上果實 " + (2 + m.extraFood) + " → " + (3 + m.extraFood) + " 顆（本局永久）。";
     case "shield": return lv >= MAX_SHIELD
       ? "護盾 " + G.shieldCharges + " → " + MAX_SHIELD + " 層（補滿，上限 " + MAX_SHIELD + " 層）。"
@@ -2249,6 +2410,23 @@ function skillDesc(s){
       '<span class="cost">▼ 棋盤變暗、視野縮小（重選更暗）</span>';
     case "poison": return '<span class="gain">▲ 毒蘑菇變 +' + (50 + 25 * lv) + ' 分補品</span><br>' +
       '<span class="cost">▼ 一般果實得分 -10%</span>';
+    /* 融合卡：配方在卡片底部，效果一次到位、每局最多 1 次 */
+    case "fuse_magnetCombo": return "磁吸吸到的果實，連擊時間額外 +1 秒（自己吃到的不算）。立刻啟動磁吸。";
+    case "fuse_mountain": return "護盾擋下致命撞擊後，3 秒內移動速度再降 20%，穩住陣腳。立刻補 1 層護盾。";
+    case "fuse_golden": return "雙倍分期間，金幣收入翻倍（與金幣獵手加成疊加）。立刻啟動雙倍分。";
+    case "fuse_destroyer": return '<span class="gain">▲ 得分倍率 ×1.5（永久，總倍率仍封頂 ×' + MAX_SCORE_MULT + '）</span><br>' +
+      '<span class="cost">▼ 生命上限 ' + m.lifeCap + ' → ' + Math.max(1, m.lifeCap - 1) + '（目前生命超出會被扣）</span>';
+    case "fuse_alchemy": return "吃毒蘑菇額外得 20 金幣（受金幣加成影響）。立刻得 30 金幣起跳。";
+    case "fuse_nightHunter": return "夜行視野 +2 格、磁吸範圍 " + m.magnetRange + " → " +
+      Math.min(MAGNET_MAX_RANGE, m.magnetRange + 1) + " 格（上限 " + MAGNET_MAX_RANGE + " 格）。立刻啟動磁吸。";
+    /* 進化卡：選滿 3 次的質變，每局最多 1 次 */
+    case "evo_magnet": return "磁吸進化：同時吸道具與食物光點，貼到蛇身就吸收（護盾/加命滿了照樣轉金幣）。立刻啟動磁吸。";
+    case "evo_shield": return "護盾進化：擋下致命撞擊時，清除周圍 3 格內的毒蘑菇。立刻補 1 層護盾。";
+    case "evo_combo": return "連擊進化：連擊倍率上限 ×" + m.comboMaxMult + " → ×12（總得分倍率仍封頂 ×" + MAX_SCORE_MULT + "）。";
+    case "evo_calm": return "速度掌控進化：每 30 秒自動全場慢動作 3 秒（敵蛇也變慢）。立刻觸發一次。";
+    case "evo_double": return "雙倍分進化：固定 ×" + m.doubleMult + " → ×3，時長 " +
+      (m.doubleTime/1000) + " → " + (Math.max(3000, Math.round(m.doubleTime/2))/1000) +
+      " 秒。立刻啟動（總倍率仍封頂 ×" + MAX_SCORE_MULT + "）。";
   }
   return s.desc;
 }
@@ -2257,7 +2435,8 @@ function openChoice(){
   var picks = buildChoices(
     SKILL_POOL.filter(function(s){ return !skillMaxed(s.id); }),
     TRADE_POOL.filter(function(s){ return !skillMaxed(s.id); }),
-    G.level, Math.random);
+    G.level, Math.random,
+    FUSION_POOL.filter(fusionEligible).concat(EVOLUTION_POOL.filter(evolutionEligible)));
   pendingChoices = picks;
   choiceStamp = now();
   state = "choice";
@@ -2268,13 +2447,20 @@ function openChoice(){
     " · 選完 3 秒緩衝";
   $("skillRow").innerHTML = picks.map(function(s, i){
     var lv = G.skillLv[s.id] || 0;
-    return '<button class="skill-card' + (s.trade ? ' trade' : '') + '" data-skill="' + s.id + '">' +
+    var foot = s.kind === "fusion"
+      ? s.recipe.map(skillName).join("＋")
+      : s.kind === "evolution"
+        ? skillName(s.base) + " ×" + (G.skillPicks[s.base] || 0) + " → 進化"
+        : (lv > 0 ? "Lv." + lv + " → Lv." + (lv + 1) : "新技能 Lv.1");
+    var tag = s.kind === "fusion" ? '<span class="fusion-tag">🧬 融合</span>'
+      : s.kind === "evolution" ? '<span class="evo-tag">⬆ 進化</span>'
+      : s.trade ? '<span class="trade-tag">⚖ 交易</span>' : '';
+    return '<button class="skill-card' + (s.trade ? ' trade' : '') +
+      (s.kind ? ' ' + s.kind : '') + '" data-skill="' + s.id + '">' +
       '<div class="card-head"><span class="ic">' + s.icon + '</span>' +
       '<span class="nm">' + s.name + '</span></div>' +
       '<div class="ds">' + skillDesc(s) + '</div>' +
-      '<div class="card-foot"><span class="lv">' +
-      (lv > 0 ? "Lv." + lv + " → Lv." + (lv + 1) : "新技能 Lv.1") + '</span>' +
-      (s.trade ? '<span class="trade-tag">⚖ 交易</span>' : '') +
+      '<div class="card-foot"><span class="lv">' + foot + '</span>' + tag +
       '<span class="key">按鍵 ' + (i+1) + '</span></div></button>';
   }).join("");
   document.querySelectorAll("#skillRow .skill-card").forEach(function(btn){
@@ -2288,7 +2474,9 @@ function pickSkill(id){
      新啟動的磁吸/雙倍分只給卡面時長，不被選技能花掉的時間額外延長。 */
   shiftTimers(now() - choiceStamp);
   var head = G.snake[0];
-  var lv = ++G.skillLv[id];
+  var lv = G.skillLv[id] = (G.skillLv[id] || 0) + 1;
+  G.skillPicks[id] = (G.skillPicks[id] || 0) + 1; /* 同一技能選滿 3 次觸發進化卡 */
+  var specialBanner = null;
   switch(id){
     case "magnet": G.mods.magnetRange += magnetRangeGain(lv - 1); G.mods.magnetTime += 2000;
       G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
@@ -2363,7 +2551,52 @@ function pickSkill(id){
       G.mods.fruitScoreMult *= 0.9;
       toast("☠️ 毒抗 Lv." + lv + "：毒蘑菇變 +" + (50 + 25 * (lv - 1)) +
         " 分，一般果實得分 -10%"); break;
+    /* ---- 融合：集齊配方的一次性質變，每局最多 1 次 ---- */
+    case "fuse_magnetCombo": G.fusions[id] = true;
+      G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
+      specialBanner = ["🧬 融合成功！磁力連擊", "磁吸吸到的果實連擊 +1 秒 · 磁吸已啟動"]; break;
+    case "fuse_mountain": G.fusions[id] = true;
+      G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + 1);
+      specialBanner = ["🧬 融合成功！不動如山", "護盾擋撞後 3 秒減速 20% · 護盾 " + G.shieldCharges + " 層"]; break;
+    case "fuse_golden": G.fusions[id] = true;
+      G.doubleUntil = Math.max(now() + G.mods.doubleTime, G.doubleUntil);
+      specialBanner = ["🧬 融合成功！黃金狂潮", "雙倍期間金幣翻倍 · 雙倍分已啟動"]; break;
+    case "fuse_destroyer": G.fusions[id] = true;
+      G.mods.scoreMult *= 1.5;
+      G.mods.lifeCap = Math.max(1, G.mods.lifeCap - 1);
+      if(G.lives > G.mods.lifeCap) G.lives = G.mods.lifeCap;
+      specialBanner = ["🧬 融合成功！毀滅者", "得分倍率 ×1.5 · 生命上限降為 " + G.mods.lifeCap]; break;
+    case "fuse_alchemy": { G.fusions[id] = true;
+      var alchemyStart = earnCoins(30);
+      G.coinsEarned += alchemyStart;
+      specialBanner = ["🧬 融合成功！毒藥鍊金", "吃毒蘑菇額外得金幣 · 立刻得 " + alchemyStart + " 金幣"]; break; }
+    case "fuse_nightHunter": G.fusions[id] = true;
+      G.mods.visionBonus += 2;
+      G.mods.magnetRange = Math.min(MAGNET_MAX_RANGE, G.mods.magnetRange + 1);
+      G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
+      specialBanner = ["🧬 融合成功！暗夜獵手", "視野 +2 格 · 磁吸範圍 " + G.mods.magnetRange + " 格已啟動"]; break;
+    /* ---- 進化：選滿 3 次的質變，每局最多 1 次 ---- */
+    case "evo_magnet": G.evolutions[id] = true;
+      G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
+      specialBanner = ["⬆ 進化！黑洞", "磁吸同時吸道具與光點 · 已啟動"]; break;
+    case "evo_shield": G.evolutions[id] = true;
+      G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + 1);
+      specialBanner = ["⬆ 進化！反彈護盾", "擋撞清除周圍 3 格毒蘑菇 · 護盾 " + G.shieldCharges + " 層"]; break;
+    case "evo_combo": G.evolutions[id] = true;
+      G.mods.comboMaxMult = 12;
+      specialBanner = ["⬆ 進化！連擊大師", "連擊倍率上限 ×12（總封頂 ×" + MAX_SCORE_MULT + "）"]; break;
+    case "evo_calm": G.evolutions[id] = true;
+      G.slowUntil = Math.max(G.slowUntil, now() + 3000);
+      G.nextStasisAt = now() + 30000;
+      specialBanner = ["⬆ 進化！時空凝滯", "每 30 秒自動慢動作 3 秒 · 已觸發"]; break;
+    case "evo_double": { G.evolutions[id] = true;
+      G.mods.doubleMult = 3;
+      G.mods.doubleTime = Math.max(3000, Math.round(G.mods.doubleTime / 2));
+      var remainHalf = G.doubleUntil > now() ? (G.doubleUntil - now()) / 2 : 0;
+      G.doubleUntil = now() + Math.max(G.mods.doubleTime, remainHalf);
+      specialBanner = ["⬆ 進化！三倍時刻", "得分 ×3 · 時長 " + (G.mods.doubleTime/1000) + " 秒已啟動"]; break; }
   }
+  if(specialBanner) banner(specialBanner[0], specialBanner[1]);
   SFX.power();
   burst(head.x+.5, head.y+.5, "#fbbf24", 22, 3);
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -2489,13 +2722,22 @@ function absorbMagnetFoods(){
     if((G.foods[i].kind !== "mushroom" || G.mods.poisonLv > 0) && onBody(G.foods[i])){
       var f = G.foods[i];
       G.foods.splice(i,1);
-      eatFood(f.kind, f);
+      eatFood(f.kind, f, true);
       if(state !== "playing") return true;
     }
   }
   if(G.gold && onBody(G.gold)){
-    eatFood("gold", G.gold);
+    eatFood("gold", G.gold, true);
     if(state !== "playing") return true;
+  }
+  if(G.evolutions.evo_magnet){ /* 黑洞進化：道具與食物光點貼到蛇身也吸收 */
+    for(var oi=G.orbs.length-1; oi>=0; oi--){
+      if(onBody(G.orbs[oi])){
+        var orb = G.orbs[oi]; G.orbs.splice(oi,1);
+        eatFood("orb", orb, true);
+      }
+    }
+    if(G.power && onBody(G.power)) applyPower(G.power);
   }
   return false;
 }
@@ -2519,6 +2761,10 @@ function magnetPull(){
   G.magnetAcc -= pullSteps;
   var candidates = G.foods.filter(function(f){ return f.kind !== "mushroom" || G.mods.poisonLv > 0; });
   if(G.gold) candidates.push(G.gold);
+  if(G.evolutions.evo_magnet){ /* 黑洞進化：道具與食物光點也一起吸（同受同時吸取上限） */
+    if(G.power) candidates.push(G.power);
+    G.orbs.forEach(function(o){ candidates.push(o); });
+  }
   /* 清掉已吸收/消失或離開範圍的目標，釋放名額 */
   G.magnetTargets = (G.magnetTargets || []).filter(function(f){
     return candidates.indexOf(f) >= 0 && magnetDist(f) <= G.mods.magnetRange;
@@ -2655,6 +2901,14 @@ function timers(){
   if(G.combo > 1 && t >= G.comboUntil){ G.combo = 1; updateHUD(); }
   $("comboFill").style.width = G.combo > 1
     ? Math.min(100, Math.max(0,(G.comboUntil - t)/G.mods.comboTime*100)) + "%" : "0%";
+  if(G.evolutions.evo_calm && G.nextStasisAt && t >= G.nextStasisAt){
+    /* 時空凝滯進化：每 30 秒自動全場慢動作 3 秒 */
+    G.slowUntil = Math.max(G.slowUntil, t + 3000);
+    G.nextStasisAt = t + 30000;
+    floatText(G.snake[0].x+.5, G.snake[0].y, "🧊 時空凝滯", "#a78bfa");
+    burst(G.snake[0].x+.5, G.snake[0].y+.5, "#a78bfa", 16, 2.4);
+    SFX.power();
+  }
   if(!G.gold && t >= G.nextGoldAt) spawnGold();
   if(G.gold && t >= G.gold.until){ G.gold = null; G.nextGoldAt = t + goldGap(); }
   if(!G.power && t >= G.nextPowerAt) spawnPower();
@@ -2984,7 +3238,7 @@ function draw(alpha, t){
   /* 夜行交易：棋盤變暗，只剩蛇頭周圍一圈視野（等級越高越暗、視野越小） */
   if(G.mods.darkness > 0){
     var dk = G.mods.darkness;
-    var visR = cell * Math.max(4.5, 9 - dk * 1.6);
+    var visR = cell * (Math.max(4.5, 9 - dk * 1.6) + (G.mods.visionBonus || 0)); /* 暗夜獵手融合視野 +2 格 */
     var dg = ctx.createRadialGradient(hx, hy, visR * .35, hx, hy, visR);
     dg.addColorStop(0, "rgba(2,4,12,0)");
     dg.addColorStop(1, "rgba(2,4,12," + Math.min(.68, .34 + dk * .14) + ")");
@@ -3617,9 +3871,13 @@ function renderPanel(name){
   } else if(name === "legend"){
     /* 手機看不到側欄圖鑑（版面隱藏），圖鑑改走面板，內容與側欄同一份 */
     $("modalTitle").textContent = "📖 食物與道具圖鑑";
-    $("modalSub").textContent = "果實、限時特殊果與道具的效果一覽。";
+    $("modalSub").textContent = "果實、道具效果與技能融合/進化配方一覽。";
     body.innerHTML = "<div class='legend modal-legend'>" +
-      document.querySelector(".legend").innerHTML + "</div>";
+      document.querySelector(".legend").innerHTML + "</div>" +
+      "<h4 class='recipe-head'>🧬 融合與進化配方</h4>" +
+      "<div class='recipe-list'>" + recipeListHtml() + "</div>" +
+      "<p class='recipe-note'>集齊配方兩技能（各至少 1 級）後，升級四選一有機率出現融合卡；" +
+      "同一技能選滿 3 次，下次升級保證出現進化卡。每種融合/進化每局最多 1 次。</p>";
   }
 }
 $("modalClose").addEventListener("click", function(){ SFX.click(); closePanel(); });
@@ -3779,6 +4037,7 @@ segWire("diffSeg", "data-diff", function(v){
 
 /* ---------- 啟動 ---------- */
 applyTheme();
+$("recipeList").innerHTML = recipeListHtml();
 newGame(false);
 state = "menu";
 showOverlay("menuOverlay");
