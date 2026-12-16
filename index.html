@@ -124,10 +124,15 @@
     transition:background .4s ease;
   }
   canvas#game{ display:block; width:100%; height:100%; border-radius:15px; background:#070b18; touch-action:none; }
-  .fx-row{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:30px; width:min(100%,640px); }
+  /* 狀態欄固定高度、單列橫向捲動：狀態再多也不換行推擠/覆蓋下方方向鍵 */
+  .fx-row{ display:flex; flex-wrap:nowrap; gap:6px; justify-content:safe center; align-items:center;
+    height:38px; flex:0 0 38px; width:min(100%,640px);
+    overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:2px; }
+  .fx-row::-webkit-scrollbar{ display:none; }
   .fx-chip{
     display:none; align-items:center; gap:6px; font-size:12.5px; font-weight:700;
     border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:4px 10px 4px 8px;
+    flex:0 0 auto; white-space:nowrap;
   }
   .fx-chip.show{ display:inline-flex; }
   .fx-chip .dot{ width:9px; height:9px; border-radius:50%; }
@@ -137,12 +142,15 @@
   /* ---------- Overlay ---------- */
   .overlay{
     position:absolute; inset:3px; border-radius:15px; z-index:5;
-    display:flex; flex-direction:column; align-items:center; justify-content:safe center;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
     gap:11px; text-align:center; padding:18px 16px;
     background:rgba(4,6,16,.8); backdrop-filter:blur(5px);
     overflow-y:auto;
   }
   .overlay[hidden]{ display:none; }
+  /* 用 auto margin 置中：內容塞得下時置中，塞不下時從頂部捲動，標題不被裁切 */
+  .overlay > :first-child{ margin-top:auto; }
+  .overlay > :last-child{ margin-bottom:auto; }
   .overlay h1{
     margin:0; font-size:clamp(30px,7vw,46px); font-weight:900; letter-spacing:.06em; line-height:1.15;
     background:linear-gradient(90deg,var(--cyan),var(--green) 40%,var(--gold) 75%,var(--pink));
@@ -189,6 +197,10 @@
     border-radius:12px; padding:9px 15px; font-size:14.5px; font-weight:800;
   }
   .menu-entries button:hover{ border-color:var(--gold); color:var(--gold); }
+  .menu-entries button.active, .entry-grid button.active{
+    color:#04121a; border-color:transparent;
+    background:linear-gradient(90deg,var(--gold),#f97316); box-shadow:0 0 14px rgba(251,191,36,.5); }
+  .entry-grid button.active small{ color:rgba(4,18,26,.75); }
   .over-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,auto)); gap:6px 24px; font-size:14px; color:var(--dim); max-width:100%; }
   .over-stats span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .over-stats b{ color:var(--text); font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:17px; margin-left:6px; }
@@ -213,21 +225,26 @@
   }
   @media (prefers-reduced-motion: reduce){ .buffer-count .num.pop{ animation:none; } }
 
-  /* 技能四選一：2x2 排列，手機也好點選 */
+  /* 技能四選一：2x2 排列，卡片尺寸剛好完整塞進棋盤覆蓋層（標題/說明/卡文不裁切） */
+  #choiceOverlay{ gap:8px; padding:14px; }
+  #choiceOverlay h2{ font-size:clamp(22px,5vw,32px); }
+  #choiceOverlay p{ font-size:13px; line-height:1.5; }
   .skill-row{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:10px; width:100%; max-width:560px; }
+    gap:10px; width:100%; max-width:560px; min-height:0; }
   .skill-card{
-    text-align:left; color:var(--text);
+    text-align:left; color:var(--text); min-height:0;
+    display:flex; flex-direction:column; gap:6px;
     background:linear-gradient(180deg,#131c42,#0b1026); border:1.5px solid var(--line);
-    border-radius:16px; padding:14px 13px; transition:all .13s ease;
+    border-radius:16px; padding:13px 14px; transition:all .13s ease;
   }
   .skill-card:hover{ border-color:var(--gold); transform:translateY(-2px); box-shadow:0 0 18px rgba(251,191,36,.35); }
-  .skill-card .ic{ font-size:26px; line-height:1.2; }
-  .skill-card .nm{ font-weight:900; font-size:16px; margin:4px 0 3px; }
-  .skill-card .ds{ color:var(--dim); font-size:12.5px; line-height:1.55; }
-  .skill-card .key{ color:var(--dim); font-size:11px; margin-top:7px; }
-  .skill-card .lv{ display:inline-block; font-size:11px; font-weight:900; color:var(--gold);
-    border:1px solid rgba(251,191,36,.55); border-radius:999px; padding:1px 8px; margin-top:5px; }
+  .skill-card .card-head{ display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .skill-card .ic{ font-size:24px; line-height:1.15; }
+  .skill-card .nm{ font-weight:900; font-size:17px; }
+  .skill-card .ds{ color:var(--dim); font-size:13px; line-height:1.55; }
+  .skill-card .key{ color:var(--dim); font-size:11px; margin-top:auto; }
+  .skill-card .lv{ display:inline-block; margin-left:auto; font-size:11px; font-weight:900; color:var(--gold);
+    border:1px solid rgba(251,191,36,.55); border-radius:999px; padding:1px 8px; white-space:nowrap; }
 
   /* ---------- Sidebar ---------- */
   .side{ display:flex; flex-direction:column; gap:12px; min-width:0; }
@@ -285,7 +302,9 @@
     box-shadow:0 4px 14px rgba(0,0,0,.4);
   }
   .pad button:active{ background:linear-gradient(180deg,#173a4d,#0d2133); border-color:var(--cyan); }
-  .pad .boost{ color:var(--gold); font-size:14px; font-weight:900; letter-spacing:.06em; }
+  .pad .boost{ color:var(--gold); font-size:13px; font-weight:900; letter-spacing:.04em; }
+  .pad .pause-btn{ color:var(--gold); font-size:15px; font-weight:900; letter-spacing:.06em; }
+  .pad button:disabled{ opacity:.45; }
   .pad .spacer{ visibility:hidden; }
 
   /* ---------- Modal panels（商店/成就/排行榜） ---------- */
@@ -389,11 +408,16 @@
     .overlay .btn{ padding:10px 26px; font-size:16px; }
     .menu-entries{ gap:6px; }
     .menu-entries button{ padding:7px 11px; font-size:13px; min-height:40px; }
-    .skill-row{ gap:8px; }
-    .skill-card{ padding:10px 11px; border-radius:13px; }
-    .skill-card .ic{ font-size:20px; }
-    .skill-card .nm{ font-size:14.5px; }
-    .skill-card .ds{ font-size:11.5px; line-height:1.5; }
+    .fx-row{ width:min(94vw,640px); }
+    #choiceOverlay{ gap:6px; padding:10px; }
+    #choiceOverlay h2{ font-size:21px; }
+    #choiceOverlay p{ font-size:11.5px; line-height:1.45; }
+    .skill-row{ gap:7px; }
+    .skill-card{ padding:9px 10px; border-radius:13px; gap:4px; }
+    .skill-card .ic{ font-size:18px; }
+    .skill-card .nm{ font-size:14px; }
+    .skill-card .lv{ font-size:10px; padding:0 6px; }
+    .skill-card .ds{ font-size:11px; line-height:1.45; }
     .skill-card .key{ display:none; }
   }
   @media (pointer:coarse) and (min-width:901px){ .pad{ display:block; } }
@@ -449,7 +473,7 @@
             <button data-panel="rank">📊 排行榜</button>
             <button id="menuDailyBtn">📅 每日挑戰</button>
           </div>
-          <p style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵 · 模式在右側（手機在下方）選擇</p>
+          <p style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）<br>先選模式，再按「開始遊戲」開局</p>
         </div>
 
         <div class="overlay" id="pauseOverlay" hidden>
@@ -512,11 +536,11 @@
           <button data-dir="up" aria-label="上">▲</button>
           <span class="spacer"></span>
           <button data-dir="left" aria-label="左">◀</button>
-          <button class="boost" id="padBoost" aria-label="加速（按住）">加速</button>
+          <button class="pause-btn" id="padPause" aria-label="暫停">⏸ 暫停</button>
           <button data-dir="right" aria-label="右">▶</button>
           <span class="spacer"></span>
           <button data-dir="down" aria-label="下">▼</button>
-          <span class="spacer"></span>
+          <button class="boost" id="padBoost" aria-label="加速（按住）">⚡加速</button>
         </div>
       </div>
     </div>
@@ -579,7 +603,7 @@
           <span><span class="orb" style="background:#e2e8f0">幽</span>幽靈：5 秒穿牆穿身</span>
           <span><span class="orb" style="background:#a78bfa">慢</span>慢動作：全場減速 6 秒</span>
           <span><span class="orb" style="background:#fbbf24">倍</span>雙倍分（技能重選升倍率與時長）</span>
-          <span><span class="orb" style="background:#f472b6">磁</span>磁吸：果實快速飛來，身邊 1 格即吸收</span>
+          <span><span class="orb" style="background:#f472b6">磁</span>磁吸：果實快速飛向蛇身，貼到才吸收</span>
           <span><span class="orb" style="background:#34d399">剪</span>縮短 1/3 蛇身</span>
           <span><span class="orb" style="background:#fb7185">命</span>加命（上限 5）</span>
         </div>
@@ -589,8 +613,8 @@
         <h3>操作方式</h3>
         <div class="keys">
           移動 <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><br>
-          加速 按住 <kbd>空白鍵</kbd>（AI 對戰中加速會消耗長度）<br>
-          暫停 <kbd>P</kbd> / <kbd>Esc</kbd> · 選技能 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><br>
+          加速 按住 <kbd>空白鍵</kbd> 或方向鍵右下「⚡加速」（AI 對戰中加速會消耗長度）<br>
+          暫停 方向鍵中間「⏸ 暫停」/ <kbd>P</kbd> / <kbd>Esc</kbd> · 選技能 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><br>
           手機 滑動棋盤，或用螢幕方向鍵
         </div>
       </div>
@@ -678,7 +702,7 @@ function pickWeightedKind(pool){
   return pool[0];
 }
 var SKILL_POOL = [
-  { id:"magnet", icon:"🧲", name:"磁吸強化", desc:"磁吸範圍與時間提升並立刻啟動，果實快速飛來、到身邊 1 格就吸收。" },
+  { id:"magnet", icon:"🧲", name:"磁吸強化", desc:"磁吸範圍與時間提升並立刻啟動，果實快速飛向蛇身，貼到蛇身才吸收。" },
   { id:"combo",  icon:"🔥", name:"連擊延長", desc:"連擊維持時間 +1.5 秒，更容易疊高倍率。" },
   { id:"food",   icon:"🍎", name:"額外食物", desc:"場上永久多一顆果實，成長更快。" },
   { id:"shield", icon:"🛡️", name:"護盾充能", desc:"立刻獲得護盾，之後每次升級自動補盾。" },
@@ -779,6 +803,7 @@ var particles = [], floaters = [];
 var shake = 0, lastTs = 0, acc = 0, toastTimer = null, bannerTimer = null;
 var boosting = false, pauseStamp = 0, choiceStamp = 0, pendingChoices = [];
 var bufferStart = 0, bufferUntil = 0, bufferLastCount = 0, pauseFrom = "playing";
+var pendingDaily = false; /* 已選擇每日挑戰、等玩家按開始才開局 */
 var BUFFER_MS = 3000;
 
 /* 每日挑戰：日期種子 RNG */
@@ -1138,10 +1163,16 @@ function syncMainBtn(){
   btn.classList.toggle("armed", armed);
   btn.textContent = armed ? "確定重來？" :
     inGameState() ? "↻" :
-    state === "paused" ? "▶ 繼續" : "▶ 開始";
+    state === "paused" ? "▶ 繼續" :
+    state === "over" ? "▶ 再來一局" :
+    pendingDaily ? "▶ 開始每日挑戰" : "▶ 開始";
   btn.title = inGameState() ? "重新開始（需再按一次確認）" : "";
   btn.setAttribute("aria-label", inGameState() ? "重新開始（需二次確認）" : btn.textContent);
   $("pauseBtn").textContent = state === "paused" ? "▶" : "⏸";
+  var padPause = $("padPause");
+  padPause.textContent = state === "paused" ? "▶ 繼續" : "⏸ 暫停";
+  padPause.setAttribute("aria-label", state === "paused" ? "繼續遊戲" : "暫停");
+  padPause.disabled = !(state === "playing" || state === "buffer" || state === "paused");
 }
 function syncSegs(){
   var lock = ["playing","paused","dying","choice","buffer"].indexOf(state) >= 0;
@@ -1152,7 +1183,32 @@ function syncSegs(){
 function modeLabel(){ return G && G.daily ? "每日挑戰" : MODES[settings.mode]; }
 function diffLabel(){ return G && G.daily ? "普通" : DIFFS[settings.diff].name; }
 
+/* 選模式/每日挑戰只做選擇、不直接開局：停在主選單，等玩家按開始。
+   每日挑戰選定後開始按鈕改字、按鈕高亮，棋盤預覽換成每日棋盤。 */
+function updateDailySelection(){
+  $("dailyBtn").classList.toggle("active", pendingDaily);
+  $("menuDailyBtn").classList.toggle("active", pendingDaily);
+  $("startBtn").textContent = pendingDaily ? "▶ 開始每日挑戰" : "▶ 開始遊戲";
+  syncMainBtn();
+}
+function selectDaily(){
+  if(inGameState() || state === "paused"){
+    toast("遊戲進行中，結束本局後再選擇每日挑戰");
+    return;
+  }
+  pendingDaily = true;
+  document.querySelectorAll("#modeSeg button").forEach(function(b){ b.classList.remove("active"); });
+  state = "menu";
+  newGame(true); /* 每日棋盤預覽，尚未開局 */
+  showOverlay("menuOverlay");
+  refreshDailyNote();
+  updateHUD();
+  updateDailySelection();
+  SFX.click();
+  toast("已選擇每日挑戰，按「開始每日挑戰」才開局", 2600);
+}
 function startGame(isDaily){
+  pendingDaily = !!isDaily;
   /* 所有開局路徑（按鈕 / 每日挑戰 / 鍵盤 / 方向鍵）都先驗證玩家 ID */
   if(!confirmPlayerId()) return;
   audio(); SFX.click();
@@ -1235,7 +1291,7 @@ function endBuffer(){
 }
 function toMenu(){
   state = "menu";
-  newGame(false);
+  newGame(pendingDaily);
   showOverlay("menuOverlay");
   refreshDailyNote();
   updateHUD();
@@ -1297,7 +1353,8 @@ function refreshDailyNote(){
   $("dailySummary").textContent = daily.done ? "今日已完成 ✓" : "目標 " + daily.target + " 分";
   $("dailyNote").innerHTML = "📅 <b>" + daily.date + "</b> 每日挑戰：日期種子固定棋盤與食物順序，" +
     "達到 <b>" + daily.target + " 分</b>得 🪙" + daily.reward + "。" +
-    (daily.done ? " 今日已完成，可以再玩但不再發獎。" : "");
+    (daily.done ? " 今日已完成，可以再玩但不再發獎。" : "") +
+    (pendingDaily && state === "menu" ? " <b>已選擇每日挑戰，按開始才開局。</b>" : "");
 }
 
 function queueDir(x, y){
@@ -1517,7 +1574,7 @@ function applyPower(p){
     case "double": G.doubleUntil = t + G.mods.doubleTime;
       toast("得分 ×" + G.mods.doubleMult + "！" + (G.mods.doubleTime/1000) + " 秒"); break;
     case "magnet": G.magnetUntil = t + G.mods.magnetTime;
-      toast("磁吸啟動！範圍 " + G.mods.magnetRange + " 格，果實快速飛來、到身邊 1 格就吸收"); break;
+      toast("磁吸啟動！範圍 " + G.mods.magnetRange + " 格，果實快速飛向蛇身，貼到蛇身才吸收"); break;
     case "cut":
       var cut = Math.max(0, Math.floor(G.snake.length/3));
       if(G.snake.length - cut >= 3) G.snake.length -= cut;
@@ -1550,8 +1607,8 @@ function skillMaxed(id){
 function skillDesc(s){
   var lv = G.skillLv[s.id] || 0, m = G.mods;
   switch(s.id){
-    case "magnet": return "範圍 " + m.magnetRange + " → " + (m.magnetRange + 1) + " 格 · 時長 " +
-      (m.magnetTime/1000) + " → " + (m.magnetTime/1000 + 3) + " 秒，立刻啟動，果實快速飛來、到身邊 1 格就吸收。";
+    case "magnet": return "範圍 " + m.magnetRange + "→" + (m.magnetRange + 1) + " 格 · " +
+      (m.magnetTime/1000) + "→" + (m.magnetTime/1000 + 3) + " 秒，立刻啟動；果實飛向蛇身，貼到才吸收。";
     case "combo": return "連擊維持 " + (m.comboTime/1000) + " → " + (m.comboTime/1000 + 1.5) +
       " 秒，更容易疊高倍率。";
     case "food": return "場上果實 " + (2 + m.extraFood) + " → " + (3 + m.extraFood) + " 顆（本局永久）。";
@@ -1563,8 +1620,8 @@ function skillDesc(s){
       (m.doubleTime/1000) + " → " + (m.doubleTime/1000 + 2) + " 秒，立刻啟動。";
     case "calm": {
       var next = m.calmMult * (lv === 0 ? 0.75 : 0.88);
-      return "移動速度永久 -" + Math.round((1 - m.calmMult) * 100) + "% → -" +
-        Math.round((1 - next) * 100) + "%（本局永久被動、不限時，死亡重生/升級都不消失），操控更穩。";
+      return "速度永久 -" + Math.round((1 - m.calmMult) * 100) + "% → -" +
+        Math.round((1 - next) * 100) + "%（本局被動，死亡/升級不消失）。";
     }
     case "score": return "本局所有得分 +" + Math.round((m.scoreMult - 1) * 100) + "% → +" +
       Math.round((m.scoreMult - 1) * 100 + 15) + "%。";
@@ -1584,13 +1641,14 @@ function openChoice(){
   choiceStamp = now();
   state = "choice";
   $("choiceInfo").textContent = "到達等級 " + G.level + "（下一級需 " + foodsNeeded(G.level) +
-    " 顆食物），選一個技能強化本局，重選同一技能會升級疊加。選完有 3 秒緩衝。";
+    " 顆）· 重選同技能會升級疊加 · 選完 3 秒緩衝";
   $("skillRow").innerHTML = picks.map(function(s, i){
     var lv = G.skillLv[s.id] || 0;
     return '<button class="skill-card" data-skill="' + s.id + '">' +
-      '<div class="ic">' + s.icon + '</div><div class="nm">' + s.name + '</div>' +
-      '<div class="lv">' + (lv > 0 ? "Lv." + lv + " → Lv." + (lv + 1) : "新技能 Lv.1") + '</div>' +
-      '<div class="ds" style="margin-top:5px">' + skillDesc(s) + '</div>' +
+      '<div class="card-head"><span class="ic">' + s.icon + '</span>' +
+      '<span class="nm">' + s.name + '</span>' +
+      '<span class="lv">' + (lv > 0 ? "Lv." + lv + " → Lv." + (lv + 1) : "新技能 Lv.1") + '</span></div>' +
+      '<div class="ds">' + skillDesc(s) + '</div>' +
       '<div class="key">按鍵 ' + (i+1) + '</div></button>';
   }).join("");
   document.querySelectorAll("#skillRow .skill-card").forEach(function(btn){
@@ -1736,32 +1794,32 @@ function killAI(ai, byPlayer){
   updateHUD();
 }
 
-/* 磁吸吸收：果實（含金蘋果）到蛇身任一節「身邊 1 格」內
-   （含斜角，Chebyshev 距離 ≤1）就直接吸收得分，不必碰到身體。
+/* 磁吸吸收：果實（含金蘋果）必須飛到「貼上蛇身」（與任一節同格，距離 0）
+   才吸收得分；隔 1 格不算，不隔空吸收。
    毒蘑菇不被磁吸，避免把懲罰吸過來。
    回傳 true 表示吸收後已進入選技能等狀態，本步應立即結束。 */
-function nearBody(c){
+function onBody(c){
   for(var i=0;i<G.snake.length;i++)
-    if(Math.abs(G.snake[i].x - c.x) <= 1 && Math.abs(G.snake[i].y - c.y) <= 1) return true;
+    if(G.snake[i].x === c.x && G.snake[i].y === c.y) return true;
   return false;
 }
 function absorbMagnetFoods(){
   for(var i=G.foods.length-1; i>=0; i--){
-    if(G.foods[i].kind !== "mushroom" && nearBody(G.foods[i])){
+    if(G.foods[i].kind !== "mushroom" && onBody(G.foods[i])){
       var f = G.foods[i];
       G.foods.splice(i,1);
       eatFood(f.kind, f);
       if(state !== "playing") return true;
     }
   }
-  if(G.gold && nearBody(G.gold)){
+  if(G.gold && onBody(G.gold)){
     eatFood("gold", G.gold);
     if(state !== "playing") return true;
   }
   return false;
 }
 /* 磁吸飛行：範圍內所有果實每步朝最近的蛇身節飛 3 格（明顯快於蛇速），
-   每飛 1 格就檢查是否已到身邊 1 格 → 立刻吸收，不會慢慢追著蛇跑。 */
+   每飛 1 格就檢查是否已貼上蛇身（同格）→ 立刻吸收，不隔空、也不慢慢追著蛇跑。 */
 function magnetPull(){
   if(absorbMagnetFoods()) return true;
   var targets = G.foods.filter(function(f){ return f.kind !== "mushroom"; });
@@ -1776,7 +1834,7 @@ function magnetPull(){
     }
     if(!seg || sd > G.mods.magnetRange) continue;
     for(var stepN=0; stepN<3; stepN++){
-      if(nearBody(f)) break;
+      if(onBody(f)) break;
       var dx = seg.x - f.x, dy = seg.y - f.y;
       var horiz = dx !== 0 ? { x:f.x + Math.sign(dx), y:f.y } : null;
       var vert  = dy !== 0 ? { x:f.x, y:f.y + Math.sign(dy) } : null;
@@ -1848,7 +1906,7 @@ function step(){
     }
   } else G.boostAcc = 0;
 
-  /* 磁吸：範圍內果實快速飛向蛇身，到身邊 1 格直接吸收 */
+  /* 磁吸：範圍內果實快速飛向蛇身，貼到蛇身才吸收 */
   if(t < G.magnetUntil && magnetPull()) return;
 
   /* 吃東西 */
@@ -2684,7 +2742,7 @@ var DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
 document.addEventListener("keydown", function(e){
   /* 在玩家 ID 欄打字時不觸發遊戲快捷鍵；Enter 直接開局 */
   if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")){
-    if(e.key === "Enter"){ e.preventDefault(); e.target.blur(); startGame(false); }
+    if(e.key === "Enter"){ e.preventDefault(); e.target.blur(); startGame(pendingDaily); }
     else if(e.key === "Escape") e.target.blur();
     return;
   }
@@ -2702,18 +2760,17 @@ document.addEventListener("keydown", function(e){
               arrowleft:"left", a:"left", arrowright:"right", d:"right" };
   if(map[k]){
     e.preventDefault();
-    if(state === "menu" || state === "over") startGame(false);
+    /* 選完模式不直接開始：方向鍵在選單/結算不開局，要按開始 */
     var d = DIRS[map[k]]; queueDir(d[0], d[1]);
   } else if(k === " "){
     e.preventDefault();
     if(state === "playing" || state === "buffer") boosting = true;
-    else if(state === "menu" || state === "over") startGame(false);
     else if(state === "paused") resumeGame();
   } else if(k === "p" || k === "escape"){
     if(state === "playing" || state === "buffer") pauseGame();
     else if(state === "paused") resumeGame();
   } else if(k === "enter"){
-    if(state === "menu" || state === "over") startGame(false);
+    if(state === "menu" || state === "over") startGame(pendingDaily);
     else if(state === "paused") resumeGame();
   }
 });
@@ -2741,10 +2798,15 @@ document.querySelectorAll(".pad [data-dir]").forEach(function(btn){
   btn.addEventListener("pointerdown", function(e){
     e.preventDefault();
     audio();
-    if(state === "menu" || state === "over") startGame(false);
+    /* 選完模式不直接開始：方向鍵在選單不開局，要按開始 */
     var d = DIRS[btn.getAttribute("data-dir")];
     queueDir(d[0], d[1]);
   });
+});
+$("padPause").addEventListener("click", function(){
+  audio(); SFX.click();
+  if(state === "playing" || state === "buffer") pauseGame();
+  else if(state === "paused") resumeGame();
 });
 var padBoost = $("padBoost");
 padBoost.addEventListener("pointerdown", function(e){ e.preventDefault(); boosting = true; });
@@ -2757,14 +2819,14 @@ $("playerIdInput").addEventListener("input", function(){
   $("idField").classList.remove("invalid");
   $("idError").textContent = "";
 });
-$("startBtn").addEventListener("click", function(){ startGame(false); });
+$("startBtn").addEventListener("click", function(){ startGame(pendingDaily); });
 $("againBtn").addEventListener("click", function(){ startGame(G && G.daily); });
 $("resumeBtn").addEventListener("click", function(){ SFX.click(); resumeGame(); });
 $("restartBtn").addEventListener("click", function(){ startGame(G && G.daily); });
 $("quitBtn").addEventListener("click", function(){ SFX.click(); toMenu(); });
 $("overMenuBtn").addEventListener("click", function(){ SFX.click(); toMenu(); });
-$("dailyBtn").addEventListener("click", function(){ startGame(true); });
-$("menuDailyBtn").addEventListener("click", function(){ startGame(true); });
+$("dailyBtn").addEventListener("click", selectDaily);
+$("menuDailyBtn").addEventListener("click", selectDaily);
 $("mainBtn").addEventListener("click", function(){
   if(inGameState()){
     /* 遊玩中防誤觸：第一次只武裝確認（3 秒），第二次才真的重來 */
@@ -2779,7 +2841,7 @@ $("mainBtn").addEventListener("click", function(){
     }
   }
   else if(state === "paused") resumeGame();
-  else startGame(false);
+  else startGame(pendingDaily);
 });
 $("pauseBtn").addEventListener("click", function(){
   if(state === "playing" || state === "buffer") pauseGame();
@@ -2804,9 +2866,23 @@ function segWire(id, attr, apply){
 }
 segWire("modeSeg", "data-mode", function(v){
   settings.mode = v;
+  pendingDaily = false; /* 選一般模式即取消每日挑戰選擇 */
   if(state === "menu" || state === "over") toMenu();
+  updateDailySelection();
+  if(state === "menu") toast("已選擇" + MODES[v] + "模式，按「開始遊戲」才開局", 2200);
 });
-segWire("diffSeg", "data-diff", function(v){ settings.diff = v; });
+segWire("diffSeg", "data-diff", function(v){
+  settings.diff = v;
+  if(pendingDaily){
+    pendingDaily = false; /* 每日挑戰固定普通難度，改難度即回到一般模式 */
+    document.querySelectorAll("#modeSeg button").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-mode") === settings.mode);
+    });
+    if(state === "menu" || state === "over") toMenu();
+    updateDailySelection();
+    toast("已改為一般模式 · " + DIFFS[v].name + "難度，按「開始遊戲」才開局", 2400);
+  }
+});
 
 /* ---------- 啟動 ---------- */
 applyTheme();
@@ -2814,6 +2890,7 @@ newGame(false);
 state = "menu";
 showOverlay("menuOverlay");
 refreshDailyNote();
+updateDailySelection();
 updateHUD();
 /* 視窗變寬/變窄、Orbitron 字體載入完成後，重新量測 HUD 數字避免超格 */
 window.addEventListener("resize", refitHud);
@@ -2854,8 +2931,7 @@ requestAnimationFrame(function(ts){ resize(); frame(ts); });
         var sub=document.getElementById('modalSub');
         if(sub)sub.textContent='雲端排行榜（依模式＋難度分榜）· 目前：'+mode+(diff?'・'+diff:'');
         var old=body.querySelector('table.rank-table,.empty-note');
-        var medals=['🥇','🥈','🥉'];
-        var html;
+        var medals=['🥇','🥈','🥉'],html;
         if(!rows||!rows.length){
           html="<div class='empty-note'>「"+esc(mode)+(diff?'・'+esc(diff):'')+"」還沒有雲端成績。<br>完成一局後，分數會登上這一榜！</div>";
         }else{
