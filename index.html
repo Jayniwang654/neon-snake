@@ -390,11 +390,12 @@
   .empty-note{ color:var(--dim); text-align:center; padding:26px 10px; line-height:1.8; font-size:14px; }
 
   @media (max-width:900px){
+    .wrap{ padding:10px 8px 24px; }
     .stage{ grid-template-columns:1fr; }
-    .board-frame{ width:min(94vw, 54dvh, 640px); margin:0 auto; }
+    .board-frame{ width:min(100%, 54dvh, 640px); margin:0 auto; }
     .pad{ display:block; }
-    .side{ width:min(94vw,640px); margin:0 auto; }
-    .hud{ width:min(94vw,640px); margin:0 auto 8px; padding:8px 2px;
+    .side{ width:min(100%,640px); margin:0 auto; }
+    .hud{ width:min(100%,640px); margin:0 auto 8px; padding:8px 2px;
       grid-template-columns:minmax(0,1.55fr) minmax(0,.95fr) minmax(0,1.15fr);
       grid-template-areas:"score lives level" "best coins combo"; row-gap:8px; }
     .stat{ padding:2px 10px; }
@@ -406,7 +407,7 @@
     .stat.best, .stat.coins, .stat.combo{ border-top:1px solid rgba(30,42,82,.75); padding-top:7px; }
     .stat.best{ border-left:0; }
     .stat .label{ font-size:10px; letter-spacing:.08em; gap:5px; }
-    .notice-bar{ width:min(94vw,640px); margin:0 auto 10px; height:36px; }
+    .notice-bar{ width:min(100%,640px); margin:0 auto 10px; height:36px; }
     .toast{ font-size:12.5px; padding:5px 12px; }
     .banner .big{ font-size:14.5px; } .banner .sub{ font-size:12px; }
     .shop-grid{ grid-template-columns:1fr 1fr; }
@@ -419,7 +420,7 @@
     .overlay .btn{ padding:10px 26px; font-size:16px; }
     .menu-entries{ gap:6px; }
     .menu-entries button{ padding:7px 11px; font-size:13px; min-height:40px; }
-    .fx-row{ width:min(94vw,640px); height:56px; flex-basis:56px; gap:4px; }
+    .fx-row{ width:min(100%,640px); height:56px; flex-basis:56px; gap:4px; }
     .fx-chip{ font-size:10.5px; height:24px; padding:0 7px 2px; }
     #choiceOverlay{ gap:6px; padding:10px; }
     #choiceOverlay h2{ font-size:21px; }
@@ -431,6 +432,81 @@
     .skill-card .lv{ font-size:10px; padding:0 6px; }
     .skill-card .ds{ font-size:11px; line-height:1.45; }
     .skill-card .key{ display:none; }
+
+    /* ---------- 遊玩中一屏佈局＋精簡大字計分板（body.in-game，JS 依狀態切換） ----------
+       計分板＋棋盤＋狀態欄＋方向鍵全部塞進 100dvh，不捲動、不被工具列遮擋：
+       版面鎖定 100dvh、側欄（模式/難度遊玩中已鎖定）隱藏，棋盤邊長取
+       「內容寬」與「扣除計分板/通知/狀態欄/方向鍵後的可用高」較小者，
+       方向鍵高度依 dvh 縮放（46–56px，夠大好按）。
+       計分板第一列大字：分數（最大）/ 生命 / 等級 / 連擊，一眼看清；
+       最高分與金幣縮成第二列小字橫排、略淡化。 */
+    body.in-game{ overflow:hidden; }
+    body.in-game .wrap{
+      height:100dvh; display:flex; flex-direction:column;
+      padding:6px 6px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px);
+    }
+    body.in-game .stage{ flex:1 1 auto; min-height:0; }
+    body.in-game .board-col{ height:100%; justify-content:center; }
+    body.in-game .side{ display:none; }
+    body.in-game .hud{
+      flex:0 0 auto;
+      grid-template-columns:minmax(0,1.9fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.9fr);
+      grid-template-areas:"score lives level combo" "best best coins coins";
+      row-gap:4px; padding:7px 4px 6px; margin-bottom:6px;
+      box-shadow:0 10px 28px rgba(0,0,0,.55), 0 0 18px rgba(34,211,238,.18);
+    }
+    body.in-game .stat{ padding:1px 8px; }
+    body.in-game .stat.score{ padding-left:10px; }
+    body.in-game .stat .label{ font-size:10px; line-height:1.2; letter-spacing:.1em; color:#a7b1de; }
+    /* 字級同時受寬與高限制，矮螢幕不把計分板撐高 */
+    body.in-game .stat.score .value{ font-size:clamp(26px,min(9vw,4.9dvh),36px); line-height:1.08; }
+    body.in-game .stat.score .value.d5{ font-size:clamp(26px,8.4vw,33px); }
+    body.in-game .stat.score .value.d6{ font-size:clamp(24px,7.6vw,30px); }
+    body.in-game .stat.score .value.d7{ font-size:clamp(21px,6.6vw,26px); }
+    body.in-game .stat.score .value.d8{ font-size:clamp(19px,5.8vw,23px); }
+    body.in-game .stat.score .value.d9{ font-size:clamp(16px,5vw,20px); }
+    body.in-game .stat.score .value.d10{ font-size:clamp(15px,4.5vw,18px); }
+    body.in-game .lives{ font-size:clamp(20px,6vw,26px); line-height:1.15; }
+    body.in-game .stat.level .value{ font-size:clamp(22px,6.4vw,28px); line-height:1.08; }
+    /* 遊玩中等級欄窄，進度改只看下方進度條（顆數在選單版仍顯示） */
+    body.in-game .level-prog{ display:none; }
+    body.in-game .stat.combo{ border-top:0; padding-top:1px; }
+    body.in-game .stat.combo .value{ font-size:clamp(20px,6vw,26px); line-height:1.08; }
+    body.in-game .level-bar, body.in-game .combo-bar{ margin-top:3px; }
+    /* 第二列：最高分 / 金幣標籤與數字同行小字，略淡化但仍可辨識 */
+    body.in-game .stat.best, body.in-game .stat.coins{
+      flex-direction:row; align-items:baseline; justify-content:flex-start; gap:7px;
+      padding-top:5px; opacity:.82;
+    }
+    body.in-game .stat.best{ padding-left:10px; }
+    body.in-game .stat.best .value, body.in-game .stat.coins .value{ font-size:13px; line-height:1.2; }
+    body.in-game .stat.best .value.d6, body.in-game .stat.coins .value.d6{ font-size:13px; }
+    body.in-game .stat.best .value.d7, body.in-game .stat.coins .value.d7{ font-size:12.5px; }
+    body.in-game .stat.best .value.d8, body.in-game .stat.coins .value.d8{ font-size:12px; }
+    body.in-game .stat.best .value.d9, body.in-game .stat.coins .value.d9{ font-size:11.5px; }
+    body.in-game .stat.best .value.d10, body.in-game .stat.coins .value.d10{ font-size:11px; }
+    /* 周邊高度全部固定/可算，棋盤吃剩下的高度，保證一屏不捲動。
+       棋盤可用高 = 100dvh −（上距6＋計分板≤88＋通知32＋欄距12＋狀態欄50
+       ＋方向鍵間距12）− 方向鍵三列高 − 底部安全區（系統導覽列/分頁列）；
+       再與內容寬取小者。360×640：棋盤約 296px，全部在一屏內。 */
+    body.in-game .notice-bar{ height:28px; margin-bottom:4px; flex:0 0 auto; }
+    body.in-game .board-col{ gap:6px; }
+    body.in-game .board-frame{
+      flex:0 0 auto;
+      width:min(100%, calc(100dvh - 200px - 3 * clamp(46px, 7dvh, 56px)
+        - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px)), 640px);
+    }
+    body.in-game .fx-row{ height:50px; flex-basis:50px; }
+    body.in-game .fx-chip{ height:22px; }
+    body.in-game .pad{ width:min(100%,380px); margin-top:0; }
+    body.in-game .pad-grid{ gap:6px; }
+    body.in-game .pad button{ height:clamp(46px, 7dvh, 56px); }
+  }
+  /* 矮橫屏：一屏塞不下方向鍵，回到可捲動、棋盤以高度為準，不縮成小方塊 */
+  @media (max-width:900px) and (max-height:500px){
+    body.in-game{ overflow:auto; }
+    body.in-game .wrap{ height:auto; }
+    body.in-game .board-frame{ width:min(100%, 72dvh, 640px); }
   }
   @media (max-width:380px){
     .fx-row{ gap:3px; }
@@ -1310,6 +1386,11 @@ function syncMainBtn(){
   var armed = inGameState() && now() < restartArmedUntil;
   if(!inGameState()) restartArmedUntil = 0;
   row.classList.toggle("playing", inGameState());
+  /* 遊玩中（含暫停/選技能/緩衝）切換手機一屏精簡版：大字計分板＋棋盤依可用高縮放；
+     主選單/結算回到完整版。版面尺寸變了，HUD 數字與畫布解析度要重新量測。 */
+  document.body.classList.toggle("in-game", inGameState() || state === "paused");
+  refitHud();
+  resize();
   btn.classList.toggle("armed", armed);
   btn.textContent = armed ? "確定重來？" :
     inGameState() ? "↻" :
