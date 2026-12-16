@@ -35,24 +35,31 @@
   .wrap{ max-width:1120px; margin:0 auto; padding:14px 14px 28px; }
 
   /* ---------- HUD ---------- */
-  .hud{ display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:12px; }
+  .hud{ display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,.78fr) minmax(0,.95fr) minmax(0,.78fr); gap:8px; margin-bottom:12px; }
   .stat{
     background:linear-gradient(180deg,var(--panel2),var(--panel));
     border:1px solid var(--line); border-radius:14px;
-    padding:8px 4px 7px; text-align:center; min-width:0;
+    padding:8px 3px 7px; text-align:center; min-width:0; overflow:hidden;
   }
   .stat .label{ font-size:11px; letter-spacing:.12em; color:var(--dim); font-weight:700; }
   .stat .value{
     font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800;
     font-size:clamp(15px,4.2vw,25px); line-height:1.25; white-space:nowrap;
+    overflow:hidden; max-width:100%;
     text-shadow:0 0 14px rgba(34,211,238,.55);
   }
+  /* 位數越多字體越小，數字永遠塞得進格子 */
+  .stat .value.d5{ font-size:clamp(13px,3.5vw,21px); }
+  .stat .value.d6{ font-size:clamp(11.5px,3vw,18px); }
+  .stat .value.d7{ font-size:clamp(10px,2.6vw,15.5px); }
+  .stat .value.d8{ font-size:clamp(9px,2.3vw,13.5px); }
   .stat.score .value{ color:var(--cyan); }
   .stat.best .value{ color:var(--gold); text-shadow:0 0 14px rgba(251,191,36,.5); }
   .stat.coins .value{ color:#fde68a; text-shadow:0 0 14px rgba(251,191,36,.65); }
   .stat.level .value{ color:var(--violet); text-shadow:0 0 14px rgba(167,139,250,.55); }
   .stat.combo .value{ color:var(--pink); text-shadow:0 0 14px rgba(244,114,182,.55); }
-  .lives{ font-size:clamp(13px,3.6vw,20px); letter-spacing:1px; line-height:1.55; white-space:nowrap; }
+  .lives{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800; font-size:clamp(14px,3.8vw,21px); line-height:1.5; white-space:nowrap; overflow:hidden; }
+  .lives .num{ color:var(--text); }
   .lives .on{ color:var(--red); text-shadow:0 0 10px rgba(251,113,133,.8); }
   .lives .off{ color:#2a3358; }
   .combo-bar{ height:4px; border-radius:2px; background:#1a2347; margin:3px 8px 2px; overflow:hidden; }
@@ -209,8 +216,18 @@
   .seg button.active{ color:#04121a; border-color:transparent;
     background:linear-gradient(90deg,var(--cyan),var(--green)); box-shadow:0 0 14px rgba(34,211,238,.45); }
   .seg button:disabled{ opacity:.38; cursor:not-allowed; }
-  .action-row{ display:flex; gap:8px; }
+  .action-row{ display:flex; gap:8px; align-items:stretch; }
   .action-row .btn{ flex:1; padding:12px 8px; font-size:16px; }
+  /* 遊玩中：重新開始縮成小圖示、移到最右角落，遠離方向鍵防誤觸 */
+  .action-row.playing #mainBtn{
+    flex:0 0 52px; order:3; margin-left:auto; padding:0; font-size:19px;
+    background:#0a0f22; color:var(--dim); border:1.5px solid var(--line); box-shadow:none;
+  }
+  .action-row.playing #mainBtn.armed{
+    flex:0 0 auto; padding:0 14px; font-size:14px; color:#fff;
+    background:linear-gradient(90deg,#e11d48,#f97316); border-color:transparent;
+    box-shadow:0 0 16px rgba(225,29,72,.55);
+  }
   .icon-btn{
     width:52px; flex:0 0 52px; border-radius:14px; border:1.5px solid var(--line);
     background:#0a0f22; color:var(--text); font-size:19px; display:grid; place-items:center;
@@ -362,7 +379,7 @@
 
         <div class="overlay" id="menuOverlay">
           <h1>霓虹貪食蛇</h1>
-          <p>六種模式、AI 敵蛇、縮圈毒圈、升級技能三選一。<br>吃蘋果賺金幣，買皮膚、解成就、衝排行榜。</p>
+          <p>六種模式、AI 敵蛇、縮圈毒圈、升級技能三選一。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
           <div class="id-field" id="idField">
             <div class="id-row">
               <label for="playerIdInput">玩家 ID</label>
@@ -432,6 +449,7 @@
         <span class="fx-chip" id="fxSlow"><span class="dot" style="background:#a78bfa"></span>慢動作<span class="bar"><i id="fxSlowBar" style="background:#a78bfa"></i></span></span>
         <span class="fx-chip" id="fxDouble"><span class="dot" style="background:#fbbf24"></span><span id="fxDoubleText">雙倍分</span><span class="bar"><i id="fxDoubleBar" style="background:#fbbf24"></i></span></span>
         <span class="fx-chip" id="fxMagnet"><span class="dot" style="background:#f472b6"></span><span id="fxMagnetText">磁吸</span><span class="bar"><i id="fxMagnetBar" style="background:#f472b6"></i></span></span>
+        <span class="fx-chip" id="fxCalm"><span class="dot" style="background:#34d399"></span><span id="fxCalmText">速度掌控</span></span>
         <span class="fx-chip" id="fxZone"><span class="dot" style="background:#fb7185"></span><span id="fxZoneText">安全區</span></span>
       </div>
 
@@ -493,14 +511,22 @@
       <div class="card">
         <h3>食物與道具圖鑑</h3>
         <div class="legend">
-          <span><span class="orb" style="background:#fb4d6d">蘋</span>蘋果 10 分 · 金蘋果限時 50 分</span>
-          <span><span class="orb" style="background:#c084fc">莓</span>莓果 20 分，連擊時間延長</span>
-          <span><span class="orb" style="background:#ef4444">辣</span>辣椒 15 分，短暫加速衝刺</span>
+          <span><span class="orb" style="background:#fb4d6d">蘋</span>蘋果 10 分（常見）</span>
+          <span><span class="orb" style="background:#e11d48;color:#fff">櫻</span>櫻桃 15 分</span>
+          <span><span class="orb" style="background:#fde047">蕉</span>香蕉 25 分，長 2 節</span>
+          <span><span class="orb" style="background:#a855f7;color:#fff">葡</span>葡萄 30 分</span>
+          <span><span class="orb" style="background:#f472b6">莓</span>莓果 20 分，連擊時間延長</span>
+          <span><span class="orb" style="background:#22c55e">瓜</span>西瓜 40 分，長 3 節（稀有）</span>
+          <span><span class="orb" style="background:#ef4444;color:#fff">辣</span>辣椒 15 分，短暫加速衝刺</span>
+          <span><span class="orb" style="background:#facc15">檸</span>檸檬 15 分，短暫減速好操控</span>
+          <span><span class="orb" style="background:#fbbf24">星</span>星星果 80 分 + 短暫無敵（極稀有）</span>
+          <span><span class="orb" style="background:#78716c;color:#fff">菇</span>毒蘑菇：扣分、縮短、斷連擊，避開！</span>
+          <span><span class="orb" style="background:#f59e0b">金</span>金蘋果限時 50 分</span>
           <span><span class="orb" style="background:#38bdf8">護</span>護盾：擋一次致命撞擊</span>
           <span><span class="orb" style="background:#e2e8f0">幽</span>幽靈：5 秒穿牆穿身</span>
           <span><span class="orb" style="background:#a78bfa">慢</span>慢動作：全場減速 6 秒</span>
-          <span><span class="orb" style="background:#fbbf24">倍</span>雙倍分 10 秒（技能重選可升倍率與時長）</span>
-          <span><span class="orb" style="background:#f472b6">磁</span>磁吸：果實被吸過來，碰到身體即吸收</span>
+          <span><span class="orb" style="background:#fbbf24">倍</span>雙倍分（技能重選升倍率與時長）</span>
+          <span><span class="orb" style="background:#f472b6">磁</span>磁吸：果實快速飛來，身邊 1 格即吸收</span>
           <span><span class="orb" style="background:#34d399">剪</span>縮短 1/3 蛇身</span>
           <span><span class="orb" style="background:#fb7185">命</span>加命（上限 5）</span>
         </div>
@@ -576,14 +602,35 @@ var POWER_TYPES = [
   { id:"cut",    ch:"剪", color:"#34d399", label:"縮短" },
   { id:"life",   ch:"命", color:"#fb7185", label:"加命" }
 ];
+/* 果實：分數/成長/金幣/稀有度（weight 越大越常見）各不相同。
+   main = 常駐果實；special = 限時出現的特殊果實（含毒蘑菇）。 */
+var FRUITS = {
+  apple:      { name:"蘋果",   score:10, grow:1, coins:2,  color:"#fb7185", weight:34, main:true },
+  cherry:     { name:"櫻桃",   score:15, grow:1, coins:3,  color:"#fb7185", weight:18, main:true },
+  banana:     { name:"香蕉",   score:25, grow:2, coins:5,  color:"#fde047", weight:14, main:true },
+  grape:      { name:"葡萄",   score:30, grow:1, coins:6,  color:"#c084fc", weight:10, main:true },
+  lemon:      { name:"檸檬",   score:15, grow:1, coins:3,  color:"#facc15", weight:8,  main:true },
+  watermelon: { name:"西瓜",   score:40, grow:3, coins:8,  color:"#4ade80", weight:5,  main:true },
+  berry:      { name:"莓果",   score:20, grow:1, coins:4,  color:"#f9a8d4", weight:30 },
+  chili:      { name:"辣椒",   score:15, grow:0, coins:3,  color:"#fca5a5", weight:24 },
+  star:       { name:"星星果", score:80, grow:2, coins:12, color:"#fbbf24", weight:7 },
+  mushroom:   { name:"毒蘑菇", score:-30, grow:0, coins:0, color:"#a8a29e", weight:16 }
+};
+function pickWeightedKind(pool){
+  var total = 0, k;
+  pool.forEach(function(kind){ total += FRUITS[kind].weight; });
+  var r = rand() * total;
+  for(var i=0;i<pool.length;i++){ k = pool[i]; r -= FRUITS[k].weight; if(r <= 0) return k; }
+  return pool[0];
+}
 var SKILL_POOL = [
-  { id:"magnet", icon:"🧲", name:"磁吸強化", desc:"磁吸範圍與時間提升並立刻啟動，果實碰到身體就吸收。" },
+  { id:"magnet", icon:"🧲", name:"磁吸強化", desc:"磁吸範圍與時間提升並立刻啟動，果實快速飛來、到身邊 1 格就吸收。" },
   { id:"combo",  icon:"🔥", name:"連擊延長", desc:"連擊維持時間 +1.5 秒，更容易疊高倍率。" },
-  { id:"food",   icon:"🍎", name:"額外食物", desc:"場上永久多一顆蘋果，成長更快。" },
+  { id:"food",   icon:"🍎", name:"額外食物", desc:"場上永久多一顆果實，成長更快。" },
   { id:"shield", icon:"🛡️", name:"護盾充能", desc:"立刻獲得護盾，之後每次升級自動補盾。" },
   { id:"coin",   icon:"🪙", name:"金幣獵手", desc:"本局金幣收入提升。" },
   { id:"double", icon:"✖️", name:"雙倍分強化", desc:"得分倍率與持續時間提升並立刻啟動。" },
-  { id:"calm",   icon:"🐢", name:"速度掌控", desc:"移動速度降低 25%，操控更穩；重選再降。" },
+  { id:"calm",   icon:"🐢", name:"速度掌控", desc:"本局永久降低移動速度 25%（被動、不限時），重選再疊加。" },
   { id:"score",  icon:"⭐", name:"得分強化", desc:"本局所有得分 +15%。" },
   { id:"heal",   icon:"❤️", name:"生命回復", desc:"生命 +1（上限 5）；滿命改得 40 金幣。" }
 ];
@@ -732,21 +779,29 @@ var SFX = {
 };
 
 /* ---------- HUD / 訊息 ---------- */
+function setHudValue(id, val){
+  var el = $(id), txt = String(val);
+  el.textContent = txt;
+  var digits = txt.replace(/[^0-9]/g, "").length;
+  el.className = "value" + (digits >= 8 ? " d8" : digits === 7 ? " d7" :
+                            digits === 6 ? " d6" : digits === 5 ? " d5" : "");
+}
 function updateHUD(){
   if(G && G.score > best) best = G.score;
-  $("hudScore").textContent = G ? G.score : 0;
-  $("hudBest").textContent = best;
-  $("hudCoins").textContent = wallet.coins;
-  $("hudLevel").textContent = G ? G.level : 1;
+  setHudValue("hudScore", G ? G.score : 0);
+  setHudValue("hudBest", best);
+  setHudValue("hudCoins", wallet.coins);
+  setHudValue("hudLevel", G ? G.level : 1);
   var lvProg = G ? G.foodsEaten - cumulativeFoods(G.level) : 0;
   var lvNeed = foodsNeeded(G ? G.level : 1);
   $("levelFill").style.width = Math.max(0, Math.min(100, lvProg / lvNeed * 100)) + "%";
   $("levelProg").textContent = lvProg + "/" + lvNeed + " 顆";
-  $("hudCombo").textContent = "×" + (G ? G.combo : 1);
-  var lives = G ? G.lives : 3, html = "", i;
-  for(i=0;i<5;i++) if(i < Math.max(3, lives))
-    html += '<span class="' + (i < lives ? "on" : "off") + '">' + (i < lives ? "♥" : "♡") + '</span>';
-  $("hudLives").innerHTML = html;
+  setHudValue("hudCombo", "×" + (G ? G.combo : 1));
+  var lives = G ? G.lives : 3;
+  /* 生命改圖示+數字（♥×5），再多命也不會超格 */
+  $("hudLives").innerHTML = lives > 0
+    ? '<span class="on">♥</span><span class="num">×' + lives + '</span>'
+    : '<span class="off">♡×0</span>';
   var done = Object.keys(achDone).length;
   $("achSummary").textContent = done + " / " + ACHIEVEMENTS.length + " 已解鎖";
   updateFx();
@@ -758,6 +813,10 @@ function updateFx(){
   if(G) $("fxShieldText").textContent = "護盾 ×" + G.shieldCharges;
   if(G) $("fxDoubleText").textContent = "得分 ×" + G.mods.doubleMult;
   if(G) $("fxMagnetText").textContent = "磁吸 " + G.mods.magnetRange + " 格";
+  var calmOn = !!(G && G.mods.calmMult < 1);
+  $("fxCalm").classList.toggle("show", calmOn);
+  if(calmOn) $("fxCalmText").textContent =
+    "🐢 速度 -" + Math.round((1 - G.mods.calmMult) * 100) + "%（永久）";
   toggleFx("fxGhost","fxGhostBar", G && G.ghostUntil > t, G ? (G.ghostUntil - t)/5000 : 0);
   toggleFx("fxSlow","fxSlowBar", G && G.slowUntil > t, G ? (G.slowUntil - t)/6000 : 0);
   toggleFx("fxDouble","fxDoubleBar", G && G.doubleUntil > t, G ? (G.doubleUntil - t)/(G.mods.doubleTime) : 0);
@@ -849,13 +908,15 @@ function freeCell(){
   } while(occ[key(c)] && tries < 700);
   return occ[key(c)] ? null : c;
 }
+var MAIN_FRUITS = ["apple","cherry","banana","grape","lemon","watermelon"];
+var SPECIAL_FRUITS = ["berry","chili","star","mushroom"];
 function ensureFoods(){
-  var apples = G.foods.filter(function(f){ return f.kind === "apple"; }).length;
-  var want = 1 + G.mods.extraFood;
-  while(apples < want){
+  var mains = G.foods.filter(function(f){ return !f.special; }).length;
+  var want = 2 + G.mods.extraFood;
+  while(mains < want){
     var c = freeCell(); if(!c) break;
-    G.foods.push({ x:c.x, y:c.y, kind:"apple" });
-    apples++;
+    G.foods.push({ x:c.x, y:c.y, kind:pickWeightedKind(MAIN_FRUITS) });
+    mains++;
   }
 }
 function spawnGold(){
@@ -864,8 +925,9 @@ function spawnGold(){
 }
 function spawnSpecialFood(){
   var c = freeCell(); if(!c) return;
-  var kind = rand() < .55 ? "berry" : "chili";
-  G.foods.push({ x:c.x, y:c.y, kind:kind, until: now() + 12000 });
+  var kind = pickWeightedKind(SPECIAL_FRUITS);
+  G.foods.push({ x:c.x, y:c.y, kind:kind, special:true,
+                 until: now() + (kind === "mushroom" ? 14000 : 12000) });
 }
 function spawnPower(){
   var c = freeCell(); if(!c) return;
@@ -907,17 +969,17 @@ function newGame(isDaily){
     combo:1, comboUntil:0, maxCombo:1, orbBank:0,
     shieldCharges:0, ghostUntil:0, slowUntil:0, doubleUntil:0, magnetUntil:0,
     skillLv:{ magnet:0, combo:0, food:0, shield:0, coin:0, double:0, calm:0, score:0, heal:0 },
-    chiliUntil:0, invulnUntil:0, startedAt:now(), elapsed:0,
+    chiliUntil:0, lemonUntil:0, invulnUntil:0, startedAt:now(), elapsed:0,
     zoneInset:0, nextShrinkAt: now() + 14000, outsideSince:0,
     nextGoldAt: now() + 9000 + rand()*6000,
     nextPowerAt: now() + 5500 + rand()*4500,
-    nextSpecialAt: now() + 7000 + rand()*6000,
+    nextSpecialAt: now() + 4500 + rand()*4000,
     boostAcc:0, coinsEarned:0,
     mods:{ magnetRange:4, magnetTime:8000, comboTime:4000, extraFood:0,
            coinMult:1, calmMult:1, scoreMult:1, doubleMult:2, doubleTime:10000 }
   };
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
-  /* 第一顆蘋果放在正前方，讓玩家立刻有目標 */
+  /* 第一顆蘋果放在正前方讓玩家立刻有目標，第二顆隨機果實展現多樣性 */
   G.foods.push({ x:cx+6, y:cy, kind:"apple" });
   ensureFoods();
   if(settings.mode === "battle" && !isDaily)
@@ -933,10 +995,21 @@ function showOverlay(id){
   $("bufferCount").hidden = state !== "buffer";
   syncMainBtn(); syncSegs();
 }
+var restartArmedUntil = 0;
+function inGameState(){
+  return state==="playing"||state==="dying"||state==="choice"||state==="buffer";
+}
 function syncMainBtn(){
-  $("mainBtn").textContent =
-    (state==="playing"||state==="dying"||state==="choice"||state==="buffer") ? "↻ 重新開始" :
+  var btn = $("mainBtn"), row = btn.parentElement;
+  var armed = inGameState() && now() < restartArmedUntil;
+  if(!inGameState()) restartArmedUntil = 0;
+  row.classList.toggle("playing", inGameState());
+  btn.classList.toggle("armed", armed);
+  btn.textContent = armed ? "確定重來？" :
+    inGameState() ? "↻" :
     state === "paused" ? "▶ 繼續" : "▶ 開始";
+  btn.title = inGameState() ? "重新開始（需再按一次確認）" : "";
+  btn.setAttribute("aria-label", inGameState() ? "重新開始（需二次確認）" : btn.textContent);
   $("pauseBtn").textContent = state === "paused" ? "▶" : "⏸";
 }
 function syncSegs(){
@@ -966,7 +1039,7 @@ function startGame(isDaily){
     toast(playerId + " · " + MODES[settings.mode] + " · " + DIFFS[settings.diff].name + "，出發！");
 }
 function shiftTimers(shift){
-  ["comboUntil","slowUntil","doubleUntil","magnetUntil","ghostUntil","chiliUntil",
+  ["comboUntil","slowUntil","doubleUntil","magnetUntil","ghostUntil","chiliUntil","lemonUntil",
    "invulnUntil","nextGoldAt","nextPowerAt","nextSpecialAt","nextShrinkAt","lastKillAt"]
     .forEach(function(k){ if(G[k]) G[k] += shift; });
   if(G.gold) G.gold.until += shift;
@@ -1107,10 +1180,12 @@ function tickMs(){
   if(t < G.chiliUntil) ms *= 0.62;
   if(boosting && canBoost()) ms *= 0.52;
   ms = Math.max(36, ms);
-  /* calmMult 是「速度倍率」（<1 = 變慢），間隔必須除以它才會變長。
-     舊版把間隔乘上 0.92，選了減速反而變快，就是這個 bug。
-     放在下限之後套用，保證減速幅度永遠完整生效、不被其他加速吃掉。 */
+  /* calmMult（速度掌控）是本局永久被動：存在 G.mods、只有 newGame 重置，
+     升級/死亡重生/暫停都不會清掉。它是「速度倍率」（<1 = 變慢），間隔
+     必須除以它才會變長；放在等級加速與下限之後最後套用，保證同等級下
+     永遠比未選慢完整幅度（Lv.1 = -25%），不被等級加速覆蓋。 */
   ms /= G.mods.calmMult;
+  if(t < G.lemonUntil) ms *= 1.4;   /* 檸檬：短暫減速好操控 */
   if(t < G.slowUntil) ms *= 1.75;
   return ms;
 }
@@ -1240,23 +1315,6 @@ function eatFood(kind, cell){
     burst(cell.x+.5, cell.y+.5, "#fbbf24", 30, 3.2);
     floatText(cell.x+.5, cell.y, "+" + gv + " 金蘋果!", "#fbbf24");
     G.nextGoldAt = t + 14000 + rand()*10000;
-  } else if(kind === "berry"){
-    bumpCombo(2500);
-    var bv = scoreGain(20);
-    G.score += bv; G.foodsEaten++; stats.foods++; G.grow += 1;
-    G.coinsEarned += earnCoins(4);
-    SFX.berry();
-    burst(cell.x+.5, cell.y+.5, "#c084fc", 20, 2.6);
-    floatText(cell.x+.5, cell.y, "+" + bv + " 莓果", "#d8b4fe");
-  } else if(kind === "chili"){
-    bumpCombo();
-    var cv = scoreGain(15);
-    G.score += cv; G.foodsEaten++; stats.foods++;
-    G.chiliUntil = t + 3000;
-    G.coinsEarned += earnCoins(3);
-    SFX.chili();
-    burst(cell.x+.5, cell.y+.5, "#ef4444", 20, 3);
-    floatText(cell.x+.5, cell.y, "+" + cv + " 辣椒衝刺!", "#fca5a5");
   } else if(kind === "orb"){
     var ov = scoreGain(5);
     G.score += ov;
@@ -1266,14 +1324,31 @@ function eatFood(kind, cell){
     floatText(cell.x+.5, cell.y, "+" + ov, "#fde68a");
     updateHUD();
     return;
+  } else if(kind === "mushroom"){
+    /* 毒蘑菇：扣分、縮短、斷連擊，不計入升級食物數 */
+    G.score = Math.max(0, G.score + FRUITS.mushroom.score);
+    G.combo = 1; G.comboUntil = 0;
+    var cutN = Math.min(3, Math.max(0, G.snake.length - 3));
+    if(cutN > 0) G.snake.length -= cutN;
+    SFX.hurt();
+    shake = Math.max(shake, 5);
+    burst(cell.x+.5, cell.y+.5, "#a8a29e", 20, 2.6);
+    floatText(cell.x+.5, cell.y, "毒蘑菇 " + FRUITS.mushroom.score + (cutN ? " · 縮短 " + cutN : ""), "#d6d3d1");
+    toast("🍄 毒蘑菇！扣 " + (-FRUITS.mushroom.score) + " 分、連擊中斷" + (cutN ? "、蛇身縮短 " + cutN + " 節" : ""));
   } else {
-    bumpCombo();
-    var v = scoreGain(10);
-    G.score += v; G.foodsEaten++; stats.foods++; G.grow += 1;
-    G.coinsEarned += earnCoins(2);
-    SFX.eat();
-    burst(cell.x+.5, cell.y+.5, "#fb7185", 16, 2.4);
-    floatText(cell.x+.5, cell.y, "+" + v, "#fda4af");
+    var def = FRUITS[kind] || FRUITS.apple;
+    bumpCombo(kind === "berry" ? 2500 : kind === "grape" ? 1200 : 0);
+    var v = scoreGain(def.score);
+    G.score += v; G.foodsEaten++; stats.foods++; G.grow += def.grow;
+    if(def.coins) G.coinsEarned += earnCoins(def.coins);
+    var suffix = "";
+    if(kind === "chili"){ G.chiliUntil = t + 3000; suffix = "衝刺!"; SFX.chili(); }
+    else if(kind === "lemon"){ G.lemonUntil = t + 3500; suffix = "減速"; SFX.berry(); }
+    else if(kind === "star"){ G.invulnUntil = Math.max(G.invulnUntil, t + 3000); suffix = "無敵!"; SFX.gold(); }
+    else if(kind === "berry" || kind === "grape" || kind === "watermelon") SFX.berry();
+    else SFX.eat();
+    burst(cell.x+.5, cell.y+.5, def.color, kind === "star" ? 34 : 18, 2.6);
+    floatText(cell.x+.5, cell.y, "+" + v + " " + def.name + suffix, def.color);
   }
   ensureFoods();
   afterEat();
@@ -1291,7 +1366,7 @@ function applyPower(p){
     case "double": G.doubleUntil = t + G.mods.doubleTime;
       toast("得分 ×" + G.mods.doubleMult + "！" + (G.mods.doubleTime/1000) + " 秒"); break;
     case "magnet": G.magnetUntil = t + G.mods.magnetTime;
-      toast("磁吸啟動！範圍 " + G.mods.magnetRange + " 格，碰到身體就吸收"); break;
+      toast("磁吸啟動！範圍 " + G.mods.magnetRange + " 格，果實快速飛來、到身邊 1 格就吸收"); break;
     case "cut":
       var cut = Math.max(0, Math.floor(G.snake.length/3));
       if(G.snake.length - cut >= 3) G.snake.length -= cut;
@@ -1325,10 +1400,10 @@ function skillDesc(s){
   var lv = G.skillLv[s.id] || 0, m = G.mods;
   switch(s.id){
     case "magnet": return "範圍 " + m.magnetRange + " → " + (m.magnetRange + 1) + " 格 · 時長 " +
-      (m.magnetTime/1000) + " → " + (m.magnetTime/1000 + 3) + " 秒，立刻啟動，果實碰到身體就吸收。";
+      (m.magnetTime/1000) + " → " + (m.magnetTime/1000 + 3) + " 秒，立刻啟動，果實快速飛來、到身邊 1 格就吸收。";
     case "combo": return "連擊維持 " + (m.comboTime/1000) + " → " + (m.comboTime/1000 + 1.5) +
       " 秒，更容易疊高倍率。";
-    case "food": return "場上蘋果 " + (1 + m.extraFood) + " → " + (2 + m.extraFood) + " 顆（本局永久）。";
+    case "food": return "場上果實 " + (2 + m.extraFood) + " → " + (3 + m.extraFood) + " 顆（本局永久）。";
     case "shield": return "護盾 " + G.shieldCharges + " → " + Math.min(5, G.shieldCharges + 1) +
       " 層 · 每次升級自動補到 " + (lv + 1) + " 層。";
     case "coin": return "本局金幣收入 +" + Math.round((m.coinMult - 1) * 100) + "% → +" +
@@ -1337,8 +1412,8 @@ function skillDesc(s){
       (m.doubleTime/1000) + " → " + (m.doubleTime/1000 + 2) + " 秒，立刻啟動。";
     case "calm": {
       var next = m.calmMult * (lv === 0 ? 0.75 : 0.88);
-      return "移動速度 -" + Math.round((1 - m.calmMult) * 100) + "% → -" +
-        Math.round((1 - next) * 100) + "%（本局永久），操控更穩。";
+      return "移動速度永久 -" + Math.round((1 - m.calmMult) * 100) + "% → -" +
+        Math.round((1 - next) * 100) + "%（本局永久被動、不限時，死亡重生/升級都不消失），操控更穩。";
     }
     case "score": return "本局所有得分 +" + Math.round((m.scoreMult - 1) * 100) + "% → +" +
       Math.round((m.scoreMult - 1) * 100 + 15) + "%。";
@@ -1384,7 +1459,7 @@ function pickSkill(id){
     case "combo": G.mods.comboTime += 1500;
       toast("🔥 連擊延長 Lv." + lv + "：維持 " + (G.mods.comboTime/1000) + " 秒"); break;
     case "food": G.mods.extraFood += 1; ensureFoods();
-      toast("🍎 額外食物 Lv." + lv + "：場上 " + (1 + G.mods.extraFood) + " 顆蘋果"); break;
+      toast("🍎 額外食物 Lv." + lv + "：場上 " + (2 + G.mods.extraFood) + " 顆果實"); break;
     case "shield": G.shieldCharges = Math.min(5, G.shieldCharges + 1);
       toast("🛡️ 護盾 Lv." + lv + "：共 " + G.shieldCharges + " 層，升級自動補到 " + lv + " 層"); break;
     case "coin": G.mods.coinMult += 0.5;
@@ -1394,8 +1469,8 @@ function pickSkill(id){
       toast("✖️ 雙倍分 Lv." + lv + "：得分 ×" + G.mods.doubleMult + " · " +
         (G.mods.doubleTime/1000) + " 秒，立刻啟動"); break;
     case "calm": G.mods.calmMult = Math.max(0.45, G.mods.calmMult * (lv === 1 ? 0.75 : 0.88));
-      toast("🐢 速度掌控 Lv." + lv + "：移動速度 -" +
-        Math.round((1 - G.mods.calmMult) * 100) + "%"); break;
+      toast("🐢 速度掌控 Lv." + lv + "：移動速度永久 -" +
+        Math.round((1 - G.mods.calmMult) * 100) + "%（本局全程生效）"); break;
     case "score": G.mods.scoreMult += 0.15;
       toast("⭐ 得分強化 Lv." + lv + "：所有得分 +" + Math.round((G.mods.scoreMult - 1) * 100) + "%"); break;
     case "heal":
@@ -1428,7 +1503,8 @@ function aiStep(ai){
   if(!ai.alive) return;
   ai.prev = ai.segs.map(function(s){ return {x:s.x,y:s.y}; });
   var head = ai.segs[0];
-  var targets = G.foods.concat(G.gold ? [G.gold] : []).concat(G.orbs);
+  var targets = G.foods.filter(function(f){ return f.kind !== "mushroom"; })
+    .concat(G.gold ? [G.gold] : []).concat(G.orbs);
   var target = null, bestD = 1e9;
   targets.forEach(function(f){
     var d = Math.abs(f.x-head.x) + Math.abs(f.y-head.y);
@@ -1469,7 +1545,10 @@ function aiStep(ai){
   /* AI 吃食物 */
   for(var i=G.foods.length-1;i>=0;i--){
     if(G.foods[i].x===nh.x && G.foods[i].y===nh.y){
-      ai.grow += 1; G.foods.splice(i,1); ensureFoods();
+      if(G.foods[i].kind === "mushroom"){
+        if(ai.segs.length > 5) ai.segs.length -= 2;
+      } else ai.grow += 1;
+      G.foods.splice(i,1); ensureFoods();
     }
   }
   if(G.gold && G.gold.x===nh.x && G.gold.y===nh.y){
@@ -1506,25 +1585,70 @@ function killAI(ai, byPlayer){
   updateHUD();
 }
 
-/* 磁吸吸收：果實（含金蘋果）碰到蛇身任一節就等同吃到。
+/* 磁吸吸收：果實（含金蘋果）到蛇身任一節「身邊 1 格」內
+   （含斜角，Chebyshev 距離 ≤1）就直接吸收得分，不必碰到身體。
+   毒蘑菇不被磁吸，避免把懲罰吸過來。
    回傳 true 表示吸收後已進入選技能等狀態，本步應立即結束。 */
+function nearBody(c){
+  for(var i=0;i<G.snake.length;i++)
+    if(Math.abs(G.snake[i].x - c.x) <= 1 && Math.abs(G.snake[i].y - c.y) <= 1) return true;
+  return false;
+}
 function absorbMagnetFoods(){
-  function onBody(c){
-    return G.snake.some(function(s){ return s.x===c.x && s.y===c.y; });
-  }
   for(var i=G.foods.length-1; i>=0; i--){
-    if(onBody(G.foods[i])){
+    if(G.foods[i].kind !== "mushroom" && nearBody(G.foods[i])){
       var f = G.foods[i];
       G.foods.splice(i,1);
       eatFood(f.kind, f);
       if(state !== "playing") return true;
     }
   }
-  if(G.gold && onBody(G.gold)){
+  if(G.gold && nearBody(G.gold)){
     eatFood("gold", G.gold);
     if(state !== "playing") return true;
   }
   return false;
+}
+/* 磁吸飛行：範圍內所有果實每步朝最近的蛇身節飛 3 格（明顯快於蛇速），
+   每飛 1 格就檢查是否已到身邊 1 格 → 立刻吸收，不會慢慢追著蛇跑。 */
+function magnetPull(){
+  if(absorbMagnetFoods()) return true;
+  var targets = G.foods.filter(function(f){ return f.kind !== "mushroom"; });
+  if(G.gold) targets.push(G.gold);
+  for(var ti=0; ti<targets.length; ti++){
+    var f = targets[ti];
+    /* 找最近的蛇身節（不只蛇頭） */
+    var seg = null, sd = 1e9;
+    for(var i=0;i<G.snake.length;i++){
+      var d = Math.abs(G.snake[i].x - f.x) + Math.abs(G.snake[i].y - f.y);
+      if(d < sd){ sd = d; seg = G.snake[i]; }
+    }
+    if(!seg || sd > G.mods.magnetRange) continue;
+    for(var stepN=0; stepN<3; stepN++){
+      if(nearBody(f)) break;
+      var dx = seg.x - f.x, dy = seg.y - f.y;
+      var horiz = dx !== 0 ? { x:f.x + Math.sign(dx), y:f.y } : null;
+      var vert  = dy !== 0 ? { x:f.x, y:f.y + Math.sign(dy) } : null;
+      var order = Math.abs(dx) >= Math.abs(dy) ? [horiz, vert] : [vert, horiz];
+      var moved = false;
+      for(var ci=0; ci<order.length; ci++){
+        var cand = order[ci];
+        if(!cand) continue;
+        var blocked = G.obstacles.some(function(o){ return o.x===cand.x && o.y===cand.y; });
+        if(!blocked){
+          f.x = cand.x; f.y = cand.y; moved = true;
+          /* 飛行尾跡，讓快速飛入看得見 */
+          particles.push({ x:f.x+.5, y:f.y+.5, vx:0, vy:0, life:.55, decay:.09,
+                           color:"#f472b6", r:2.2 });
+          break;
+        }
+      }
+      if(!moved) break;
+    }
+    if(absorbMagnetFoods()) return true;
+    if(state !== "playing") return true;
+  }
+  return absorbMagnetFoods();
 }
 
 /* ---------- 主步進 ---------- */
@@ -1572,33 +1696,8 @@ function step(){
     }
   } else G.boostAcc = 0;
 
-  /* 磁吸：把最近的果實（含金蘋果）往蛇頭吸；吸的過程中只要碰到
-     蛇身任一節就直接吸收得分，不必等蛇頭吃到。 */
-  if(t < G.magnetUntil){
-    if(absorbMagnetFoods()) return;
-    var targets = G.foods.slice();
-    if(G.gold) targets.push(G.gold);
-    var nearest = null, nd = 1e9;
-    targets.forEach(function(f){
-      var d = Math.abs(f.x-head.x) + Math.abs(f.y-head.y);
-      if(d < nd){ nd = d; nearest = f; }
-    });
-    if(nearest && nd > 0 && nd <= G.mods.magnetRange){
-      var dx = head.x - nearest.x, dy = head.y - nearest.y;
-      var horiz = dx !== 0 ? { x:nearest.x + Math.sign(dx), y:nearest.y } : null;
-      var vert  = dy !== 0 ? { x:nearest.x, y:nearest.y + Math.sign(dy) } : null;
-      var order = Math.abs(dx) >= Math.abs(dy) ? [horiz, vert] : [vert, horiz];
-      for(var ci=0; ci<order.length; ci++){
-        var cand = order[ci];
-        if(!cand) continue;
-        /* 只有障礙擋得住果實，蛇身是吸收點不是障礙；
-           主方向被障礙擋住時改走另一軸繞過去。 */
-        var blocked = G.obstacles.some(function(o){ return o.x===cand.x && o.y===cand.y; });
-        if(!blocked){ nearest.x = cand.x; nearest.y = cand.y; break; }
-      }
-    }
-    if(absorbMagnetFoods()) return;
-  }
+  /* 磁吸：範圍內果實快速飛向蛇身，到身邊 1 格直接吸收 */
+  if(t < G.magnetUntil && magnetPull()) return;
 
   /* 吃東西 */
   for(var fi=G.foods.length-1; fi>=0; fi--){
@@ -1641,7 +1740,7 @@ function timers(){
   if(G.gold && t >= G.gold.until){ G.gold = null; G.nextGoldAt = t + 12000 + rand()*8000; }
   if(!G.power && t >= G.nextPowerAt) spawnPower();
   if(G.power && t >= G.power.until){ G.power = null; G.nextPowerAt = t + 7000 + rand()*6000; }
-  if(t >= G.nextSpecialAt){ spawnSpecialFood(); G.nextSpecialAt = t + 11000 + rand()*8000; }
+  if(t >= G.nextSpecialAt){ spawnSpecialFood(); G.nextSpecialAt = t + 8000 + rand()*6000; }
   G.foods = G.foods.filter(function(f){ return !f.until || t < f.until; });
   ensureFoods();
   G.orbs = G.orbs.filter(function(o){ return t < o.until; });
@@ -1828,11 +1927,7 @@ function draw(alpha, t){
     ctx.restore();
   });
 
-  G.foods.forEach(function(f){
-    if(f.kind === "apple") drawApple(f, cell, t, false);
-    else if(f.kind === "berry") drawBerry(f, cell, t);
-    else if(f.kind === "chili") drawChili(f, cell, t);
-  });
+  G.foods.forEach(function(f){ drawFruit(f, cell, t); });
   if(G.gold) drawApple(G.gold, cell, t, true);
   if(G.power) drawPower(G.power, cell, t);
 
@@ -1981,13 +2076,13 @@ function drawBerry(c, cell, t){
   var cx=(c.x+.5)*cell, cy=(c.y+.5)*cell + Math.sin(t/240)*cell*.05;
   ctx.save();
   var g = ctx.createRadialGradient(cx,cy,2,cx,cy,cell);
-  g.addColorStop(0,"rgba(192,132,252,.5)"); g.addColorStop(1,"rgba(0,0,0,0)");
+  g.addColorStop(0,"rgba(244,114,182,.5)"); g.addColorStop(1,"rgba(0,0,0,0)");
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(cx,cy,cell,0,Math.PI*2); ctx.fill();
-  ctx.shadowColor = "#c084fc"; ctx.shadowBlur = 14;
+  ctx.shadowColor = "#f472b6"; ctx.shadowBlur = 14;
   [[-.22,-.12],[.22,-.12],[0,.2],[-.3,.22],[.3,.22]].forEach(function(o){
     var bg = ctx.createRadialGradient(cx+o[0]*cell-2,cy+o[1]*cell-2,1,cx+o[0]*cell,cy+o[1]*cell,cell*.26);
-    bg.addColorStop(0,"#e9d5ff"); bg.addColorStop(.5,"#c084fc"); bg.addColorStop(1,"#7e22ce");
+    bg.addColorStop(0,"#fce7f3"); bg.addColorStop(.5,"#f472b6"); bg.addColorStop(1,"#be185d");
     ctx.fillStyle = bg;
     ctx.beginPath(); ctx.arc(cx+o[0]*cell, cy+o[1]*cell, cell*.24, 0, Math.PI*2); ctx.fill();
   });
@@ -2021,6 +2116,209 @@ function drawChili(c, cell, t){
   ctx.strokeStyle = "#16a34a"; ctx.lineWidth = Math.max(2.4,cell*.1); ctx.lineCap="round";
   ctx.beginPath(); ctx.moveTo(-cell*.36,-cell*.3);
   ctx.quadraticCurveTo(-cell*.5,-cell*.52, -cell*.3,-cell*.6); ctx.stroke();
+  ctx.restore();
+}
+
+function fruitGlow(cx, cy, cell, rgba){
+  var g = ctx.createRadialGradient(cx,cy,2,cx,cy,cell);
+  g.addColorStop(0, rgba); g.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx,cy,cell,0,Math.PI*2); ctx.fill();
+}
+function drawFruit(f, cell, t){
+  if(f.kind === "apple"){ drawApple(f, cell, t, false); return; }
+  if(f.kind === "berry") drawBerry(f, cell, t);
+  else if(f.kind === "chili") drawChili(f, cell, t);
+  else if(f.kind === "cherry") drawCherry(f, cell, t);
+  else if(f.kind === "banana") drawBanana(f, cell, t);
+  else if(f.kind === "grape") drawGrape(f, cell, t);
+  else if(f.kind === "lemon") drawLemon(f, cell, t);
+  else if(f.kind === "watermelon") drawWatermelon(f, cell, t);
+  else if(f.kind === "star") drawStarFruit(f, cell, t);
+  else if(f.kind === "mushroom") drawMushroom(f, cell, t);
+  /* 限時果實倒數圈，快消失時閃爍 */
+  if(f.until){
+    var cx=(f.x+.5)*cell, cy=(f.y+.5)*cell;
+    var total = f.kind === "mushroom" ? 14000 : 12000;
+    var frac = Math.max(0, Math.min(1, (f.until - t)/total));
+    ctx.save();
+    if(f.until - t < 3000 && ((t/160)|0)%2===0) ctx.globalAlpha = .3;
+    ctx.strokeStyle = f.kind === "mushroom" ? "rgba(214,211,209,.8)" : "rgba(255,255,255,.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cell*.58, -Math.PI/2, -Math.PI/2 + frac*Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawCherry(c, cell, t){
+  var cx=(c.x+.5)*cell, cy=(c.y+.5)*cell + Math.sin(t/230)*cell*.04;
+  ctx.save();
+  fruitGlow(cx, cy, cell, "rgba(225,29,72,.45)");
+  ctx.strokeStyle = "#16a34a"; ctx.lineWidth = Math.max(2,cell*.07); ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(cx-cell*.2, cy+cell*.08);
+  ctx.quadraticCurveTo(cx, cy-cell*.42, cx+cell*.3, cy-cell*.48);
+  ctx.moveTo(cx+cell*.24, cy+cell*.18);
+  ctx.quadraticCurveTo(cx+cell*.3, cy-cell*.2, cx+cell*.3, cy-cell*.48);
+  ctx.stroke();
+  ctx.fillStyle = "#34d399";
+  ctx.beginPath();
+  ctx.ellipse(cx+cell*.38, cy-cell*.46, cell*.24, cell*.11, -.5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowColor = "#e11d48"; ctx.shadowBlur = 13;
+  [[-.2,.18,.27],[.24,.28,.3]].forEach(function(o){
+    var bg = ctx.createRadialGradient(cx+o[0]*cell-3,cy+o[1]*cell-3,1,cx+o[0]*cell,cy+o[1]*cell,cell*o[2]*1.15);
+    bg.addColorStop(0,"#fecdd3"); bg.addColorStop(.45,"#f43f5e"); bg.addColorStop(1,"#881337");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(cx+o[0]*cell, cy+o[1]*cell, cell*o[2], 0, Math.PI*2); ctx.fill();
+  });
+  ctx.restore();
+}
+function drawBanana(c, cell, t){
+  var cx=(c.x+.5)*cell, cy=(c.y+.5)*cell;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.sin(t/320)*.18 - .35);
+  fruitGlow(0, 0, cell, "rgba(253,224,71,.42)");
+  ctx.shadowColor = "#fde047"; ctx.shadowBlur = 13;
+  var bg = ctx.createLinearGradient(-cell*.4,-cell*.3,cell*.4,cell*.4);
+  bg.addColorStop(0,"#fef9c3"); bg.addColorStop(.5,"#fde047"); bg.addColorStop(1,"#ca8a04");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(-cell*.42,-cell*.34);
+  ctx.quadraticCurveTo(-cell*.1,cell*.34, cell*.44,cell*.3);
+  ctx.quadraticCurveTo(cell*.1,cell*.52, -cell*.3,cell*.02);
+  ctx.quadraticCurveTo(-cell*.48,-cell*.18, -cell*.42,-cell*.34);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(161,98,7,.75)"; ctx.lineWidth = Math.max(1.6,cell*.05);
+  ctx.beginPath();
+  ctx.moveTo(-cell*.36,-cell*.22);
+  ctx.quadraticCurveTo(-cell*.05,cell*.3, cell*.36,cell*.3);
+  ctx.stroke();
+  ctx.fillStyle = "#65a30d";
+  ctx.fillRect(-cell*.5,-cell*.44,cell*.14,cell*.16);
+  ctx.restore();
+}
+function drawGrape(c, cell, t){
+  var cx=(c.x+.5)*cell, cy=(c.y+.5)*cell + Math.sin(t/260)*cell*.04;
+  ctx.save();
+  fruitGlow(cx, cy, cell, "rgba(168,85,247,.48)");
+  ctx.strokeStyle = "#92400e"; ctx.lineWidth = Math.max(2,cell*.07); ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(cx, cy-cell*.34);
+  ctx.quadraticCurveTo(cx+cell*.08, cy-cell*.52, cx+cell*.24, cy-cell*.56); ctx.stroke();
+  ctx.fillStyle = "#34d399";
+  ctx.beginPath();
+  ctx.ellipse(cx+cell*.3, cy-cell*.48, cell*.26, cell*.12, -.5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowColor = "#a855f7"; ctx.shadowBlur = 13;
+  [[-.24,-.18],[.05,-.24],[.3,-.12],[-.3,.08],[0,.02],[.28,.14],[-.14,.3],[.14,.34],[0,.5]]
+  .forEach(function(o){
+    var bg = ctx.createRadialGradient(cx+o[0]*cell-2,cy+o[1]*cell-2,1,cx+o[0]*cell,cy+o[1]*cell,cell*.24);
+    bg.addColorStop(0,"#e9d5ff"); bg.addColorStop(.5,"#a855f7"); bg.addColorStop(1,"#581c87");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(cx+o[0]*cell, cy+o[1]*cell, cell*.21, 0, Math.PI*2); ctx.fill();
+  });
+  ctx.restore();
+}
+function drawLemon(c, cell, t){
+  var cx=(c.x+.5)*cell, cy=(c.y+.5)*cell + Math.sin(t/240)*cell*.04;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(-.55);
+  fruitGlow(0, 0, cell, "rgba(250,204,21,.45)");
+  ctx.shadowColor = "#facc15"; ctx.shadowBlur = 13;
+  var bg = ctx.createRadialGradient(-cell*.15,-cell*.12,2,0,0,cell*.55);
+  bg.addColorStop(0,"#fef9c3"); bg.addColorStop(.55,"#facc15"); bg.addColorStop(1,"#a16207");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(-cell*.48,0);
+  ctx.quadraticCurveTo(-cell*.3,-cell*.36, 0,-cell*.34);
+  ctx.quadraticCurveTo(cell*.3,-cell*.36, cell*.48,0);
+  ctx.quadraticCurveTo(cell*.3,cell*.36, 0,cell*.34);
+  ctx.quadraticCurveTo(-cell*.3,cell*.36, -cell*.48,0);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(255,255,255,.7)";
+  ctx.beginPath();
+  ctx.ellipse(-cell*.16,-cell*.14, cell*.18, cell*.09, -.4, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+function drawWatermelon(c, cell, t){
+  var cx=(c.x+.5)*cell, cy=(c.y+.5)*cell + Math.sin(t/280)*cell*.03;
+  ctx.save();
+  fruitGlow(cx, cy, cell, "rgba(74,222,128,.42)");
+  ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 13;
+  /* 半片西瓜：綠皮、白瓤、紅肉 */
+  ctx.fillStyle = "#15803d";
+  ctx.beginPath(); ctx.arc(cx, cy-cell*.08, cell*.46, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#dcfce7";
+  ctx.beginPath(); ctx.arc(cx, cy-cell*.08, cell*.4, 0, Math.PI); ctx.closePath(); ctx.fill();
+  var bg = ctx.createRadialGradient(cx,cy,2,cx,cy,cell*.4);
+  bg.addColorStop(0,"#fda4af"); bg.addColorStop(.6,"#f43f5e"); bg.addColorStop(1,"#be123c");
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.arc(cx, cy-cell*.08, cell*.35, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#1c1917";
+  [[-.2,.08],[0,.16],[.2,.08],[-.1,.24],[.12,.26]].forEach(function(o){
+    ctx.beginPath();
+    ctx.ellipse(cx+o[0]*cell, cy+o[1]*cell, cell*.035, cell*.055, 0, 0, Math.PI*2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+function drawStarFruit(c, cell, t){
+  var cx=(c.x+.5)*cell, cy=(c.y+.5)*cell;
+  var pulse = 1 + Math.sin(t/170)*.12;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t/900);
+  fruitGlow(0, 0, cell, "rgba(251,191,36,.55)");
+  ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 18;
+  var bg = ctx.createRadialGradient(0,0,2,0,0,cell*.5);
+  bg.addColorStop(0,"#fef3c7"); bg.addColorStop(.6,"#fbbf24"); bg.addColorStop(1,"#d97706");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  for(var i=0;i<10;i++){
+    var r = (i%2===0 ? cell*.48 : cell*.22) * pulse;
+    var a = -Math.PI/2 + i*Math.PI/5;
+    if(i===0) ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r);
+    else ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawMushroom(c, cell, t){
+  var cx=(c.x+.5)*cell, cy=(c.y+.5)*cell;
+  ctx.save();
+  fruitGlow(cx, cy, cell, "rgba(168,162,158,.4)");
+  /* 警告圈：跟可吃果實明顯區分 */
+  ctx.strokeStyle = "rgba(239,68,68," + (.55 + .4*Math.sin(t/180)) + ")";
+  ctx.lineWidth = 2; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.arc(cx, cy, cell*.52, 0, Math.PI*2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#e7e5e4";
+  ctx.beginPath();
+  ctx.moveTo(cx-cell*.16, cy+cell*.42);
+  ctx.quadraticCurveTo(cx-cell*.2, cy+cell*.05, cx-cell*.12, cy-cell*.05);
+  ctx.lineTo(cx+cell*.12, cy-cell*.05);
+  ctx.quadraticCurveTo(cx+cell*.2, cy+cell*.05, cx+cell*.16, cy+cell*.42);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowColor = "#78716c"; ctx.shadowBlur = 10;
+  var bg = ctx.createRadialGradient(cx-cell*.12,cy-cell*.3,2,cx,cy-cell*.1,cell*.5);
+  bg.addColorStop(0,"#a8a29e"); bg.addColorStop(.6,"#57534e"); bg.addColorStop(1,"#292524");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.arc(cx, cy-cell*.02, cell*.44, Math.PI, 0);
+  ctx.quadraticCurveTo(cx+cell*.3, cy+cell*.1, cx, cy+cell*.08);
+  ctx.quadraticCurveTo(cx-cell*.3, cy+cell*.1, cx-cell*.44, cy-cell*.02);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#d6d3d1";
+  [[-.2,-.26,.09],[.14,-.34,.11],[.3,-.16,.07],[-.02,-.16,.06]].forEach(function(o){
+    ctx.beginPath(); ctx.arc(cx+o[0]*cell, cy+o[1]*cell, cell*o[2], 0, Math.PI*2); ctx.fill();
+  });
   ctx.restore();
 }
 function drawPower(p, cell, t){
@@ -2282,7 +2580,20 @@ $("overMenuBtn").addEventListener("click", function(){ SFX.click(); toMenu(); })
 $("dailyBtn").addEventListener("click", function(){ startGame(true); });
 $("menuDailyBtn").addEventListener("click", function(){ startGame(true); });
 $("mainBtn").addEventListener("click", function(){
-  if(state === "paused") resumeGame(); else startGame(false);
+  if(inGameState()){
+    /* 遊玩中防誤觸：第一次只武裝確認（3 秒），第二次才真的重來 */
+    if(now() < restartArmedUntil){
+      restartArmedUntil = 0;
+      startGame(G && G.daily);
+    } else {
+      restartArmedUntil = now() + 3000;
+      syncMainBtn();
+      toast("再按一次「確定重來？」才會重新開始", 2600);
+      setTimeout(function(){ if(now() >= restartArmedUntil) syncMainBtn(); }, 3100);
+    }
+  }
+  else if(state === "paused") resumeGame();
+  else startGame(false);
 });
 $("pauseBtn").addEventListener("click", function(){
   if(state === "playing" || state === "buffer") pauseGame();
@@ -2324,21 +2635,18 @@ requestAnimationFrame(function(ts){ resize(); frame(ts); });
 
 <script>
 (function(){
-  var playerName='';
-  try{playerName=localStorage.getItem('neonSnakeName')||''}catch(e){}
   function currentId(){
     var el=document.querySelector('input[id*="id" i],input[id*="name" i],input[placeholder*="ID"]');
     var v=el?el.value.trim():'';
-    return v||playerName||'玩家';
+    if(v){try{localStorage.setItem('neonSnakeName',v)}catch(e){}}
+    return v||localStorage.getItem('neonSnakeName')||'玩家';
   }
   var origGameOver=window.gameOver;
   if(typeof origGameOver==='function'){
     window.gameOver=function(){
       origGameOver();
-      var id=currentId();
-      try{localStorage.setItem('neonSnakeName',id)}catch(e){}
       fetch('/api/leaderboard',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({name:id,score:G.score,mode:modeLabel(),level:G.level,
+        body:JSON.stringify({name:currentId(),score:G.score,mode:modeLabel(),level:G.level,
           length:(G.snake?G.snake.length:0)})})
       .then(function(r){return r.json()})
       .then(function(d){if(d&&d.rank&&typeof banner==='function')banner('排行榜第 '+d.rank+' 名','成績已保存到雲端');})
