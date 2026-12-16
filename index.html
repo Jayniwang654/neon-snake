@@ -842,7 +842,7 @@
         <span class="fx-chip" id="fxSlow" title="慢動作：全場減速（限時）"><svg class="fx-ic" viewBox="0.2 0.2 47.6 47.6" aria-hidden="true"><path d="M10 6h28M10 42h28" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/><path d="M14 8h20c0 7-5 9-10 12-5-3-10-5-10-12zM14 40h20c0-7-5-9-10-12-5 3-10 5-10 12z" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/><path d="M18 12h12l-6 6z" fill="#c4b5fd"/><path d="M17 38h14l-7-6z" fill="#a78bfa"/></svg>慢動作<span class="bar"><i id="fxSlowBar" style="background:#a78bfa"></i></span></span>
         <span class="fx-chip" id="fxDouble" title="雙倍分（固定倍率，限時）"><span id="fxDoubleText" style="color:var(--gold);font-weight:900">×2</span><span class="bar"><i id="fxDoubleBar" style="background:#fbbf24"></i></span></span>
         <span class="fx-chip" id="fxMagnet" title="磁吸範圍（格，上限 6），同時吸取上限依等級 2/3/4 顆，貼到蛇身才吸收"><svg class="fx-ic" viewBox="3.5 2.6 41 41" aria-hidden="true"><path d="M14 10v14a10 10 0 0 0 20 0V10" stroke="#ef4444" stroke-width="11" fill="none"/><rect x="8.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/><rect x="28.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/></svg><span id="fxMagnetText">3格</span><span class="bar"><i id="fxMagnetBar" style="background:#f472b6"></i></span></span>
-        <span class="fx-chip" id="fxCalm" title="速度掌控：本局永久減速"><svg class="fx-ic" viewBox="3.2 6.2 45.6 45.6" aria-hidden="true"><ellipse cx="22" cy="27" rx="15" ry="11" fill="#22c55e"/><ellipse cx="22" cy="26" rx="10" ry="7.5" fill="#16a34a"/><path d="M22 19v14M13 22l18 8M31 22L13 30" stroke="#14532d" stroke-width="2"/><circle cx="40" cy="24" r="5" fill="#4ade80"/><circle cx="41.5" cy="22.5" r="1.3" fill="#052e16"/><ellipse cx="13" cy="39" rx="4.5" ry="3" fill="#4ade80"/><ellipse cx="31" cy="39" rx="4.5" ry="3" fill="#4ade80"/></svg><span id="fxCalmText">-25%</span></span>
+        <span class="fx-chip" id="fxCalm" title="速度掌控（烏龜卡）：作用在最終移動間隔的永久減速"><svg class="fx-ic" viewBox="3.2 6.2 45.6 45.6" aria-hidden="true"><ellipse cx="22" cy="27" rx="15" ry="11" fill="#22c55e"/><ellipse cx="22" cy="26" rx="10" ry="7.5" fill="#16a34a"/><path d="M22 19v14M13 22l18 8M31 22L13 30" stroke="#14532d" stroke-width="2"/><circle cx="40" cy="24" r="5" fill="#4ade80"/><circle cx="41.5" cy="22.5" r="1.3" fill="#052e16"/><ellipse cx="13" cy="39" rx="4.5" ry="3" fill="#4ade80"/><ellipse cx="31" cy="39" rx="4.5" ry="3" fill="#4ade80"/></svg><span id="fxCalmText">-25%</span></span>
         <span class="fx-chip" id="fxGold" title="金蘋果：基礎分 · 剩餘秒數"><svg class="fx-ic" viewBox="1.5 1.5 45 45" aria-hidden="true"><path d="M24 15c-2-3-6-4-9-2C9 16 8 25 11 33c2.4 6.4 6 10 9 10 1.6 0 2.4-.8 4-.8s2.4.8 4 .8c3 0 6.6-3.6 9-10 3-8 2-17-4-20-3-2-7-1-9 2z" fill="#f59e0b"/><path d="M24 14c0-4 2-7 5-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 8c4-3 9-3 12 0-2 4-7 6-12 3z" fill="#34d399"/><ellipse cx="17" cy="24" rx="3" ry="5" fill="rgba(255,255,255,.7)" transform="rotate(-18 17 24)"/></svg><span id="fxGoldText">50·6s</span><span class="bar"><i id="fxGoldBar" style="background:#fbbf24"></i></span></span>
         <span class="fx-chip" id="fxTrade" title="已選交易卡張數"><svg class="fx-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7v30M14 41h20M8 13h32" stroke="#c4b5fd" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="7" r="3" fill="#c4b5fd"/><path d="M8 13L3 25h10zM40 13l-5 12h10z" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linejoin="round"/><path d="M2 25a6 4 0 0 0 12 0zM34 25a6 4 0 0 0 12 0z" fill="#a78bfa"/></svg><span id="fxTradeText">×1</span></span>
         <span class="fx-chip" id="fxZone" title="安全區縮小倒數"><svg class="fx-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6L45 41H3z" fill="#f59e0b" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 19v11" stroke="#451a03" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="35.5" r="2.6" fill="#451a03"/></svg><span id="fxZoneText">14s</span></span>
@@ -912,8 +912,8 @@
           <span><span class="orb" style="border-color:rgba(168,85,247,.65)"><svg viewBox="-2.7 0.3 52.5 52.5" aria-hidden="true"><path d="M23 15c0-4 1.4-7 4-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 10c4-4 9-4 12-1-2 4-7 5-12 3z" fill="#34d399"/><circle cx="17" cy="19" r="6.6" fill="#a855f7"/><circle cx="30" cy="19" r="6.6" fill="#9333ea"/><circle cx="23.5" cy="26" r="6.6" fill="#a855f7"/><circle cx="12" cy="28" r="6.6" fill="#9333ea"/><circle cx="35" cy="28" r="6.6" fill="#a855f7"/><circle cx="17" cy="35" r="6.6" fill="#9333ea"/><circle cx="30" cy="35" r="6.6" fill="#a855f7"/><circle cx="23.5" cy="42" r="6.6" fill="#7e22ce"/><circle cx="15" cy="16.5" r="1.8" fill="rgba(255,255,255,.7)"/><circle cx="21.5" cy="23.5" r="1.8" fill="rgba(255,255,255,.7)"/></svg></span>葡萄 30 分，連擊時間小幅延長</span>
           <span><span class="orb" style="border-color:rgba(244,114,182,.65)"><svg viewBox="1.4 2.3 45.2 45.2" aria-hidden="true"><path d="M24 13c3-5.4 9-6.4 13-3.4-2 5-8 7-13 5z" fill="#34d399"/><circle cx="16" cy="21" r="8" fill="#f472b6"/><circle cx="32" cy="21" r="8" fill="#ec4899"/><circle cx="24" cy="31" r="8" fill="#f472b6"/><circle cx="13" cy="34" r="8" fill="#ec4899"/><circle cx="35" cy="34" r="8" fill="#f472b6"/><circle cx="13.5" cy="18" r="2.2" fill="rgba(255,255,255,.75)"/><circle cx="21.5" cy="28" r="2.2" fill="rgba(255,255,255,.75)"/></svg></span>莓果 20 分，連擊時間延長（限時）</span>
           <span><span class="orb" style="border-color:rgba(34,197,94,.65)"><svg viewBox="1.4 2.4 45.2 45.2" aria-hidden="true"><path d="M5 15a19 19 0 0 0 38 0z" fill="#15803d"/><path d="M9.5 15a14.5 14.5 0 0 0 29 0z" fill="#dcfce7"/><path d="M13.5 15a10.5 10.5 0 0 0 21 0z" fill="#f43f5e"/><ellipse cx="18.5" cy="20.5" rx="1.4" ry="2.2" fill="#1c1917"/><ellipse cx="24" cy="23.5" rx="1.4" ry="2.2" fill="#1c1917"/><ellipse cx="29.5" cy="20.5" rx="1.4" ry="2.2" fill="#1c1917"/></svg></span>西瓜 40 分，長 3 節（稀有）</span>
-          <span><span class="orb" style="border-color:rgba(239,68,68,.65)"><svg viewBox="-1.4 -4.1 50 50" aria-hidden="true"><path d="M15 11c11-4 23 2 23 14 0 10-8 17-18 17 8-6.4 10.4-14.4 6.6-21.4C23.6 15.4 19 12 15 11z" fill="#ef4444"/><path d="M15 12c-3.4-3.6-3.6-7.6-.6-10" stroke="#16a34a" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M24 16c5 1.6 8.4 5.6 8.6 10.6" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>辣椒 15 分，短暫加速衝刺（限時）</span>
-          <span><span class="orb" style="border-color:rgba(250,204,21,.6)"><svg viewBox="-0.1 -0.1 48.1 48.1" aria-hidden="true"><circle cx="10" cy="32.5" r="3.2" fill="#eab308"/><circle cx="38" cy="15.5" r="3.2" fill="#eab308"/><ellipse cx="24" cy="24" rx="17" ry="11" fill="#facc15" transform="rotate(-30 24 24)"/><ellipse cx="18" cy="19" rx="6" ry="3" fill="rgba(255,255,255,.65)" transform="rotate(-30 18 19)"/><circle cx="29" cy="29" r="1.3" fill="rgba(161,98,7,.55)"/><circle cx="24" cy="32" r="1.3" fill="rgba(161,98,7,.55)"/></svg></span>檸檬 15 分，短暫減速好操控</span>
+          <span><span class="orb" style="border-color:rgba(239,68,68,.65)"><svg viewBox="-1.4 -4.1 50 50" aria-hidden="true"><path d="M15 11c11-4 23 2 23 14 0 10-8 17-18 17 8-6.4 10.4-14.4 6.6-21.4C23.6 15.4 19 12 15 11z" fill="#ef4444"/><path d="M15 12c-3.4-3.6-3.6-7.6-.6-10" stroke="#16a34a" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M24 16c5 1.6 8.4 5.6 8.6 10.6" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>辣椒 15 分，3 秒加速遞增（移動間隔 ×1.0→×0.62，越衝越快，限時）</span>
+          <span><span class="orb" style="border-color:rgba(250,204,21,.6)"><svg viewBox="-0.1 -0.1 48.1 48.1" aria-hidden="true"><circle cx="10" cy="32.5" r="3.2" fill="#eab308"/><circle cx="38" cy="15.5" r="3.2" fill="#eab308"/><ellipse cx="24" cy="24" rx="17" ry="11" fill="#facc15" transform="rotate(-30 24 24)"/><ellipse cx="18" cy="19" rx="6" ry="3" fill="rgba(255,255,255,.65)" transform="rotate(-30 18 19)"/><circle cx="29" cy="29" r="1.3" fill="rgba(161,98,7,.55)"/><circle cx="24" cy="32" r="1.3" fill="rgba(161,98,7,.55)"/></svg></span>檸檬 15 分，3.5 秒減速遞增（移動間隔 ×1.0→×1.4，越走越慢好操控）</span>
           <span><span class="orb" style="border-color:rgba(251,191,36,.7)"><svg viewBox="1.4 -0.7 45.2 45.2" aria-hidden="true"><polygon points="24,5 28.7,17.5 42,17.9 31.6,26 35.2,38.8 24,31.5 12.8,38.8 16.4,26 6,17.9 19.3,17.5" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="24" r="3" fill="#fef3c7"/></svg></span>星星果 80 分 + 短暫無敵（限時、極稀有）</span>
           <span><span class="orb" style="border-color:rgba(239,68,68,.55)"><svg viewBox="-0.4 -0.4 48.8 48.8" aria-hidden="true"><circle cx="24" cy="24" r="19.5" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 4"/><g transform="translate(-2.4 -5.8) scale(1.1)"><path d="M19.5 27h9l2.2 13H17.3z" fill="#e7e5e4"/><path d="M8.5 27a15.5 13 0 0 1 31 0c0 2.8-2.8 3.8-5.8 3H14.3c-3 .8-5.8-.2-5.8-3z" fill="#78716c"/><circle cx="17" cy="19.5" r="3" fill="#d6d3d1"/><circle cx="28" cy="15.5" r="3.6" fill="#d6d3d1"/><circle cx="34" cy="22.5" r="2.4" fill="#d6d3d1"/></g></svg></span>毒蘑菇（限時）：扣分、縮短、斷連擊，等級越高越常出現，避開！</span>
           <span><span class="orb" style="border-color:rgba(245,158,11,.75)"><svg viewBox="0 -1.5 49 49" aria-hidden="true"><path d="M24 15c-2-3-6-4-9-2C9 16 8 25 11 33c2.4 6.4 6 10 9 10 1.6 0 2.4-.8 4-.8s2.4.8 4 .8c3 0 6.6-3.6 9-10 3-8 2-17-4-20-3-2-7-1-9 2z" fill="#f59e0b"/><path d="M24 14c0-4 2-7 5-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 8c4-3 9-3 12 0-2 4-7 6-12 3z" fill="#34d399"/><ellipse cx="17" cy="24" rx="3" ry="5" fill="rgba(255,255,255,.7)" transform="rotate(-18 17 24)"/><path d="M39 3l1.7 4.3L45 9l-4.3 1.7L39 15l-1.7-4.3L33 9l4.3-1.7z" fill="#fde68a"/><path d="M8 6l1.2 3L12.2 10.2 9.2 11.4 8 14.4 6.8 11.4 3.8 10.2 6.8 9z" fill="#fde68a"/></svg></span>金蘋果限時：基礎分隨等級上升（50→300 分）、後期出現更稀有，出現時有提示與倒數，把握機會！</span>
@@ -936,7 +936,8 @@
           移動 <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><br>
           加速 按住 <kbd>空白鍵</kbd> 或方向鍵右下「⚡加速」（AI 對戰中加速會消耗長度）<br>
           暫停 方向鍵中間「⏸ 暫停」/ <kbd>P</kbd> / <kbd>Esc</kbd> · 選技能 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><br>
-          手機 滑動棋盤，或用螢幕方向鍵
+          手機 滑動棋盤，或用螢幕方向鍵<br>
+          撞牆／撞身寬限 0.1 秒（蛇頭紅閃＋警告音）：及時轉向安全方向免死、不扣護盾，超時才扣護盾／生命（輕盈羽毛可延長寬限）
         </div>
       </div>
     </aside>
@@ -1056,6 +1057,9 @@ var FRUITS = {
 /* 毒蘑菇權重隨等級上升：Lv.1 權重 6（約 5%），Lv.10 約 15（約 13%），
    Lv.21 起封頂 26（約 19%），後期場上常駐一顆地雷。 */
 function fruitWeight(kind){
+  if(kind === "watermelon" || kind === "star") /* 幸運草／命運之輪：稀有果實權重提升 */
+    return FRUITS[kind].weight * (G && G.mods ? G.mods.luckMult : 1) *
+      (G && G.evolutions && G.evolutions.evo_luck ? 2 : 1);
   if(kind === "mushroom")
     return FRUITS.mushroom.weight + Math.min(20, Math.max(0, ((G ? G.level : 1) - 1)) * 1.0);
   return FRUITS[kind].weight;
@@ -1074,10 +1078,15 @@ var SKILL_POOL = [
   { id:"shield", icon:"🛡️", name:"護盾充能", desc:"立刻獲得護盾（最多 2 層），之後每次升級自動補盾。" },
   { id:"coin",   icon:COIN_SVG, name:"金幣獵手", desc:"本局金幣收入 +50%，重選收益遞減。" },
   { id:"double", icon:"✖️", name:"雙倍分強化", desc:"固定 ×2，重選不疊倍率、只延長時長並立刻啟動。" },
-  { id:"calm",   icon:"🐢", name:"速度掌控", desc:"本局永久降低移動速度 25%（被動、不限時），重選再疊加。" },
+  { id:"calm",   icon:"🐢", name:"速度掌控", desc:"本局永久降低移動速度 30%（作用在最終間隔，高等也完整生效），重選再疊加，上限 -60%。" },
   { id:"score",  icon:"⭐", name:"得分強化", desc:"本局所有得分 +15%，重選收益遞減。" },
-  { id:"heal",   icon:"❤️", name:"生命回復", desc:"生命 +1（上限 5）；滿命改得 40 金幣。" }
+  { id:"heal",   icon:"❤️", name:"生命回復", desc:"生命 +1（上限 5）；滿命改得 40 金幣。" },
+  { id:"feather", icon:"🪶", name:"輕盈羽毛", desc:"撞牆／撞身轉向寬限 +0.05 秒（基本 0.10 秒），更容易閃避免死。" },
+  { id:"luck",   icon:"🍀", name:"幸運草", desc:"稀有果實（西瓜／星星果）出現權重提升，金蘋果出現間隔縮短，重選收益遞減。" },
+  { id:"honey",  icon:"🍯", name:"蜂蜜護連", desc:"連擊時間到時不歸 1，保留一半連擊並延長 2 秒（有冷卻）。" },
+  { id:"slim",   icon:"📏", name:"縮身大師", desc:"立刻縮短 10% 蛇身，之後吃果實的成長節數 -15%（可疊加）。" }
 ];
+var LUCK_GAIN = [0.6, 0.45, 0.35, 0.25]; /* 幸運草每級稀有權重增量（遞減） */
 /* 詛咒/交易卡：每張都是「得到 A、付出 B」的等價交換，後期出現率較高。
    收益重選遞減（diminishingPct）、代價照付，每種最多選 3 次；
    得分類收益仍受總倍率 ×20 封頂，不破壞平衡上限。 */
@@ -1108,7 +1117,15 @@ var FUSION_POOL = [
   { id:"fuse_alchemy", kind:"fusion", icon:"⚗️", name:"毒藥鍊金",
     recipe:["poison","greed"], short:"吃毒蘑菇額外得 20 金幣" },
   { id:"fuse_nightHunter", kind:"fusion", icon:"🦉", name:"暗夜獵手",
-    recipe:["night","magnet"], short:"夜行視野 +2 格、磁吸範圍 +1 格" }
+    recipe:["night","magnet"], short:"夜行視野 +2 格、磁吸範圍 +1 格" },
+  { id:"fuse_windStep", kind:"fusion", icon:"🍃", name:"疾風步",
+    recipe:["feather","calm"], short:"撞擊寬限 +0.1 秒，閃避成功後 3 秒減速 20%" },
+  { id:"fuse_luckyVault", kind:"fusion", icon:"🧧", name:"幸運金庫",
+    recipe:["luck","coin"], short:"吃西瓜／星星果／金蘋果額外 +15 金幣" },
+  { id:"fuse_honeyCombo", kind:"fusion", icon:"🐝", name:"蜜糖連擊",
+    recipe:["honey","combo"], short:"連擊每升到 5 的倍數，額外得 10 金幣" },
+  { id:"fuse_softBody", kind:"fusion", icon:"🪢", name:"柔韌之軀",
+    recipe:["slim","shield"], short:"護盾擋撞時同時縮短 1/4 蛇身減壓" }
 ];
 var EVOLUTION_POOL = [
   { id:"evo_magnet", kind:"evolution", icon:"🕳️", name:"黑洞", base:"magnet",
@@ -1120,7 +1137,15 @@ var EVOLUTION_POOL = [
   { id:"evo_calm", kind:"evolution", icon:"🧊", name:"時空凝滯", base:"calm",
     short:"每 30 秒自動全場慢動作 3 秒" },
   { id:"evo_double", kind:"evolution", icon:"×3", name:"三倍時刻", base:"double",
-    short:"雙倍分改 ×3，但時長減半" }
+    short:"雙倍分改 ×3，但時長減半" },
+  { id:"evo_feather", kind:"evolution", icon:"🦅", name:"御風而行", base:"feather",
+    short:"寬限 +0.05 秒，閃避成功後 1.2 秒無敵、連擊時間 +2 秒" },
+  { id:"evo_luck", kind:"evolution", icon:"🎡", name:"命運之輪", base:"luck",
+    short:"稀有果實權重再翻倍，金蘋果基礎分 ×1.5" },
+  { id:"evo_honey", kind:"evolution", icon:"🫙", name:"永恆甜蜜", base:"honey",
+    short:"連擊中斷保留 2/3，蜂蜜護連冷卻減半" },
+  { id:"evo_slim", kind:"evolution", icon:"🐍", name:"蛇形走位", base:"slim",
+    short:"咬到自己時自動縮短 5 節免死（30 秒冷卻）" }
 ];
 var FUSION_CHANCE = 0.6; /* 配方集齊後，每次升級出現融合卡的機率 */
 function skillName(id){
@@ -1340,6 +1365,7 @@ var SFX = {
   coin:   function(){ tone(988,.08,"square",.08); tone(1319,.16,"square",.08,.07); },
   buy:    function(){ [659,880,1175].forEach(function(f,i){ tone(f,.14,"triangle",.16,i*.07); }); },
   warn:   function(){ tone(196,.22,"square",.1); tone(196,.22,"square",.1,.28); },
+  grace:  function(){ tone(988,.07,"square",.13); tone(988,.07,"square",.13,.09); },
   over:   function(){ [392,330,262,196].forEach(function(f,i){ tone(f,.34,"triangle",.18,i*.22); }); },
   click:  function(){ tone(700,.05,"sine",.1); }
 };
@@ -1437,8 +1463,13 @@ function updateFx(){
   if(G) $("fxMagnetText").textContent = G.mods.magnetRange + "格";
   var calmOn = !!(G && G.mods.calmMult < 1);
   $("fxCalm").classList.toggle("show", calmOn);
-  if(calmOn) $("fxCalmText").textContent =
-    "-" + Math.round((1 - G.mods.calmMult) * 100) + "%";
+  if(calmOn){
+    $("fxCalmText").textContent = "-" + Math.round((1 - G.mods.calmMult) * 100) +
+      "% · " + Math.round(calmIntervalMs()) + "ms/格";
+    $("fxCalm").title = "速度掌控（烏龜卡）：最終速度永久 -" +
+      Math.round((1 - G.mods.calmMult) * 100) + "%，目前約 " +
+      Math.round(calmIntervalMs()) + "ms/格（不含辣椒/檸檬/慢動作等暫時效果）";
+  }
   var goldOn = !!(G && G.gold && state !== "menu");
   $("fxGold").classList.toggle("show", goldOn);
   if(goldOn){
@@ -1637,7 +1668,9 @@ function goldCoins(level){ return 15 + Math.min(35, Math.max(0, level - 1) * 2);
 function goldLifetime(level){ return Math.max(4500, 6000 - Math.max(0, level - 1) * 60); }
 function goldGap(){
   var f = 1 + Math.min(2.2, Math.max(0, G.level - 1) * 0.12);
-  return (14000 + rand()*10000) * f;
+  var luckDiv = 1 + 0.3 * ((G.mods.luckMult || 1) - 1); /* 幸運草：金蘋果更常來 */
+  if(G.evolutions.evo_luck) luckDiv *= 1.3;
+  return (14000 + rand()*10000) * f / luckDiv;
 }
 function spawnGold(){
   var c = freeCell(); if(!c){ G.nextGoldAt = now() + 3000; return; }
@@ -1701,9 +1734,11 @@ function newGame(isDaily){
     combo:1, comboUntil:0, maxCombo:1, orbBank:0,
     shieldCharges:0, ghostUntil:0, slowUntil:0, doubleUntil:0, magnetUntil:0,
     skillLv:{ magnet:0, combo:0, food:0, shield:0, coin:0, double:0, calm:0, score:0, heal:0,
+              feather:0, luck:0, honey:0, slim:0,
               frenzy:0, greed:0, glass:0, giant:0, timeSwap:0, overload:0, night:0, poison:0 },
     skillPicks:{}, fusions:{}, evolutions:{}, mountainUntil:0, nextStasisAt:0,
-    chiliUntil:0, lemonUntil:0, invulnUntil:0, startedAt:now(), elapsed:0,
+    chiliUntil:0, lemonUntil:0, chiliStart:0, lemonStart:0, invulnUntil:0, startedAt:now(), elapsed:0,
+    grace:null, dodgeSlowUntil:0, honeyReadyAt:0, slimSaveReadyAt:0, growCarry:0,
     zoneInset:0, nextShrinkAt: now() + 14000, outsideSince:0,
     nextGoldAt: now() + 9000 + rand()*6000,
     nextPowerAt: now() + 5500 + rand()*4500,
@@ -1712,7 +1747,8 @@ function newGame(isDaily){
            coinMult:1, calmMult:1, scoreMult:1, doubleMult:2, doubleTime:10000,
            /* 交易卡代價/收益狀態（本局永久，newGame 重置） */
            speedMult:1, fruitDelayMult:1, lifeCap:5, magnetSpeedMult:1,
-           darkness:0, poisonLv:0, fruitScoreMult:1, comboMaxMult:COMBO_MAX_MULT, visionBonus:0 }
+           darkness:0, poisonLv:0, fruitScoreMult:1, comboMaxMult:COMBO_MAX_MULT, visionBonus:0,
+           graceMs:100, luckMult:1, growMult:1 }
   };
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
   /* 第一顆蘋果放在正前方讓玩家立刻有目標，第二顆隨機常駐果實；
@@ -1819,9 +1855,11 @@ function startGame(isDaily){
 }
 function shiftTimers(shift){
   ["comboUntil","slowUntil","doubleUntil","magnetUntil","ghostUntil","chiliUntil","lemonUntil",
+   "chiliStart","lemonStart","dodgeSlowUntil","honeyReadyAt","slimSaveReadyAt",
    "invulnUntil","nextGoldAt","nextPowerAt","nextShrinkAt","lastKillAt",
    "mountainUntil","nextStasisAt"]
     .forEach(function(k){ if(G[k]) G[k] += shift; });
+  if(G.grace) G.grace.until += shift; /* 寬限期暫停：剩餘反應時間原樣保留 */
   if(G.gold) G.gold.until += shift;
   if(G.power) G.power.until += shift;
   G.foods.forEach(function(f){ if(f.until) f.until += shift; });
@@ -1963,6 +2001,12 @@ function refreshDailyNote(){
 function queueDir(x, y){
   /* 緩衝期也可預輸入轉向，倒數結束立刻照新方向走 */
   if((state !== "playing" && state !== "buffer") || !G) return;
+  if(G.grace){ /* 寬限期：只接受垂直轉向，最後一次輸入為準（可即時改向） */
+    if(x === -G.dir.x && y === -G.dir.y) return;
+    if(x === G.dir.x && y === G.dir.y) return;
+    G.queue = [{x:x, y:y}];
+    return;
+  }
   var last = G.queue.length ? G.queue[G.queue.length-1] : G.dir;
   if(last.x === -x && last.y === -y) return;
   if(last.x === x && last.y === y) return;
@@ -1981,24 +2025,45 @@ function levelForFoods(foods){
    Lv.5 約 +44%、Lv.10 約 +86%、Lv.20 約 +139%、Lv.30 約 +167%，
    後期速度壓力不消失（速度掌控也只能部分抵銷）。 */
 function levelSpeedMult(level){ return 1 + 2.0 * (1 - Math.exp(-(level - 1) / 16)); }
+/* 水果速度效果遞增式：開始弱（倍率 1.0）、隨時間線性變強到峰值後結束。
+   辣椒 3 秒間隔 ×1.0→×0.62（越衝越快）；檸檬 3.5 秒 ×1.0→×1.4（越走越慢）。 */
+function rampMult(start, until, peak, t){
+  if(!until || t >= until) return 1;
+  var p = (t - start) / Math.max(1, until - start);
+  p = Math.max(0, Math.min(1, p));
+  return 1 + (peak - 1) * p;
+}
 function tickMs(){
   var base = G.daily ? DIFFS.normal.tick : DIFFS[settings.diff].tick;
   var ms = base / levelSpeedMult(G.level);
   var t = now();
-  if(t < G.chiliUntil) ms *= 0.62;
+  if(t < G.chiliUntil) ms *= rampMult(G.chiliStart, G.chiliUntil, 0.62, t);
   if(boosting && canBoost()) ms *= 0.52;
   ms = Math.max(36, ms);
-  /* calmMult（速度掌控）是本局永久被動：存在 G.mods、只有 newGame 重置，
-     升級/死亡重生/暫停都不會清掉。它是「速度倍率」（<1 = 變慢），間隔
-     必須除以它才會變長；放在等級加速與下限之後最後套用，保證同等級下
-     永遠比未選慢完整幅度（Lv.1 = -25%），不被等級加速覆蓋。 */
-  ms /= G.mods.calmMult;
   ms /= G.mods.speedMult;                    /* 狂暴：永久速度 +15%/次 */
   if(t < G.magnetUntil) ms /= G.mods.magnetSpeedMult; /* 磁力過載：磁吸中速度 +20%/次 */
-  if(t < G.lemonUntil) ms *= 1.4;   /* 檸檬：短暫減速好操控 */
+  if(t < G.lemonUntil) ms *= rampMult(G.lemonStart, G.lemonUntil, 1.4, t);
   if(t < G.mountainUntil) ms /= 0.8; /* 不動如山融合：護盾擋撞後 3 秒速度再降 20%（只影響玩家） */
+  if(t < G.dodgeSlowUntil) ms /= 0.8; /* 疾風步融合：閃避成功後 3 秒減速 20% */
   if(t < G.slowUntil) ms *= 1.75;
+  /* 烏龜卡（速度掌控）最後套用在「最終間隔」上：第 1 張速度 -30%
+     （間隔 ×1/0.70）、第 2 張 -41%、第 3 張 -49%、上限 -60%。
+     等級加速（上限 +200%）先算完才乘減速，高等也完整生效、不被稀釋；
+     舊版 -25%/-34% 在高等被等級速度蓋過體感不明顯，故同時加強幅度。 */
+  ms /= G.mods.calmMult;
   return ms;
+}
+/* 目前永久因素下的每格間隔（不含辣椒/檸檬/慢動作/加速等暫時效果），
+   給烏龜晶片與卡面顯示實際數字。 */
+function calmIntervalMs(){
+  var base = G.daily ? DIFFS.normal.tick : DIFFS[settings.diff].tick;
+  return base / levelSpeedMult(G.level) / G.mods.speedMult / G.mods.calmMult;
+}
+function honeyCooldownMs(){
+  var lv = G.skillLv.honey || 0;
+  var cd = Math.max(12000, 24000 - 4000 * Math.max(0, lv - 1));
+  if(G.evolutions.evo_honey) cd = Math.round(cd / 2);
+  return cd;
 }
 /* AI 敵蛇步進節奏獨立於玩家速度：只受等級加速與慢動作（全場減速）影響，
    辣椒/檸檬/速度掌控/狂暴/加速/磁力過載都是玩家自己的速度，不連帶加速或拖慢敵蛇。 */
@@ -2028,8 +2093,15 @@ function scoreGain(base){
   return Math.round(base * totalScoreMult());
 }
 function bumpCombo(extraMs){
-  var t = now();
+  var t = now(), prevCombo = G.combo;
   G.combo = t < G.comboUntil ? Math.min(G.mods.comboMaxMult, G.combo + 1) : 1; /* 連擊大師進化後上限 ×12 */
+  if(G.fusions.fuse_honeyCombo && G.combo > prevCombo && G.combo >= 5 && G.combo % 5 === 0){
+    var honeyBonus = earnCoins(10); /* 蜜糖連擊融合：連擊升到 5 的倍數得金幣（封頂後不重複刷） */
+    if(honeyBonus){
+      G.coinsEarned += honeyBonus;
+      floatText(G.snake[0].x+.5, G.snake[0].y, "🐝 連擊獎勵 +" + honeyBonus + "幣", "#fbbf24");
+    }
+  }
   G.comboUntil = t + G.mods.comboTime + (extraMs || 0);
   if(G.combo > G.maxCombo) G.maxCombo = G.combo;
   if(G.combo > stats.maxCombo) stats.maxCombo = G.combo;
@@ -2053,6 +2125,7 @@ function die(cause){
   /* 護盾被撞掉後的緩衝無敵期：期間再撞牆/障礙/敵蛇/毒圈都不扣護盾或生命，
      避免連撞把護盾一次撞光（撞牆判定也走這裡，不會繞過無敵） */
   if(t < G.invulnUntil) return;
+  G.grace = null;
   if(G.shieldCharges > 0){
     G.shieldCharges--;
     SFX.shield();
@@ -2074,6 +2147,10 @@ function die(cause){
         shieldExtra += " · 🪞 反彈護盾清除 " + cleared + " 顆毒蘑菇";
         ensureFoods();
       }
+    }
+    if(G.fusions.fuse_softBody){ /* 柔韌之軀融合：擋撞同時縮短 1/4 蛇身減壓 */
+      var softCut = cutSnake(Math.floor(G.snake.length / 4));
+      if(softCut) shieldExtra += " · 🪢 柔韌之軀縮短 " + softCut + " 節";
     }
     toast("護盾擋下了致命一擊！" + (G.shieldCharges > 0 ? "（剩 " + G.shieldCharges + " 層）" : "") +
       " · " + (SHIELD_INVULN_MS/1000) + " 秒無敵緩衝" + shieldExtra, shieldExtra ? 2600 : undefined);
@@ -2187,6 +2264,7 @@ function respawn(){
   G.prev = G.snake.map(function(sg){ return {x:sg.x,y:sg.y}; });
   G.dir = placed.dir; G.queue = []; G.grow = 0;
   G.combo = 1; G.comboUntil = 0; G.outsideSince = 0;
+  G.grace = null; G.dodgeSlowUntil = 0;
   G.invulnUntil = now() + 2000;
   ensureFoods();
   toast("重生：身體 " + len + " 節（死亡時 " + deathLen + " 節的一半）· 連擊重置，" +
@@ -2225,16 +2303,24 @@ function cutSnake(n){
   if(cut > 0) G.snake.length -= cut;
   return cancel + cut;
 }
+/* 吃果實成長：縮身大師讓成長節數打折，小數用累積器攤平（不無條件捨去） */
+function addGrow(n){
+  var total = n * G.mods.growMult + (G.growCarry || 0);
+  var whole = Math.floor(total);
+  G.growCarry = total - whole;
+  G.grow += whole;
+}
 function eatFood(kind, cell, viaMagnet){
   var t = now();
   /* 磁力連擊融合：磁吸吸到的果實，連擊時間額外 +1 秒（自己吃到的不算） */
   var magnetBonus = (viaMagnet && G.fusions.fuse_magnetCombo) ? 1000 : 0;
   if(kind === "gold"){
     bumpCombo(magnetBonus);
-    var gv = scoreGain(cell.value || goldBaseScore(G.level));
+    var gv = scoreGain((cell.value || goldBaseScore(G.level)) * (G.evolutions.evo_luck ? 1.5 : 1)); /* 命運之輪：金蘋果基礎分 ×1.5 */
     G.score += gv; G.gold = null; G.foodsEaten++; stats.foods++; stats.golds++;
-    G.grow += 2;
+    addGrow(2);
     G.coinsEarned += earnCoins(cell.coins || goldCoins(G.level));
+    if(G.fusions.fuse_luckyVault) G.coinsEarned += earnCoins(15); /* 幸運金庫融合 */
     SFX.gold();
     burst(cell.x+.5, cell.y+.5, "#fbbf24", 30, 3.2);
     floatText(cell.x+.5, cell.y, "+" + gv + " 金蘋果!", "#fbbf24");
@@ -2253,7 +2339,7 @@ function eatFood(kind, cell, viaMagnet){
        代價是一般果實得分打折（fruitScoreMult）。 */
     bumpCombo(magnetBonus);
     var pv = scoreGain(50 + 25 * (G.mods.poisonLv - 1));
-    G.score += pv; G.foodsEaten++; stats.foods++; G.grow += 1;
+    G.score += pv; G.foodsEaten++; stats.foods++; addGrow(1);
     /* 毒藥鍊金融合：吃毒蘑菇額外得金幣（受金幣收入加成與黃金狂潮影響） */
     var alchemyCoins = G.fusions.fuse_alchemy ? earnCoins(20) : 0;
     if(alchemyCoins) G.coinsEarned += alchemyCoins;
@@ -2275,15 +2361,20 @@ function eatFood(kind, cell, viaMagnet){
     var def = FRUITS[kind] || FRUITS.apple;
     bumpCombo((kind === "berry" ? 2500 : kind === "grape" ? 1200 : 0) + magnetBonus);
     var v = scoreGain(def.score * G.mods.fruitScoreMult); /* 毒抗代價：一般果實打折 */
-    G.score += v; G.foodsEaten++; stats.foods++; G.grow += def.grow;
+    G.score += v; G.foodsEaten++; stats.foods++; addGrow(def.grow);
     if(def.coins) G.coinsEarned += earnCoins(def.coins);
+    var rareBonus = 0;
+    if(G.fusions.fuse_luckyVault && (kind === "watermelon" || kind === "star")){
+      rareBonus = earnCoins(15); G.coinsEarned += rareBonus; /* 幸運金庫融合 */
+    }
     var suffix = "";
     /* 辣椒加速與檸檬減速互斥：後吃的效果取代先前的，不疊加成怪速度 */
-    if(kind === "chili"){ G.chiliUntil = t + 3000; G.lemonUntil = 0; suffix = "衝刺!"; SFX.chili(); }
-    else if(kind === "lemon"){ G.lemonUntil = t + 3500; G.chiliUntil = 0; suffix = "減速"; SFX.berry(); }
+    if(kind === "chili"){ G.chiliStart = t; G.chiliUntil = t + 3000; G.lemonUntil = 0; G.lemonStart = 0; suffix = "衝刺遞增!"; SFX.chili(); }
+    else if(kind === "lemon"){ G.lemonStart = t; G.lemonUntil = t + 3500; G.chiliUntil = 0; G.chiliStart = 0; suffix = "減速遞增"; SFX.berry(); }
     else if(kind === "star"){ G.invulnUntil = Math.max(G.invulnUntil, t + 3000); suffix = "無敵!"; SFX.gold(); }
     else if(kind === "berry" || kind === "grape" || kind === "watermelon") SFX.berry();
     else SFX.eat();
+    if(rareBonus) suffix += " 🧧+" + rareBonus + "幣";
     burst(cell.x+.5, cell.y+.5, def.color, kind === "star" ? 34 : 18, 2.6);
     floatText(cell.x+.5, cell.y, "+" + v + " " + def.name + suffix, def.color);
   }
@@ -2341,7 +2432,11 @@ function skillMaxed(id){
      被撞掉後卡片回來、選了直接補滿。 */
   if(id === "shield") return lv >= MAX_SHIELD && G.shieldCharges >= MAX_SHIELD;
   if(id === "double") return lv >= 4;
-  if(id === "calm") return G.mods.calmMult <= 0.46;
+  if(id === "calm") return G.mods.calmMult <= 0.41; /* -60% 封頂 */
+  if(id === "feather") return lv >= 3;
+  if(id === "luck") return lv >= 4;
+  if(id === "honey") return lv >= 3;
+  if(id === "slim") return lv >= 4;
   if(TRADE_POOL.some(function(x){ return x.id === id; })){
     if(id === "glass" && G.mods.lifeCap <= 2) return true;
     if(id === "overload" && G.mods.magnetRange >= MAGNET_MAX_RANGE) return true; /* 半徑已封頂，換了只剩代價 */
@@ -2377,10 +2472,26 @@ function skillDesc(s){
       (m.doubleTime/1000) + " → " + (m.doubleTime/1000 + 2) +
       " 秒，立刻啟動（已啟動只延長）。總倍率上限 ×" + MAX_SCORE_MULT + "。";
     case "calm": {
-      var next = m.calmMult * (lv === 0 ? 0.75 : 0.88);
-      return "速度永久 -" + Math.round((1 - m.calmMult) * 100) + "% → -" +
-        Math.round((1 - next) * 100) + "%（本局被動，死亡/升級不消失）。";
+      var next = Math.max(0.40, m.calmMult * (lv === 0 ? 0.70 : 0.85));
+      var msNow = calmIntervalMs(), msNext = msNow * m.calmMult / next;
+      return "最終速度永久 -" + Math.round((1 - m.calmMult) * 100) + "% → -" +
+        Math.round((1 - next) * 100) + "%（作用在最終間隔，高等也完整生效；目前每格約 " +
+        Math.round(msNow) + " → " + Math.round(msNext) + "ms）。";
     }
+    case "feather": return "撞擊轉向寬限 " + (m.graceMs/1000).toFixed(2) + " → " +
+      (Math.min(350, m.graceMs + 50)/1000).toFixed(2) +
+      " 秒（蛇頭紅閃期間轉向安全方向免死、不扣護盾）。";
+    case "luck": return "稀有果實（西瓜／星星果）權重 +" +
+      Math.round((m.luckMult - 1) * 100) + "% → +" +
+      Math.round((m.luckMult + LUCK_GAIN[Math.min(lv, 3)] - 1) * 100) +
+      "%，金蘋果出現間隔縮短（重選收益遞減）。";
+    case "honey": return "連擊時間到時保留 " +
+      (G.evolutions.evo_honey ? "2/3" : "一半") + "連擊並延長 2 秒（冷卻 " +
+      Math.round(Math.max(12000, 24000 - 4000 * lv) / (G.evolutions.evo_honey ? 2000 : 1000)) +
+      " 秒）。";
+    case "slim": return "立刻縮短 10% 蛇身；吃果實成長節數 -" +
+      Math.round((1 - m.growMult) * 100) + "% → -" +
+      Math.round((1 - m.growMult * 0.85) * 100) + "%（小數累積，不無條件捨去）。";
     case "score": return "本局所有得分 +" + Math.round((m.scoreMult - 1) * 100) + "% → +" +
       Math.round((m.scoreMult - 1) * 100 + diminishingPct(15, lv)) +
       "%（本次 +" + diminishingPct(15, lv) + "%，重選遞減）。總倍率上限 ×" + MAX_SCORE_MULT + "。";
@@ -2419,11 +2530,24 @@ function skillDesc(s){
     case "fuse_alchemy": return "吃毒蘑菇額外得 20 金幣（受金幣加成影響）。立刻得 30 金幣起跳。";
     case "fuse_nightHunter": return "夜行視野 +2 格、磁吸範圍 " + m.magnetRange + " → " +
       Math.min(MAGNET_MAX_RANGE, m.magnetRange + 1) + " 格（上限 " + MAGNET_MAX_RANGE + " 格）。立刻啟動磁吸。";
+    case "fuse_windStep": return "撞擊轉向寬限 " + (m.graceMs/1000).toFixed(2) + " → " +
+      (Math.min(350, m.graceMs + 100)/1000).toFixed(2) +
+      " 秒；閃避成功後 3 秒速度再降 20%，穩住走位。";
+    case "fuse_luckyVault": return "吃西瓜／星星果／金蘋果額外 +15 金幣（受金幣收入加成影響）。立刻得 30 金幣起跳。";
+    case "fuse_honeyCombo": return "連擊每升到 5 的倍數（×5／×10…）額外得 10 金幣（受金幣加成影響）。";
+    case "fuse_softBody": return "護盾擋下致命撞擊時，同時縮短 1/4 蛇身減壓。立刻補 1 層護盾。";
     /* 進化卡：選滿 3 次的質變，每局最多 1 次 */
     case "evo_magnet": return "磁吸進化：同時吸道具與食物光點，貼到蛇身就吸收（護盾/加命滿了照樣轉金幣）。立刻啟動磁吸。";
     case "evo_shield": return "護盾進化：擋下致命撞擊時，清除周圍 3 格內的毒蘑菇。立刻補 1 層護盾。";
     case "evo_combo": return "連擊進化：連擊倍率上限 ×" + m.comboMaxMult + " → ×12（總得分倍率仍封頂 ×" + MAX_SCORE_MULT + "）。";
     case "evo_calm": return "速度掌控進化：每 30 秒自動全場慢動作 3 秒（敵蛇也變慢）。立刻觸發一次。";
+    case "evo_feather": return "輕盈羽毛進化：寬限 " + (m.graceMs/1000).toFixed(2) + " → " +
+      (Math.min(350, m.graceMs + 50)/1000).toFixed(2) +
+      " 秒；閃避成功後 1.2 秒無敵、連擊時間 +2 秒。";
+    case "evo_luck": return "幸運草進化：稀有果實（西瓜／星星果）權重再翻倍，金蘋果基礎分 ×1.5、出現間隔再縮短。";
+    case "evo_honey": return "蜂蜜護連進化：連擊中斷保留 2/3（原一半），冷卻減半（" +
+      Math.round(honeyCooldownMs()/1000) + " → " + Math.round(honeyCooldownMs()/2000) + " 秒）。";
+    case "evo_slim": return "縮身大師進化：咬到自己時自動縮短 5 節免死並獲得 1 秒無敵（30 秒冷卻）。";
     case "evo_double": return "雙倍分進化：固定 ×" + m.doubleMult + " → ×3，時長 " +
       (m.doubleTime/1000) + " → " + (Math.max(3000, Math.round(m.doubleTime/2))/1000) +
       " 秒。立刻啟動（總倍率仍封頂 ×" + MAX_SCORE_MULT + "）。";
@@ -2506,9 +2630,25 @@ function pickSkill(id){
       G.doubleUntil = Math.max(now() + G.mods.doubleTime, G.doubleUntil + 2000);
       toast("✖️ 雙倍分 Lv." + lv + "：固定 ×" + G.mods.doubleMult + " · 時長 " +
         (G.mods.doubleTime/1000) + " 秒，立刻啟動"); break;
-    case "calm": G.mods.calmMult = Math.max(0.45, G.mods.calmMult * (lv === 1 ? 0.75 : 0.88));
-      toast("🐢 速度掌控 Lv." + lv + "：移動速度永久 -" +
-        Math.round((1 - G.mods.calmMult) * 100) + "%（本局全程生效）"); break;
+    case "calm": G.mods.calmMult = Math.max(0.40, G.mods.calmMult * (lv === 1 ? 0.70 : 0.85));
+      toast("🐢 速度掌控 Lv." + lv + "：最終速度永久 -" +
+        Math.round((1 - G.mods.calmMult) * 100) + "%，目前約 " +
+        Math.round(calmIntervalMs()) + "ms/格（高等也完整生效）"); break;
+    case "feather": G.mods.graceMs = Math.min(350, G.mods.graceMs + 50);
+      toast("🪶 輕盈羽毛 Lv." + lv + "：撞擊寬限 " + (G.mods.graceMs/1000).toFixed(2) + " 秒"); break;
+    case "luck": G.mods.luckMult += LUCK_GAIN[Math.min(lv - 1, 3)];
+      if(!G.gold) G.nextGoldAt = Math.min(G.nextGoldAt, now() + 5000);
+      toast("🍀 幸運草 Lv." + lv + "：稀有果實權重 +" +
+        Math.round((G.mods.luckMult - 1) * 100) + "%，金蘋果更常出現"); break;
+    case "honey":
+      toast("🍯 蜂蜜護連 Lv." + lv + "：連擊中斷保留" +
+        (G.evolutions.evo_honey ? " 2/3" : "一半") + "（冷卻 " +
+        Math.round(honeyCooldownMs()/1000) + " 秒）"); break;
+    case "slim": { G.mods.growMult *= 0.85;
+      var slimCut = cutSnake(Math.floor(G.snake.length / 10));
+      toast("📏 縮身大師 Lv." + lv + "：成長節數 -" +
+        Math.round((1 - G.mods.growMult) * 100) + "%" +
+        (slimCut ? "，立刻縮短 " + slimCut + " 節" : "")); break; }
     case "score": G.mods.scoreMult += diminishingPct(15, lv - 1) / 100;
       toast("⭐ 得分強化 Lv." + lv + "：所有得分 +" + Math.round((G.mods.scoreMult - 1) * 100) +
         "%（本次 +" + diminishingPct(15, lv - 1) + "%，總倍率上限 ×" + MAX_SCORE_MULT + "）"); break;
@@ -2575,6 +2715,18 @@ function pickSkill(id){
       G.mods.magnetRange = Math.min(MAGNET_MAX_RANGE, G.mods.magnetRange + 1);
       G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
       specialBanner = ["🧬 融合成功！暗夜獵手", "視野 +2 格 · 磁吸範圍 " + G.mods.magnetRange + " 格已啟動"]; break;
+    case "fuse_windStep": G.fusions[id] = true;
+      G.mods.graceMs = Math.min(350, G.mods.graceMs + 100);
+      specialBanner = ["🧬 融合成功！疾風步", "撞擊寬限 " + (G.mods.graceMs/1000).toFixed(2) + " 秒 · 閃避成功後 3 秒減速 20%"]; break;
+    case "fuse_luckyVault": { G.fusions[id] = true;
+      var vaultStart = earnCoins(30);
+      G.coinsEarned += vaultStart;
+      specialBanner = ["🧬 融合成功！幸運金庫", "稀有果實額外 +15 金幣 · 立刻得 " + vaultStart + " 金幣"]; break; }
+    case "fuse_honeyCombo": G.fusions[id] = true;
+      specialBanner = ["🧬 融合成功！蜜糖連擊", "連擊每升到 5 的倍數，額外得 10 金幣"]; break;
+    case "fuse_softBody": G.fusions[id] = true;
+      G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + 1);
+      specialBanner = ["🧬 融合成功！柔韌之軀", "護盾擋撞縮短 1/4 蛇身 · 護盾 " + G.shieldCharges + " 層"]; break;
     /* ---- 進化：選滿 3 次的質變，每局最多 1 次 ---- */
     case "evo_magnet": G.evolutions[id] = true;
       G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
@@ -2595,6 +2747,16 @@ function pickSkill(id){
       var remainHalf = G.doubleUntil > now() ? (G.doubleUntil - now()) / 2 : 0;
       G.doubleUntil = now() + Math.max(G.mods.doubleTime, remainHalf);
       specialBanner = ["⬆ 進化！三倍時刻", "得分 ×3 · 時長 " + (G.mods.doubleTime/1000) + " 秒已啟動"]; break; }
+    case "evo_feather": G.evolutions[id] = true;
+      G.mods.graceMs = Math.min(350, G.mods.graceMs + 50);
+      specialBanner = ["⬆ 進化！御風而行", "寬限 " + (G.mods.graceMs/1000).toFixed(2) + " 秒 · 閃避成功 1.2 秒無敵＋連擊 +2 秒"]; break;
+    case "evo_luck": G.evolutions[id] = true;
+      if(!G.gold) G.nextGoldAt = Math.min(G.nextGoldAt, now() + 4000);
+      specialBanner = ["⬆ 進化！命運之輪", "稀有果實權重翻倍 · 金蘋果基礎分 ×1.5"]; break;
+    case "evo_honey": G.evolutions[id] = true;
+      specialBanner = ["⬆ 進化！永恆甜蜜", "連擊中斷保留 2/3 · 冷卻減半（" + Math.round(honeyCooldownMs()/1000) + " 秒）"]; break;
+    case "evo_slim": G.evolutions[id] = true;
+      specialBanner = ["⬆ 進化！蛇形走位", "咬到自己自動縮短 5 節免死（30 秒冷卻）"]; break;
   }
   if(specialBanner) banner(specialBanner[0], specialBanner[1]);
   SFX.power();
@@ -2813,36 +2975,96 @@ function magnetPull(){
   return absorbMagnetFoods();
 }
 
+/* ---------- 撞擊寬限（0.1 秒反應時間） ----------
+   致命撞擊（牆／障礙／自己／敵蛇）判定前先進入寬限期：全場短暫凍結、
+   蛇頭紅閃＋警告音，玩家在寬限內轉向安全方向即免死繼續，不扣護盾；
+   超時才走原本 die()（護盾優先擋、再扣命）。幽靈／無敵／禪模式穿牆
+   優先序不變（那些狀態根本不進寬限）。AI 敵蛇不適用寬限（AI 本身會
+   避牆），但玩家寬限期間 AI 一併凍結，不趁機偷襲。 */
+function fatalCause(cell){
+  if(cell.x < 0 || cell.y < 0 || cell.x >= COLS || cell.y >= ROWS) return "撞牆";
+  for(var i=0;i<G.obstacles.length;i++)
+    if(G.obstacles[i].x===cell.x && G.obstacles[i].y===cell.y) return "撞上障礙";
+  var bodyEnd = G.grow > 0 ? G.snake.length : G.snake.length - 1;
+  for(var j=1;j<bodyEnd;j++)
+    if(G.snake[j].x===cell.x && G.snake[j].y===cell.y) return "咬到自己";
+  for(var a=0;a<G.ais.length;a++){
+    var ai = G.ais[a];
+    if(!ai.alive) continue;
+    for(var b=0;b<ai.segs.length;b++){
+      if(ai.segs[b].x===cell.x && ai.segs[b].y===cell.y){
+        if(b === 0 && G.snake.length >= ai.segs.length) continue; /* 頭對頭且較長：敵蛇死，不是致命 */
+        return "撞上敵蛇 " + ai.name;
+      }
+    }
+  }
+  return null;
+}
+function wrapCell(cell){
+  if((settings.mode === "zen" && !G.daily) || now() < G.ghostUntil){
+    cell.x = (cell.x + COLS) % COLS;
+    cell.y = (cell.y + ROWS) % ROWS;
+  }
+  return cell;
+}
+function startGraceOrDie(cause){
+  var t = now();
+  if(cause === "咬到自己" && G.evolutions.evo_slim && t >= G.slimSaveReadyAt){
+    G.slimSaveReadyAt = t + 30000; /* 蛇形走位進化：自動縮短免死 */
+    var cut = cutSnake(5);
+    G.invulnUntil = Math.max(G.invulnUntil, t + 1000);
+    SFX.shield(); shake = Math.max(shake, 4);
+    toast("🐍 蛇形走位！自動縮短 " + cut + " 節免於咬到自己（30 秒冷卻）", 2200);
+    return;
+  }
+  if(G.grace) return; /* 已在寬限期：期限不延長 */
+  G.grace = { until: t + G.mods.graceMs, cause: cause };
+  SFX.grace();
+  shake = Math.max(shake, 3);
+  floatText(G.snake[0].x+.5, G.snake[0].y, "⚠ 轉向!", "#f87171");
+}
+function tryGraceEscape(){
+  while(G.queue.length){
+    var d = G.queue[0];
+    if((d.x === G.dir.x && d.y === G.dir.y) ||
+       (d.x === -G.dir.x && d.y === -G.dir.y)){ G.queue.shift(); continue; }
+    var cell = wrapCell({ x:G.snake[0].x + d.x, y:G.snake[0].y + d.y });
+    if(fatalCause(cell)) return false; /* 轉向格也不安全：等玩家改向或超時 */
+    var t = now(), rest = G.queue.slice(1);
+    G.grace = null; G.queue = []; G.dir = d; acc = 0;
+    if(G.evolutions.evo_feather){ /* 御風而行：閃避成功獎勵 */
+      G.invulnUntil = Math.max(G.invulnUntil, t + 1200);
+      if(G.combo > 1) G.comboUntil += 2000;
+    }
+    if(G.fusions.fuse_windStep) G.dodgeSlowUntil = t + 3000; /* 疾風步：閃避後減速 */
+    floatText(G.snake[0].x+.5, G.snake[0].y, "閃避!", "#22d3ee");
+    burst(G.snake[0].x+.5, G.snake[0].y+.5, "#22d3ee", 14, 2.4);
+    step(); /* 立刻往安全方向移動一格 */
+    if(state === "playing" && rest.length) G.queue = rest.concat(G.queue);
+    return true;
+  }
+  return false;
+}
+
 /* ---------- 主步進 ---------- */
 function step(){
   var t = now();
   if(G.queue.length) G.dir = G.queue.shift();
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
   var ghost = t < G.ghostUntil;
-  var head = { x:G.snake[0].x + G.dir.x, y:G.snake[0].y + G.dir.y };
+  var head = wrapCell({ x:G.snake[0].x + G.dir.x, y:G.snake[0].y + G.dir.y });
   var invuln = t < G.invulnUntil || ghost;
-  if(settings.mode === "zen" && !G.daily || ghost){
-    head.x = (head.x + COLS) % COLS;
-    head.y = (head.y + ROWS) % ROWS;
-  } else if(head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS){
+  if(head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS){
     if(invuln) return; /* 無敵緩衝中撞牆不扣護盾/生命，原地等玩家轉向 */
-    die("撞牆"); return;
+    startGraceOrDie("撞牆"); return; /* 先給 0.1 秒轉向寬限，超時才死亡 */
   }
   if(!invuln){
-    for(var i=0;i<G.obstacles.length;i++)
-      if(G.obstacles[i].x===head.x && G.obstacles[i].y===head.y){ die("撞上障礙"); return; }
-    var bodyEnd = G.grow > 0 ? G.snake.length : G.snake.length - 1;
-    for(var j=1;j<bodyEnd;j++)
-      if(G.snake[j].x===head.x && G.snake[j].y===head.y){ die("咬到自己"); return; }
-    for(var a=0;a<G.ais.length;a++){
+    var cause = fatalCause(head);
+    if(cause){ startGraceOrDie(cause); return; }
+    for(var a=0;a<G.ais.length;a++){ /* 頭對頭且玩家較長：擊殺敵蛇 */
       var ai = G.ais[a];
-      if(!ai.alive) continue;
-      for(var b=0;b<ai.segs.length;b++){
-        if(ai.segs[b].x===head.x && ai.segs[b].y===head.y){
-          if(b === 0 && G.snake.length >= ai.segs.length){ killAI(ai, true); }
-          else { die("撞上敵蛇 " + ai.name); return; }
-        }
-      }
+      if(ai.alive && ai.segs.length && ai.segs[0].x===head.x && ai.segs[0].y===head.y &&
+         G.snake.length >= ai.segs.length) killAI(ai, true);
     }
   }
   G.snake.unshift(head);
@@ -2898,7 +3120,16 @@ function timers(){
   var t = now();
   if(state !== "playing") return;
   G.elapsed = t - G.startedAt;
-  if(G.combo > 1 && t >= G.comboUntil){ G.combo = 1; updateHUD(); }
+  if(G.combo > 1 && t >= G.comboUntil){
+    if((G.skillLv.honey || 0) > 0 && G.combo >= 3 && t >= G.honeyReadyAt){
+      /* 蜂蜜護連：連擊中斷保留一半（進化 2/3）並延長 2 秒，有冷卻 */
+      G.combo = Math.max(2, Math.ceil(G.combo * (G.evolutions.evo_honey ? 2/3 : 1/2)));
+      G.comboUntil = t + 2000;
+      G.honeyReadyAt = t + honeyCooldownMs();
+      floatText(G.snake[0].x+.5, G.snake[0].y, "🍯 連擊保留 ×" + G.combo, "#fbbf24");
+    } else G.combo = 1;
+    updateHUD();
+  }
   $("comboFill").style.width = G.combo > 1
     ? Math.min(100, Math.max(0,(G.comboUntil - t)/G.mods.comboTime*100)) + "%" : "0%";
   if(G.evolutions.evo_calm && G.nextStasisAt && t >= G.nextStasisAt){
@@ -3184,6 +3415,22 @@ function draw(alpha, t){
       ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.arc(hx, hy, cell * (.72 + si * .16), 0, Math.PI*2); ctx.stroke();
     }
+    ctx.restore();
+  }
+  if(G.grace){ /* 寬限期：蛇頭紅白閃爍環（弧長 = 剩餘反應時間）＋驚嘆號 */
+    var gFrac = Math.max(0, Math.min(1, (G.grace.until - t) / G.mods.graceMs));
+    ctx.save();
+    ctx.strokeStyle = ((t/60)|0) % 2 ? "#ef4444" : "#ffffff";
+    ctx.lineWidth = 3.4;
+    ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(hx, hy, cell*.92, -Math.PI/2, -Math.PI/2 + Math.PI*2*gFrac);
+    ctx.stroke();
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = "#f87171";
+    ctx.font = "900 " + Math.max(14, cell*.72) + "px 'Noto Sans TC', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("!", hx, hy - cell*1.02);
     ctx.restore();
   }
   if(state === "buffer"){
@@ -3695,7 +3942,15 @@ function frame(ts){
     if(now() >= bufferUntil) endBuffer();
     else updateBufferCount(now());
   }
-  if(state === "playing" && G){
+  if(state === "playing" && G && G.grace){
+    /* 寬限期全場凍結（玩家與 AI 都停）：轉向安全格即閃避，超時才 die() */
+    if(!tryGraceEscape() && state === "playing" && G.grace && now() >= G.grace.until){
+      var graceCause = G.grace.cause;
+      G.grace = null;
+      die(graceCause);
+    }
+    acc = 0;
+  } else if(state === "playing" && G){
     acc += dt;
     var ms = tickMs(), guard = 0;
     while(acc >= ms && state === "playing" && guard < 6){
