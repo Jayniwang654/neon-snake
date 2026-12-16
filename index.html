@@ -123,7 +123,11 @@
     box-shadow:0 0 26px rgba(34,211,238,.32), 0 0 60px rgba(167,139,250,.2), 0 18px 40px rgba(0,0,0,.55);
     transition:background .4s ease;
   }
-  canvas#game{ display:block; width:100%; height:100%; border-radius:15px; background:#070b18; touch-action:none; }
+  /* canvas 絕對定位填滿棋盤框：框高由版面（正方形/選單面板）決定，
+     不被 canvas 固有尺寸反過來撐高（選單→開局切換時尤其重要） */
+  canvas#game{ position:absolute; inset:3px; display:block;
+    width:calc(100% - 6px); height:calc(100% - 6px);
+    border-radius:15px; background:#070b18; touch-action:none; }
   /* 狀態欄固定兩列高度：晶片改圖示+短數字、只顯示啟動中的狀態，
      全部狀態同時啟動也完整顯示，不橫向滑動、不推擠下方方向鍵（位置固定）。
      限時狀態的進度條改晶片底邊細條，不占文字寬度。 */
@@ -194,6 +198,9 @@
   .btn.ghost:hover{ border-color:var(--cyan); color:var(--cyan); }
   .btn.gold{ background:linear-gradient(90deg,#fbbf24,#f97316); box-shadow:0 0 20px rgba(251,191,36,.5); }
   .btn-row{ display:flex; flex-wrap:wrap; gap:9px; justify-content:center; }
+  .menu-daily-note{ color:var(--gold) !important; font-size:13px !important; font-weight:700; line-height:1.55 !important; }
+  .menu-daily-note[hidden]{ display:none; }
+  .menu-daily-note b{ color:#fde68a; }
   .menu-entries{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
   .menu-entries button{
     border:1.5px solid var(--line); background:rgba(13,20,46,.85); color:var(--text);
@@ -433,7 +440,9 @@
     .skill-card .ds{ font-size:11px; line-height:1.45; }
     .skill-card .key{ display:none; }
 
-    /* ---------- 遊玩中一屏佈局＋精簡大字計分板（body.in-game，JS 依狀態切換） ----------
+    /* ---------- 一屏佈局＋精簡大字計分板（JS 依狀態切換 body class/data-state） ----------
+       精簡計分板所有畫面共用（主選單/遊玩/暫停/結算一致）：第一列大字
+       分數/生命/等級/連擊，第二列最高分/金幣小字。
        計分板＋棋盤＋狀態欄＋方向鍵全部塞進 100dvh，不捲動、不被工具列遮擋：
        版面鎖定 100dvh、側欄（模式/難度遊玩中已鎖定）隱藏，棋盤邊長取
        「內容寬」與「扣除計分板/通知/狀態欄/方向鍵後的可用高」較小者，
@@ -448,43 +457,43 @@
     body.in-game .stage{ flex:1 1 auto; min-height:0; }
     body.in-game .board-col{ height:100%; justify-content:center; }
     body.in-game .side{ display:none; }
-    body.in-game .hud{
+    .hud{
       flex:0 0 auto;
       grid-template-columns:minmax(0,1.9fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.9fr);
       grid-template-areas:"score lives level combo" "best best coins coins";
       row-gap:4px; padding:7px 4px 6px; margin-bottom:6px;
       box-shadow:0 10px 28px rgba(0,0,0,.55), 0 0 18px rgba(34,211,238,.18);
     }
-    body.in-game .stat{ padding:1px 8px; }
-    body.in-game .stat.score{ padding-left:10px; }
-    body.in-game .stat .label{ font-size:10px; line-height:1.2; letter-spacing:.1em; color:#a7b1de; }
+    .stat{ padding:1px 8px; }
+    .stat.score{ padding-left:10px; }
+    .stat .label{ font-size:10px; line-height:1.2; letter-spacing:.1em; color:#a7b1de; }
     /* 字級同時受寬與高限制，矮螢幕不把計分板撐高 */
-    body.in-game .stat.score .value{ font-size:clamp(26px,min(9vw,4.9dvh),36px); line-height:1.08; }
-    body.in-game .stat.score .value.d5{ font-size:clamp(26px,8.4vw,33px); }
-    body.in-game .stat.score .value.d6{ font-size:clamp(24px,7.6vw,30px); }
-    body.in-game .stat.score .value.d7{ font-size:clamp(21px,6.6vw,26px); }
-    body.in-game .stat.score .value.d8{ font-size:clamp(19px,5.8vw,23px); }
-    body.in-game .stat.score .value.d9{ font-size:clamp(16px,5vw,20px); }
-    body.in-game .stat.score .value.d10{ font-size:clamp(15px,4.5vw,18px); }
-    body.in-game .lives{ font-size:clamp(20px,6vw,26px); line-height:1.15; }
-    body.in-game .stat.level .value{ font-size:clamp(22px,6.4vw,28px); line-height:1.08; }
-    /* 遊玩中等級欄窄，進度改只看下方進度條（顆數在選單版仍顯示） */
-    body.in-game .level-prog{ display:none; }
-    body.in-game .stat.combo{ border-top:0; padding-top:1px; }
-    body.in-game .stat.combo .value{ font-size:clamp(20px,6vw,26px); line-height:1.08; }
-    body.in-game .level-bar, body.in-game .combo-bar{ margin-top:3px; }
+    .stat.score .value{ font-size:clamp(26px,min(9vw,4.9dvh),36px); line-height:1.08; }
+    .stat.score .value.d5{ font-size:clamp(26px,8.4vw,33px); }
+    .stat.score .value.d6{ font-size:clamp(24px,7.6vw,30px); }
+    .stat.score .value.d7{ font-size:clamp(21px,6.6vw,26px); }
+    .stat.score .value.d8{ font-size:clamp(19px,5.8vw,23px); }
+    .stat.score .value.d9{ font-size:clamp(16px,5vw,20px); }
+    .stat.score .value.d10{ font-size:clamp(15px,4.5vw,18px); }
+    .lives{ font-size:clamp(20px,6vw,26px); line-height:1.15; }
+    .stat.level .value{ font-size:clamp(22px,6.4vw,28px); line-height:1.08; }
+    /* 等級欄窄，進度改只看下方進度條 */
+    .level-prog{ display:none; }
+    .stat.combo{ border-top:0; padding-top:1px; }
+    .stat.combo .value{ font-size:clamp(20px,6vw,26px); line-height:1.08; }
+    .level-bar, .combo-bar{ margin-top:3px; }
     /* 第二列：最高分 / 金幣標籤與數字同行小字，略淡化但仍可辨識 */
-    body.in-game .stat.best, body.in-game .stat.coins{
+    .stat.best, .stat.coins{
       flex-direction:row; align-items:baseline; justify-content:flex-start; gap:7px;
       padding-top:5px; opacity:.82;
     }
-    body.in-game .stat.best{ padding-left:10px; }
-    body.in-game .stat.best .value, body.in-game .stat.coins .value{ font-size:13px; line-height:1.2; }
-    body.in-game .stat.best .value.d6, body.in-game .stat.coins .value.d6{ font-size:13px; }
-    body.in-game .stat.best .value.d7, body.in-game .stat.coins .value.d7{ font-size:12.5px; }
-    body.in-game .stat.best .value.d8, body.in-game .stat.coins .value.d8{ font-size:12px; }
-    body.in-game .stat.best .value.d9, body.in-game .stat.coins .value.d9{ font-size:11.5px; }
-    body.in-game .stat.best .value.d10, body.in-game .stat.coins .value.d10{ font-size:11px; }
+    .stat.best{ padding-left:10px; }
+    .stat.best .value, .stat.coins .value{ font-size:13px; line-height:1.2; }
+    .stat.best .value.d6, .stat.coins .value.d6{ font-size:13px; }
+    .stat.best .value.d7, .stat.coins .value.d7{ font-size:12.5px; }
+    .stat.best .value.d8, .stat.coins .value.d8{ font-size:12px; }
+    .stat.best .value.d9, .stat.coins .value.d9{ font-size:11.5px; }
+    .stat.best .value.d10, .stat.coins .value.d10{ font-size:11px; }
     /* 周邊高度全部固定/可算，棋盤吃剩下的高度，保證一屏不捲動。
        棋盤可用高 = 100dvh −（上距6＋計分板≤88＋通知32＋欄距12＋狀態欄50
        ＋方向鍵間距12）− 方向鍵三列高 − 底部安全區（系統導覽列/分頁列）；
@@ -493,7 +502,7 @@
     body.in-game .board-col{ gap:6px; }
     body.in-game .board-frame{
       flex:0 0 auto;
-      width:min(100%, calc(100dvh - 200px - 3 * clamp(46px, 7dvh, 56px)
+      width:min(100%, calc(100dvh - 204px - 3 * clamp(46px, 7dvh, 56px)
         - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px)), 640px);
     }
     body.in-game .fx-row{ height:50px; flex-basis:50px; }
@@ -501,12 +510,140 @@
     body.in-game .pad{ width:min(100%,380px); margin-top:0; }
     body.in-game .pad-grid{ gap:6px; }
     body.in-game .pad button{ height:clamp(46px, 7dvh, 56px); }
+
+    /* ---------- 主選單 / 結算一屏（與遊玩中同一套精簡計分板） ----------
+       版面鎖定 100dvh 不捲動：計分板＋通知條＋主面板（選單覆蓋層，
+       吃掉剩餘高度）＋模式/難度選擇列。方向鍵與狀態欄在選單/結算
+       用不到，隱藏把高度還給主面板；側欄只留模式/難度兩張卡，
+       商店/成就/排行榜/每日挑戰在主面板按鈕列（結算亦同）。
+       360×640：計分板約86＋通知32＋模式/難度約126，主面板約370，
+       標題/ID/開始/入口列/說明全部完整顯示。 */
+    body[data-state="menu"], body[data-state="over"]{ overflow:hidden; }
+    body[data-state="menu"] .wrap, body[data-state="over"] .wrap{
+      height:100dvh; display:flex; flex-direction:column;
+      padding:6px 6px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px);
+    }
+    body[data-state="menu"] .notice-bar, body[data-state="over"] .notice-bar{
+      height:28px; margin-bottom:4px; flex:0 0 auto; }
+    body[data-state="menu"] .stage, body[data-state="over"] .stage{
+      flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; }
+    body[data-state="menu"] .board-col, body[data-state="over"] .board-col{
+      flex:1 1 auto; min-height:0; width:100%; gap:0; }
+    /* 主面板高度吃剩餘空間（非正方形），覆蓋層內容置中；
+       底下棋盤預覽被覆蓋層遮住，開局即回到正方形棋盤 */
+    body[data-state="menu"] .board-frame, body[data-state="over"] .board-frame{
+      flex:1 1 auto; min-height:0; width:min(100%,640px); aspect-ratio:auto; }
+    body[data-state="menu"] .fx-row, body[data-state="over"] .fx-row,
+    body[data-state="menu"] .pad, body[data-state="over"] .pad{ display:none; }
+    body[data-state="menu"] .side, body[data-state="over"] .side{
+      flex:0 0 auto; gap:8px; }
+    body[data-state="menu"] .side .action-row, body[data-state="over"] .side .action-row,
+    body[data-state="menu"] .menu-card, body[data-state="over"] .menu-card,
+    body[data-state="menu"] .legend-card, body[data-state="over"] .legend-card,
+    body[data-state="menu"] .keys-card, body[data-state="over"] .keys-card{ display:none; }
+    .mode-card, .diff-card{ padding:7px 9px 8px; }
+    .mode-card h3, .diff-card h3{ font-size:10.5px; letter-spacing:.14em; margin-bottom:5px; }
+    .mode-card .seg, .diff-card .seg{ flex-wrap:nowrap; gap:5px; }
+    .mode-card .seg button, .diff-card .seg button{
+      flex:1 1 0; min-width:0; min-height:40px; padding:5px 1px;
+      font-size:12.5px; white-space:nowrap; }
+    .mode-card .seg button small, .diff-card .seg button small{ display:none; }
+
+    /* 覆蓋層按鈕列一列排完不換行（選單入口/暫停/結算） */
+    .menu-entries{ flex-wrap:nowrap; width:100%; max-width:460px; }
+    .menu-entries button{
+      flex:1 1 0; min-width:0; padding:7px 2px; font-size:12.5px;
+      min-height:40px; white-space:nowrap; }
+    .overlay .btn-row{ flex-wrap:nowrap; width:100%; max-width:460px; }
+    .overlay .btn-row .btn{
+      flex:1 1 0; min-width:0; padding:10px 6px; font-size:15px; white-space:nowrap; }
+    .overlay .btn-row .btn.ghost{ font-size:13.5px; padding:10px 4px; }
+    .menu-hint{ font-size:11.5px !important; line-height:1.55; }
+    .menu-daily-note{ font-size:12px !important; }
+    #overOverlay .big-score{ font-size:clamp(34px,9.5vw,46px); }
+    /* 結算統計標籤/數字上下排，大數字不被省略號裁切 */
+    .over-stats{ width:100%; grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:6px 8px; font-size:12.5px; }
+    .over-stats span{ text-align:center; overflow:visible; }
+    .over-stats b{ display:block; margin-left:0; font-size:15px; }
+    .toast{ font-size:12px; padding:5px 10px; max-width:calc(100vw - 12px); }
+    .banner{ max-width:calc(100vw - 12px); padding:5px 12px; }
+
+    /* ---------- 面板（商店/成就/排行榜）手機一屏 ----------
+       面板高度上限 100dvh-16，內容密度提高到全部塞得下不捲動：
+       商店兩欄、成就三欄小磚（圖示省略，名稱/說明/進度/獎勵保留）、
+       排行榜篩選兩列＋十列成績。 */
+    .modal-back{ padding:8px; }
+    .modal{ max-height:calc(100dvh - 16px); padding:12px 12px
+      max(12px, env(safe-area-inset-bottom, 0px)); }
+    .modal-head{ margin-bottom:2px; }
+    .modal-head h2{ font-size:19px; }
+    .modal-head .wallet{ font-size:15px; }
+    .close-btn{ width:40px; height:40px; flex-basis:40px; }
+    .modal .sub{ font-size:12px; line-height:1.5; margin-bottom:8px; }
+    .modal h4{ margin:10px 0 6px; font-size:11.5px; }
+    .shop-grid{ gap:7px; }
+    .shop-item{ padding:8px 9px; gap:4px; border-radius:12px; }
+    .shop-item .sw{ height:10px; }
+    .shop-item .nm{ font-size:13.5px; }
+    .shop-item .ds{ font-size:11px; line-height:1.4; }
+    .shop-item button{ padding:6px 4px; font-size:12.5px; min-height:36px; }
+    .ach-list{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+    .ach{ flex-direction:column; align-items:stretch; gap:2px; padding:7px 8px; border-radius:12px; }
+    .ach .ic{ display:none; }
+    .ach .nm{ font-size:12.5px; line-height:1.3; }
+    .ach .ds{ font-size:10px; line-height:1.35; }
+    .ach .prog{ margin-top:3px; height:4px; }
+    .ach .reward{ text-align:left; font-size:11.5px; line-height:1.3; }
+    .ach .reward small{ display:inline; margin-left:4px; font-size:9.5px; }
+    .rank-filter{ gap:6px; margin-bottom:8px; }
+    .rank-filter .seg{ flex-wrap:nowrap; gap:5px; }
+    .rank-filter .seg button{
+      flex:1 1 0; min-width:0; padding:6px 1px; font-size:11.5px;
+      min-height:36px; white-space:nowrap; }
+    .rank-table{ font-size:12.5px; }
+    .rank-table th, .rank-table td{ padding:5px; }
+    .rank-medal{ font-size:14px; }
+    .empty-note{ padding:18px 8px; }
+  }
+  /* 矮螢幕（≤760 高，含 360×640）：再壓一級，保證各畫面不捲動不裁切 */
+  @media (max-width:900px) and (max-height:760px){
+    .overlay{ gap:6px; padding:9px 12px; }
+    .overlay h1{ font-size:25px; }
+    .overlay p{ font-size:12px; line-height:1.45; }
+    .id-row input{ height:40px; }
+    .overlay .btn{ padding:9px 24px; font-size:15.5px; }
+    #choiceOverlay{ gap:5px; padding:9px; }
+    #choiceOverlay h2{ font-size:19px; }
+    #choiceOverlay p{ font-size:10.5px; line-height:1.4; }
+    .skill-row{ gap:6px; }
+    .skill-card{ padding:8px 9px; gap:3px; }
+    .skill-card .ic{ font-size:16px; }
+    .skill-card .nm{ font-size:13px; }
+    .skill-card .ds{ font-size:10px; line-height:1.35; }
+    #overOverlay h2{ font-size:24px; }
+    #overOverlay .big-score{ font-size:34px; }
+    .mode-card, .diff-card{ padding:6px 9px 7px; }
+    .mode-card h3, .diff-card h3{ margin-bottom:4px; }
+    .mode-card .seg button, .diff-card .seg button{ min-height:38px; }
+    #menuOverlay{ gap:5px; padding:7px 12px; }
+    .menu-hint{ font-size:11px !important; line-height:1.45; }
+    .menu-daily-note{ font-size:11.5px !important; line-height:1.45 !important; }
+    .skill-card{ padding:7px 8px; }
+    .skill-card .ds{ font-size:9.5px; line-height:1.3; }
+    .modal{ padding:10px 12px max(10px, env(safe-area-inset-bottom, 0px)); }
+    .shop-item .ds{ display:none; }
+    .shop-item .sw{ height:8px; }
+    .ach .ds{ font-size:9.5px; }
+    .modal h4{ margin:8px 0 5px; }
   }
   /* 矮橫屏：一屏塞不下方向鍵，回到可捲動、棋盤以高度為準，不縮成小方塊 */
   @media (max-width:900px) and (max-height:500px){
-    body.in-game{ overflow:auto; }
-    body.in-game .wrap{ height:auto; }
-    body.in-game .board-frame{ width:min(100%, 72dvh, 640px); }
+    body.in-game, body[data-state="menu"], body[data-state="over"]{ overflow:auto; }
+    body.in-game .wrap, body[data-state="menu"] .wrap, body[data-state="over"] .wrap{ height:auto; }
+    body.in-game .board-frame, body[data-state="menu"] .board-frame,
+    body[data-state="over"] .board-frame{
+      flex:0 0 auto; aspect-ratio:1/1; width:min(100%, 72dvh, 640px); }
   }
   @media (max-width:380px){
     .fx-row{ gap:3px; }
@@ -516,7 +653,7 @@
   @media (prefers-reduced-motion: reduce){ .btn,.seg button,.toast,.banner,.skill-card{ transition:none; } }
 </style>
 </head>
-<body>
+<body data-state="menu">
 <div class="wrap">
 
   <div class="hud" aria-label="遊戲狀態">
@@ -565,7 +702,8 @@
             <button data-panel="rank">📊 排行榜</button>
             <button id="menuDailyBtn">📅 每日挑戰</button>
           </div>
-          <p style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）<br>先選模式，再按「開始遊戲」開局</p>
+          <p class="menu-daily-note" id="menuDailyNote" hidden></p>
+          <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）<br>先選模式，再按「開始遊戲」開局</p>
         </div>
 
         <div class="overlay" id="pauseOverlay" hidden>
@@ -647,9 +785,9 @@
         <button class="icon-btn" id="soundBtn" aria-label="音效開關" title="音效開關">🔊</button>
       </div>
 
-      <div class="card">
+      <div class="card mode-card">
         <h3>遊戲模式</h3>
-        <div class="seg" id="modeSeg">
+        <div class="seg" id="modeSeg" aria-label="遊戲模式">
           <button data-mode="classic" class="active">經典<small>撞牆扣命</small></button>
           <button data-mode="arcade">街機<small>障礙漸增</small></button>
           <button data-mode="maze">迷宮<small>固定牆陣</small></button>
@@ -659,9 +797,9 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card diff-card">
         <h3>難度</h3>
-        <div class="seg" id="diffSeg">
+        <div class="seg" id="diffSeg" aria-label="難度">
           <button data-diff="easy">簡單<small>慢速 ×1 分</small></button>
           <button data-diff="normal" class="active">普通<small>標準 ×1.5 分</small></button>
           <button data-diff="hard">困難<small>快速 ×2 分</small></button>
@@ -669,7 +807,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card menu-card">
         <h3>選單</h3>
         <div class="entry-grid">
           <button data-panel="shop">🛒 商店<small>皮膚與棋盤主題</small></button>
@@ -680,7 +818,7 @@
         <p class="daily-note" id="dailyNote"></p>
       </div>
 
-      <div class="card">
+      <div class="card legend-card">
         <h3>食物與道具圖鑑</h3>
         <div class="legend">
           <span><span class="orb" style="background:#fb4d6d">蘋</span>蘋果 10 分（常見）</span>
@@ -704,7 +842,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card keys-card">
         <h3>操作方式</h3>
         <div class="keys">
           移動 <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><br>
@@ -1362,7 +1500,9 @@ function newGame(isDaily){
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
   /* 第一顆蘋果放在正前方讓玩家立刻有目標，第二顆隨機常駐果實；
      總顆數與原本蘋果版相同（2 顆），限時種類之後生成時才隨機出現 */
-  G.foods.push({ x:cx+6, y:cy, kind:"apple" });
+  /* 迷宮/每日牆可能正好壓在正前方格子（蘋果生在牆裡吃不到），壓到就不放、交給隨機生成補齊 */
+  if(!G.obstacles.some(function(o){ return o.x===cx+6 && o.y===cy; }))
+    G.foods.push({ x:cx+6, y:cy, kind:"apple" });
   ensureFoods(MAIN_FRUITS);
   if(settings.mode === "battle" && !isDaily)
     AI_DEFS.forEach(function(def, i){ G.ais.push(makeAI(def, i)); });
@@ -1386,9 +1526,10 @@ function syncMainBtn(){
   var armed = inGameState() && now() < restartArmedUntil;
   if(!inGameState()) restartArmedUntil = 0;
   row.classList.toggle("playing", inGameState());
-  /* 遊玩中（含暫停/選技能/緩衝）切換手機一屏精簡版：大字計分板＋棋盤依可用高縮放；
-     主選單/結算回到完整版。版面尺寸變了，HUD 數字與畫布解析度要重新量測。 */
+  /* 手機各畫面一屏版面依狀態切換（精簡計分板共用，選單/結算隱藏方向鍵、
+     顯示模式/難度列）；版面尺寸變了，HUD 數字與畫布解析度要重新量測。 */
   document.body.classList.toggle("in-game", inGameState() || state === "paused");
+  document.body.dataset.state = state;
   refitHud();
   resize();
   btn.classList.toggle("armed", armed);
@@ -1445,12 +1586,14 @@ function startGame(isDaily){
   audio(); SFX.click();
   closePanel();
   newGame(!!isDaily);
+  /* 開局 2 秒無敵緩衝（同重生）：迷宮牆離出生點近，先給玩家反應轉向的時間 */
+  G.invulnUntil = now() + 2000;
   state = "playing"; acc = 0; particles = []; floaters = []; shake = 0; boosting = false;
   showOverlay(null);
   if(isDaily)
     toast("📅 每日挑戰 " + daily.date + "：目標 " + daily.target + " 分，獎勵 🪙" + daily.reward, 3000);
   else if(settings.mode === "battle")
-    toast("AI 對戰：撞敵蛇身體會死，逼敵蛇撞你得分！加速消耗長度", 3200);
+    toast("AI 對戰：逼敵蛇撞你得分，加速消耗長度", 3200);
   else if(settings.mode === "shrink")
     toast("縮圈模式：待在安全區內，毒圈每 14 秒縮小", 3000);
   else
@@ -1474,7 +1617,7 @@ function pauseGame(){
   pauseFrom = state;
   pauseStamp = now();
   state = "paused";
-  $("pauseInfo").textContent = "玩家 " + playerId + " · 分數 " + G.score + " · 等級 " + G.level +
+  $("pauseInfo").textContent = "玩家 " + playerId + " · 分數 " + fmtNum(G.score) + " · 等級 " + G.level +
     " · 生命 " + G.lives + " · " + modeLabel() + " / " + diffLabel();
   showOverlay("pauseOverlay");
 }
@@ -1587,6 +1730,9 @@ function refreshDailyNote(){
     "達到 <b>" + daily.target + " 分</b>得 🪙" + daily.reward + "。" +
     (daily.done ? " 今日已完成，可以再玩但不再發獎。" : "") +
     (pendingDaily && state === "menu" ? " <b>已選擇每日挑戰，按開始才開局。</b>" : "");
+  var menuNote = $("menuDailyNote");
+  menuNote.innerHTML = $("dailyNote").innerHTML;
+  menuNote.hidden = !pendingDaily;
 }
 
 function queueDir(x, y){
@@ -3026,14 +3172,14 @@ function renderRank(){
   var cat = rankSel.mode === "daily" ? "daily" : rankSel.mode + "|" + rankSel.diff;
   var list = entriesFor(cat);
   $("modalTitle").textContent = "📊 排行榜";
-  $("modalSub").textContent = "依模式＋難度分榜（每日挑戰獨立一榜），每榜前十名。" +
-    (playerId ? "高亮列是目前 ID「" + playerId + "」的成績，金框是最新一局。" : "");
+  $("modalSub").textContent = "依模式＋難度分榜（每日獨立一榜），每榜前十名。" +
+    (playerId ? "高亮列是「" + playerId + "」，金框是最新一局。" : "");
   var modeBtns = Object.keys(MODES).map(function(m){
     return "<button data-rank-mode='" + m + "'" + (rankSel.mode === m ? " class='active'" : "") +
       ">" + MODES[m] + "</button>";
   }).join("") +
     "<button data-rank-mode='daily'" + (rankSel.mode === "daily" ? " class='active'" : "") +
-    ">📅 每日挑戰</button>";
+    ">每日</button>";
   var diffBtns = Object.keys(DIFFS).map(function(d){
     return "<button data-rank-diff='" + d + "'" + (rankSel.diff === d ? " class='active'" : "") +
       (rankSel.mode === "daily" ? " disabled" : "") + ">" + DIFFS[d].name + "</button>";
@@ -3078,7 +3224,7 @@ function renderPanel(name){
   var body = $("modalBody");
   if(name === "shop"){
     $("modalTitle").textContent = "🛒 商店";
-    $("modalSub").textContent = "吃食物、擊敗敵蛇、解成就與完成每日挑戰都能賺金幣。購買後點「使用」即可換上。";
+    $("modalSub").textContent = "賺金幣買皮膚與棋盤主題，購買後點「使用」換上。";
     var html = "<h4>蛇身皮膚</h4><div class='shop-grid'>";
     SKIN_SHOP.forEach(function(s){
       var owned = !!wallet.skins[s.id], eq = wallet.skin === s.id;
