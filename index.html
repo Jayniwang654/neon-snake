@@ -35,11 +35,12 @@
   .wrap{ max-width:1120px; margin:0 auto; padding:14px 14px 28px; }
 
   /* ---------- HUD ---------- */
-  .hud{ display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,.78fr) minmax(0,.95fr) minmax(0,.78fr); gap:8px; margin-bottom:12px; }
+  /* 分數/最高分欄加寬（會破萬、破百萬），生命/連擊縮窄，總寬不變不擠壓 */
+  .hud{ display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1.55fr) minmax(0,1.05fr) minmax(0,.82fr) minmax(0,.88fr) minmax(0,.66fr); gap:8px; margin-bottom:12px; }
   .stat{
     background:linear-gradient(180deg,var(--panel2),var(--panel));
     border:1px solid var(--line); border-radius:14px;
-    padding:8px 3px 7px; text-align:center; min-width:0; overflow:hidden;
+    padding:8px 2px 7px; text-align:center; min-width:0; overflow:hidden;
   }
   .stat .label{ font-size:11px; letter-spacing:.12em; color:var(--dim); font-weight:700; }
   .stat .value{
@@ -48,17 +49,20 @@
     overflow:hidden; max-width:100%;
     text-shadow:0 0 14px rgba(34,211,238,.55);
   }
-  /* 位數越多字體越小，數字永遠塞得進格子 */
-  .stat .value.d5{ font-size:clamp(13px,3.5vw,21px); }
-  .stat .value.d6{ font-size:clamp(11.5px,3vw,18px); }
-  .stat .value.d7{ font-size:clamp(10px,2.6vw,15.5px); }
-  .stat .value.d8{ font-size:clamp(9px,2.3vw,13.5px); }
+  /* 依顯示字元數（含千分位逗號）分級縮字：12,345=d6、123,456=d7、1,234,567=d9。
+     下限壓低避免窄螢幕被 min 值卡住溢出；JS fitHudText 再實測寬度保證塞得進格子。 */
+  .stat .value.d5{ font-size:clamp(12.5px,3.6vw,22px); }
+  .stat .value.d6{ font-size:clamp(11.5px,3.35vw,21px); }
+  .stat .value.d7{ font-size:clamp(10px,2.95vw,18.5px); }
+  .stat .value.d8{ font-size:clamp(9px,2.6vw,16px); }
+  .stat .value.d9{ font-size:clamp(8px,2.3vw,14.5px); }
+  .stat .value.d10{ font-size:clamp(7px,2.05vw,13px); }
   .stat.score .value{ color:var(--cyan); }
   .stat.best .value{ color:var(--gold); text-shadow:0 0 14px rgba(251,191,36,.5); }
   .stat.coins .value{ color:#fde68a; text-shadow:0 0 14px rgba(251,191,36,.65); }
   .stat.level .value{ color:var(--violet); text-shadow:0 0 14px rgba(167,139,250,.55); }
   .stat.combo .value{ color:var(--pink); text-shadow:0 0 14px rgba(244,114,182,.55); }
-  .lives{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800; font-size:clamp(14px,3.8vw,21px); line-height:1.5; white-space:nowrap; overflow:hidden; }
+  .lives{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800; font-size:clamp(12.5px,3.5vw,20px); line-height:1.5; white-space:nowrap; overflow:hidden; }
   .lives .num{ color:var(--text); }
   .lives .on{ color:var(--red); text-shadow:0 0 10px rgba(251,113,133,.8); }
   .lives .off{ color:#2a3358; }
@@ -109,7 +113,7 @@
   .overlay h2{ margin:0; font-size:clamp(24px,5.5vw,34px); font-weight:900; letter-spacing:.05em; }
   .overlay p{ margin:0; color:var(--dim); font-size:14.5px; line-height:1.65; max-width:440px; }
   .overlay .big-score{ font-family:"Orbitron",sans-serif; font-size:clamp(34px,8vw,52px); font-weight:800; color:var(--cyan);
-    text-shadow:0 0 22px rgba(34,211,238,.65); line-height:1.1; }
+    text-shadow:0 0 22px rgba(34,211,238,.65); line-height:1.1; max-width:100%; white-space:nowrap; overflow:hidden; }
   .id-field{ width:min(360px,100%); text-align:left; }
   .id-row{ display:flex; align-items:center; gap:10px; }
   .id-row label{ flex:0 0 auto; font-weight:900; font-size:15px; letter-spacing:.06em; color:var(--text); }
@@ -146,8 +150,10 @@
     border-radius:12px; padding:9px 15px; font-size:14.5px; font-weight:800;
   }
   .menu-entries button:hover{ border-color:var(--gold); color:var(--gold); }
-  .over-stats{ display:grid; grid-template-columns:repeat(3,auto); gap:6px 24px; font-size:14px; color:var(--dim); }
+  .over-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,auto)); gap:6px 24px; font-size:14px; color:var(--dim); max-width:100%; }
+  .over-stats span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .over-stats b{ color:var(--text); font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:17px; margin-left:6px; }
+  @media (max-width:520px){ .over-stats{ gap:6px 14px; font-size:13px; } .over-stats b{ font-size:15px; } }
   .new-best{ color:var(--gold); font-weight:900; letter-spacing:.1em; text-shadow:0 0 14px rgba(251,191,36,.7); }
 
   .toast{
@@ -779,12 +785,47 @@ var SFX = {
 };
 
 /* ---------- HUD / 訊息 ---------- */
+/* 千分位：1234567 -> "1,234,567"（結算/排行榜也用完整數字，不縮寫成萬） */
+function fmtNum(n){
+  var s = String(Math.round(Number(n) || 0)), neg = s.charAt(0) === "-";
+  if(neg) s = s.slice(1);
+  s = s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return (neg ? "-" : "") + s;
+}
+/* 實測實際渲染寬度（含 ♥ 圖示與 span），超過格子就等比縮小字體，
+   保證不超格、不被裁切。用 DOM Range 量測：canvas 會低估圖示寬度，
+   置中文字的 scrollWidth 也會低估溢出，都不可靠。 */
+function fitHudText(el){
+  if(!el || !el.clientWidth || !el.textContent) return;
+  var key = el.textContent + "|" + el.clientWidth;
+  if(el.dataset.fitKey === key) return;
+  el.dataset.fitKey = key;
+  el.style.fontSize = "";
+  var size = parseFloat(getComputedStyle(el).fontSize) || 16;
+  var avail = el.clientWidth - 2; /* 留 2px 邊距，發光陰影不貼邊 */
+  var range = document.createRange();
+  range.selectNodeContents(el);
+  for(var i = 0; i < 3; i++){
+    var w = range.getBoundingClientRect().width;
+    if(!(w > avail) || size <= 6) break;
+    size = Math.max(6, Math.floor(size * avail / w * 10) / 10);
+    el.style.fontSize = size + "px";
+  }
+}
+function refitHud(){
+  ["hudScore","hudBest","hudCoins","hudLevel","hudCombo","hudLives","levelProg","overScore"]
+    .forEach(function(id){ var el = $(id); if(el){ delete el.dataset.fitKey; fitHudText(el); } });
+}
 function setHudValue(id, val){
-  var el = $(id), txt = String(val);
+  var el = $(id);
+  var txt = (typeof val === "number") ? fmtNum(val)
+    : String(val).replace(/\d+/g, function(m){ return fmtNum(m); });
   el.textContent = txt;
-  var digits = txt.replace(/[^0-9]/g, "").length;
-  el.className = "value" + (digits >= 8 ? " d8" : digits === 7 ? " d7" :
-                            digits === 6 ? " d6" : digits === 5 ? " d5" : "");
+  /* 依含逗號的總字元數分級：12,345=6、123,456=7、1,234,567=9 */
+  var len = txt.length;
+  el.className = "value" + (len >= 5 ? " d" + Math.min(len, 10) : "");
+  el.title = txt;
+  fitHudText(el);
 }
 function updateHUD(){
   if(G && G.score > best) best = G.score;
@@ -795,13 +836,15 @@ function updateHUD(){
   var lvProg = G ? G.foodsEaten - cumulativeFoods(G.level) : 0;
   var lvNeed = foodsNeeded(G ? G.level : 1);
   $("levelFill").style.width = Math.max(0, Math.min(100, lvProg / lvNeed * 100)) + "%";
-  $("levelProg").textContent = lvProg + "/" + lvNeed + " 顆";
+  $("levelProg").textContent = fmtNum(lvProg) + "/" + fmtNum(lvNeed) + " 顆";
+  fitHudText($("levelProg"));
   setHudValue("hudCombo", "×" + (G ? G.combo : 1));
   var lives = G ? G.lives : 3;
   /* 生命改圖示+數字（♥×5），再多命也不會超格 */
   $("hudLives").innerHTML = lives > 0
-    ? '<span class="on">♥</span><span class="num">×' + lives + '</span>'
+    ? '<span class="on">♥</span><span class="num">×' + fmtNum(lives) + '</span>'
     : '<span class="off">♡×0</span>';
+  fitHudText($("hudLives"));
   var done = Object.keys(achDone).length;
   $("achSummary").textContent = done + " / " + ACHIEVEMENTS.length + " 已解鎖";
   updateFx();
@@ -1130,19 +1173,20 @@ function gameOver(){
     banner("每日挑戰完成！", "🪙 +" + daily.reward + " 金幣");
     SFX.buy();
   }
-  $("overScore").textContent = G.score;
+  $("overScore").textContent = fmtNum(G.score);
   $("overPlayer").innerHTML = "玩家 ID：<b>" + escapeHtml(playerId) + "</b> · 已登錄排行榜";
-  $("overBest").textContent = best;
-  $("overFoods").textContent = G.foodsEaten;
-  $("overCombo").textContent = "×" + G.maxCombo;
-  $("overLevel").textContent = G.level;
-  $("overKills").textContent = G.kills;
+  $("overBest").textContent = fmtNum(best);
+  $("overFoods").textContent = fmtNum(G.foodsEaten);
+  $("overCombo").textContent = "×" + fmtNum(G.maxCombo);
+  $("overLevel").textContent = fmtNum(G.level);
+  $("overKills").textContent = fmtNum(G.kills);
   var s = Math.floor(G.elapsed/1000);
   $("overTime").textContent = ((s/60)|0) + ":" + ("0"+(s%60)).slice(-2);
-  $("overCoins").textContent = "本局共獲得 🪙 " + G.coinsEarned + " 金幣" +
-    (G.daily ? (daily.done ? " · 每日挑戰已完成" : " · 每日目標 " + daily.target + " 分未達成") : "");
+  $("overCoins").textContent = "本局共獲得 🪙 " + fmtNum(G.coinsEarned) + " 金幣" +
+    (G.daily ? (daily.done ? " · 每日挑戰已完成" : " · 每日目標 " + fmtNum(daily.target) + " 分未達成") : "");
   $("newBest").hidden = !isBest;
   showOverlay("overOverlay");
+  fitHudText($("overScore")); /* 結算大分數破百萬也縮到塞得下，仍顯示完整數字 */
   refreshDailyNote();
   checkAchievements();
   updateHUD();
@@ -2385,7 +2429,7 @@ function swatchStyle(stops){
   return "background:linear-gradient(90deg," + stops.join(",") + ")";
 }
 function renderPanel(name){
-  $("modalWallet").textContent = "🪙 " + wallet.coins;
+  $("modalWallet").textContent = "🪙 " + fmtNum(wallet.coins);
   var body = $("modalBody");
   if(name === "shop"){
     $("modalTitle").textContent = "🛒 商店";
@@ -2479,7 +2523,7 @@ function renderPanel(name){
             "<td><span class='rank-medal'>" + (medals[i] || (i+1)) + "</span></td>" +
             "<td class='pid' title='" + escapeHtml(e.id || "") + "'>" + escapeHtml(e.id || "—") +
               (mine ? "<span class='you'>你</span>" : "") + "</td>" +
-            "<td class='sc'>" + e.score + "</td><td>" + e.mode + "</td><td>" + e.diff + "</td>" +
+            "<td class='sc'>" + fmtNum(e.score) + "</td><td>" + e.mode + "</td><td>" + e.diff + "</td>" +
             "<td class='col-level'>Lv." + e.level + "</td><td class='col-kills'>" + e.kills + "</td></tr>";
         }).join("") + "</tbody></table>";
     }
@@ -2629,6 +2673,10 @@ state = "menu";
 showOverlay("menuOverlay");
 refreshDailyNote();
 updateHUD();
+/* 視窗變寬/變窄、Orbitron 字體載入完成後，重新量測 HUD 數字避免超格 */
+window.addEventListener("resize", refitHud);
+window.addEventListener("orientationchange", function(){ setTimeout(refitHud, 60); });
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(refitHud);
 resize();
 requestAnimationFrame(function(ts){ resize(); frame(ts); });
 </script>
@@ -2664,7 +2712,7 @@ requestAnimationFrame(function(ts){ resize(); frame(ts); });
         body.innerHTML="<table class='rank-table'><thead><tr><th>名次</th><th>玩家 ID</th><th>分數</th><th>模式</th><th>等級</th></tr></thead><tbody>"+
           rows.map(function(e,i){
             return "<tr"+(e.name===me?" class='me'":"")+"><td><span class='rank-medal'>"+(medals[i]||(i+1))+"</span></td>"+
-            "<td>"+String(e.name).replace(/[<>&]/g,'')+"</td><td class='sc'>"+e.score+"</td><td>"+(e.mode||'')+"</td><td>Lv."+(e.level||1)+"</td></tr>";
+            "<td>"+String(e.name).replace(/[<>&]/g,'')+"</td><td class='sc'>"+Number(e.score).toLocaleString('en-US')+"</td><td>"+(e.mode||'')+"</td><td>Lv."+(e.level||1)+"</td></tr>";
           }).join('')+"</tbody></table>";
       }).catch(function(){});
     });
