@@ -584,6 +584,86 @@
   .rank-filter .seg button:disabled{ opacity:.35; }
   .empty-note{ color:var(--dim); text-align:center; padding:26px 10px; line-height:1.8; font-size:14px; }
 
+  /* ---------- 週榜 / 任務 / 連線對戰 / 分享 ---------- */
+  .rank-filter .seg.rank-period{ display:grid; grid-template-columns:1fr 1fr; }
+  .rank-filter .seg.rank-period button.active{ color:#1a1002;
+    background:linear-gradient(90deg,var(--gold),#f97316);
+    box-shadow:0 0 14px rgba(251,191,36,.5); }
+  .champ-tag{ display:inline-block; margin-left:5px; font-size:10.5px; font-weight:900;
+    color:#1a1002; background:linear-gradient(90deg,#fbbf24,#f97316);
+    border-radius:999px; padding:0 7px; white-space:nowrap; vertical-align:1px; }
+  .quest-sec{ margin:14px 0 8px; font-size:14px; font-weight:900; letter-spacing:.06em;
+    display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .quest-sec small{ color:var(--dim); font-weight:700; font-size:11.5px; letter-spacing:0; }
+  .quest-list{ display:flex; flex-direction:column; gap:8px; }
+  .quest{ display:flex; gap:11px; align-items:center; border:1.5px solid var(--line);
+    border-radius:14px; padding:10px 12px; background:rgba(10,15,34,.7); }
+  .quest.done{ border-color:rgba(251,191,36,.75); }
+  .quest.claimed{ opacity:.62; }
+  .quest .ic{ font-size:24px; flex:0 0 34px; text-align:center; }
+  .quest .body{ flex:1; min-width:0; }
+  .quest .nm{ font-weight:900; font-size:14.5px; }
+  .quest .ds{ color:var(--dim); font-size:12px; line-height:1.5; }
+  .quest .prog{ height:6px; border-radius:3px; background:#1a2347; margin-top:5px; overflow:hidden; }
+  .quest .prog i{ display:block; height:100%; background:linear-gradient(90deg,var(--cyan),var(--green)); }
+  .quest .frac{ color:var(--dim); font-size:11.5px; font-weight:800; margin-top:3px;
+    font-variant-numeric:tabular-nums; }
+  .quest .claim{ flex:0 0 auto; text-align:center; }
+  .quest .claim button{ border:0; border-radius:11px; padding:9px 13px; font-size:13.5px;
+    font-weight:900; background:linear-gradient(90deg,#fbbf24,#f97316); color:#1a1002;
+    box-shadow:0 0 14px rgba(251,191,36,.45); min-height:44px; }
+  .quest .claim button:disabled{ background:#16204a; color:var(--dim); box-shadow:none;
+    border:1.5px solid var(--line); cursor:not-allowed; }
+  .quest .claim .rw{ display:block; color:var(--gold); font-weight:900; font-size:12.5px; margin-bottom:4px; }
+  .menu-entries button .dot{ color:var(--gold); }
+  .entry-grid button .claimable{ color:var(--gold); font-weight:900; }
+  .room-code{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:34px; font-weight:800;
+    letter-spacing:.22em; color:var(--gold); text-shadow:0 0 18px rgba(251,191,36,.6);
+    text-align:center; margin:6px 0; }
+  .room-status{ text-align:center; color:var(--dim); font-size:13.5px; line-height:1.7; margin:8px 0; }
+  .room-status b{ color:var(--cyan); }
+  .room-join-row{ display:flex; gap:8px; margin:10px 0; }
+  .room-join-row input{ flex:1; min-width:0; height:50px; border-radius:13px; padding:0 12px;
+    border:1.5px solid var(--line); background:rgba(8,12,28,.92); color:var(--text);
+    font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:19px; font-weight:800;
+    letter-spacing:.18em; text-align:center; text-transform:uppercase; outline:none; }
+  .room-join-row input:focus{ border-color:var(--cyan); box-shadow:0 0 16px rgba(34,211,238,.45); }
+  .room-actions{ display:flex; flex-direction:column; gap:9px; margin-top:10px; }
+  .room-actions .btn{ width:100%; }
+  .room-how{ color:var(--dim); font-size:12.5px; line-height:1.75; margin:12px 0 0; }
+  .room-how b{ color:var(--text); }
+  /* 對戰時單人計分板/通知條讓位給對戰列，棋盤吃滿高度 */
+  body[data-state="versus"] .hud, body[data-state="versus"] .notice-bar{ display:none; }
+  body[data-state="versus"] .stage{ grid-template-columns:minmax(0,1fr); }
+  body[data-state="versus"] .side{ display:none; }
+  .versus-bar{ width:min(100%,640px); margin:0 auto 10px; border:1.5px solid var(--line);
+    border-radius:14px; background:linear-gradient(180deg,var(--panel2),var(--panel));
+    padding:8px 12px; }
+  .versus-bar[hidden]{ display:none; }
+  .vs-row{ display:flex; align-items:center; gap:8px; font-weight:900; font-size:14px; }
+  .vs-row .vs-name{ max-width:7em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .vs-row .vs-score{ font-family:"Orbitron",sans-serif; color:var(--cyan); font-size:17px; }
+  .vs-row .vs-lives{ color:var(--red); letter-spacing:.1em; font-size:12px; }
+  .vs-row .vs-mid{ flex:1; text-align:center; color:var(--dim); font-size:12px; font-weight:800; }
+  .vs-fx{ display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; min-height:0; }
+  .vs-fx:empty{ margin-top:0; }
+  .vs-fx span{ font-size:11.5px; font-weight:800; border:1px solid var(--line);
+    background:rgba(10,15,34,.8); border-radius:999px; padding:2px 8px; white-space:nowrap; }
+  .vs-fx span.bad{ border-color:rgba(251,113,133,.7); color:#fda4af; }
+  .vs-fx span.good{ border-color:rgba(52,211,153,.7); color:#6ee7b7; }
+  .vs-cast-row{ display:flex; gap:8px; margin-top:8px; }
+  .vs-cast-row button{ flex:1; border-radius:12px; padding:10px 6px; font-size:15px; font-weight:900;
+    border:1.5px solid var(--line); background:#0a0f22; color:var(--text); min-height:48px; }
+  .vs-cast-row button.ready{ border-color:transparent; color:#1a1002;
+    background:linear-gradient(90deg,#fbbf24,#f97316); box-shadow:0 0 16px rgba(251,191,36,.55); }
+  .vs-cast-row button:disabled{ opacity:.5; cursor:not-allowed; }
+  .music-row{ display:flex; align-items:center; gap:10px; justify-content:center;
+    font-size:13.5px; font-weight:800; color:var(--dim); }
+  .music-row button{ border:1.5px solid var(--line); background:rgba(13,20,46,.85);
+    color:var(--text); border-radius:10px; padding:6px 13px; font-size:13.5px; font-weight:800; }
+  .music-row input[type=range]{ width:130px; accent-color:var(--cyan); }
+  .icon-btn.off{ opacity:.45; }
+
   @media (max-width:900px){
     .wrap{ padding:10px 8px 24px; }
     .stage{ grid-template-columns:1fr; }
@@ -638,8 +718,16 @@
        計分板第一列大字：分數（最大）/ 生命 / 等級 / 連擊，一眼看清；
        最高分與金幣縮成第二列小字橫排、略淡化。 */
     body.in-game{ overflow:hidden; }
+    /* 一屏高度用 svh（工具列顯示時的最小可視高）：用 dvh 時工具列
+       收合/展開會讓版面比可視區高，計分板頂部被工具列遮住裁切 */
+    body.in-game .wrap, body[data-state="menu"] .wrap,
+    body[data-state="over"] .wrap, body[data-state="versus"] .wrap{
+      height:100dvh; height:100svh;
+    }
+    body[data-state="menu"], body[data-state="over"],
+    body[data-state="versus"], body.in-game{ padding-bottom:0; }
     body.in-game .wrap{
-      height:100dvh; display:flex; flex-direction:column;
+      display:flex; flex-direction:column;
       padding:6px 6px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px);
     }
     body.in-game .stage{ flex:1 1 auto; min-height:0; }
@@ -690,7 +778,7 @@
     body.in-game .board-col{ gap:6px; }
     body.in-game .board-frame{
       flex:0 0 auto;
-      width:min(100%, calc(100dvh - 210px - 3 * clamp(46px, 7dvh, 56px)
+      width:min(100%, calc(100svh - 210px - 3 * clamp(46px, 7dvh, 56px)
         - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px)), 640px);
     }
     body.in-game .fx-row{ height:50px; flex-basis:50px; }
@@ -713,9 +801,28 @@
        標題/ID/開始/入口列/說明全部完整顯示。 */
     body[data-state="menu"], body[data-state="over"]{ overflow:hidden; }
     body[data-state="menu"] .wrap, body[data-state="over"] .wrap{
-      height:100dvh; display:flex; flex-direction:column;
+      display:flex; flex-direction:column;
       padding:6px 6px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px);
     }
+    /* 連線對戰一屏：計分板＋對戰列＋棋盤＋方向鍵，棋盤扣掉對戰列高度 */
+    body[data-state="versus"]{ overflow:hidden; }
+    body[data-state="versus"] .wrap{
+      display:flex; flex-direction:column;
+      padding:6px 6px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 6px);
+    }
+    body[data-state="versus"] .notice-bar{ height:28px; margin-bottom:4px; flex:0 0 auto; }
+    body[data-state="versus"] .versus-bar{ flex:0 0 auto; margin-bottom:6px; padding:6px 10px; }
+    body[data-state="versus"] .stage{ flex:1 1 auto; min-height:0; }
+    body[data-state="versus"] .board-col{ height:100%; justify-content:center; gap:6px; }
+    body[data-state="versus"] .side{ display:none; }
+    body[data-state="versus"] .fx-row{ display:none; }
+    body[data-state="versus"] .board-frame{
+      flex:0 0 auto;
+      width:min(100%, calc(100svh - 205px - 3 * clamp(46px, 7dvh, 56px)), 640px);
+    }
+    body[data-state="versus"] .pad{ width:min(100%,380px); margin-top:0; }
+    body[data-state="versus"] .pad-grid{ gap:6px; }
+    body[data-state="versus"] .pad button{ height:clamp(46px, 7dvh, 56px); }
     body[data-state="menu"] .notice-bar, body[data-state="over"] .notice-bar{
       height:28px; margin-bottom:4px; flex:0 0 auto; }
     body[data-state="menu"] .stage, body[data-state="over"] .stage{
@@ -747,10 +854,11 @@
     #aiCountSeg button{ min-height:36px; padding:5px 1px; font-size:13px; }
     body.battle-sel[data-state="menu"] .menu-hint{ display:none; }
 
-    /* 覆蓋層按鈕列一列排完不換行（選單入口/暫停/結算） */
-    .menu-entries{ flex-wrap:nowrap; width:100%; max-width:460px; }
+    /* 選單入口 7 顆：4+3 兩列格狀，字級夠大好按、不擠爆一列 */
+    .menu-entries{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:6px; width:100%; max-width:460px; }
     .menu-entries button{
-      flex:1 1 0; min-width:0; padding:7px 1px; font-size:11.5px;
+      min-width:0; padding:7px 1px; font-size:12px;
       min-height:40px; white-space:nowrap; }
     .overlay .btn-row{ flex-wrap:nowrap; width:100%; max-width:460px; }
     .overlay .btn-row .btn{
@@ -772,7 +880,7 @@
        商店兩欄、成就三欄小磚（圖示省略，名稱/說明/進度/獎勵保留）、
        排行榜篩選兩列＋十列成績。 */
     .modal-back{ padding:8px; }
-    .modal{ max-height:calc(100dvh - 16px); padding:12px 12px
+    .modal{ max-height:calc(100dvh - 16px); max-height:calc(100svh - 16px); padding:12px 12px
       max(12px, env(safe-area-inset-bottom, 0px)); }
     .modal-head{ margin-bottom:2px; }
     .modal-head h2{ font-size:19px; }
@@ -844,6 +952,9 @@
     .skill-card{ padding:6px 8px; gap:2px; }
     /* 矮螢幕主選單常駐每日題目列，操作提示讓位（圖鑑有完整說明） */
     .menu-hint{ display:none; }
+    .menu-desc{ display:none; }
+    .id-hint{ font-size:11px; line-height:1.45; }
+    .menu-entries button{ min-height:38px; font-size:11.5px; }
     .menu-daily-note{ font-size:11.5px !important; line-height:1.45 !important; }
     .skill-card{ padding:6px 8px; }
     .skill-card .ds{ font-size:9.5px; line-height:1.28; }
@@ -904,6 +1015,23 @@
     <div class="banner" id="banner"><span class="big" id="bannerBig"></span><span class="sub" id="bannerSub"></span></div>
   </div>
 
+  <div class="versus-bar" id="versusBar" hidden aria-live="polite">
+    <div class="vs-row">
+      <span class="vs-name" id="vsName0">玩家1</span>
+      <span class="vs-score" id="vsScore0">0</span>
+      <span class="vs-lives" id="vsLives0">♥♥♥</span>
+      <span class="vs-mid" id="vsMid">⚔️ 連線對戰</span>
+      <span class="vs-lives" id="vsLives1">♥♥♥</span>
+      <span class="vs-score" id="vsScore1">0</span>
+      <span class="vs-name" id="vsName1">玩家2</span>
+    </div>
+    <div class="vs-fx" id="vsFx"></div>
+    <div class="vs-cast-row">
+      <button type="button" id="vsCastBtn" disabled>⚔ 施放道具（Q）</button>
+      <button type="button" id="vsLeaveBtn">離開對戰</button>
+    </div>
+  </div>
+
   <div class="stage">
     <div class="board-col">
       <div class="board-frame" id="boardFrame">
@@ -915,7 +1043,7 @@
 
         <div class="overlay" id="menuOverlay">
           <h1>霓虹貪食蛇</h1>
-          <p>六種模式（AI 對戰可選 1–5 名對手）、縮圈毒圈、升級技能四選一（可融合／進化）。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
+          <p class="menu-desc">六種模式（AI 對戰可選 1–5 名對手）、縮圈毒圈、升級技能四選一（可融合／進化）。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
           <div class="id-field" id="idField">
             <div class="id-row">
               <label for="playerIdInput">玩家 ID</label>
@@ -943,6 +1071,8 @@
             <button data-panel="ach">🏆 成就</button>
             <button data-panel="rank">📊 排行榜</button>
             <button id="menuDailyBtn">📅 每日挑戰</button>
+            <button data-panel="quest" id="menuQuestBtn">📜 任務</button>
+            <button data-panel="room">⚔️ 連線對戰</button>
             <button data-panel="legend">📖 圖鑑</button>
           </div>
           <p class="menu-daily-note" id="menuDailyNote" hidden></p>
@@ -961,7 +1091,13 @@
             <button data-panel="shop">🛒 商店</button>
             <button data-panel="ach">🏆 成就</button>
             <button data-panel="rank">📊 排行榜</button>
+            <button data-panel="quest">📜 任務</button>
             <button data-panel="legend">📖 圖鑑</button>
+          </div>
+          <div class="music-row">
+            <button type="button" id="musicToggleBtn">🎵 音樂：開</button>
+            <label>音量 <input type="range" id="musicVol" min="0" max="100" value="50"
+              aria-label="背景音樂音量"></label>
           </div>
         </div>
 
@@ -988,7 +1124,11 @@
           <p id="overCoins" style="color:var(--gold);font-weight:800"></p>
           <div class="btn-row">
             <button class="btn" id="againBtn">再來一局</button>
+            <button class="btn gold" id="shareBtn">📸 分享戰績圖</button>
+          </div>
+          <div class="btn-row">
             <button class="btn ghost" data-panel="rank">看排行榜</button>
+            <button class="btn ghost" data-panel="quest">📜 任務</button>
             <button class="btn ghost" id="overMenuBtn">回主選單</button>
           </div>
         </div>
@@ -1028,6 +1168,7 @@
         <button class="btn" id="mainBtn">🔐 登入</button>
         <button class="icon-btn" id="pauseBtn" aria-label="暫停 / 繼續" title="暫停 (P)">⏸</button>
         <button class="icon-btn" id="soundBtn" aria-label="音效開關" title="音效開關">🔊</button>
+        <button class="icon-btn" id="musicBtn" aria-label="背景音樂開關" title="背景音樂開關">🎵</button>
       </div>
 
       <div class="card mode-card">
@@ -1067,8 +1208,10 @@
         <div class="entry-grid">
           <button data-panel="shop">🛒 商店<small>皮膚與棋盤主題</small></button>
           <button data-panel="ach">🏆 成就<small id="achSummary">0 / 0 已解鎖</small></button>
-          <button data-panel="rank">📊 排行榜<small>分數／成就／金幣等六榜</small></button>
+          <button data-panel="rank">📊 排行榜<small>分數週榜／成就／金幣等</small></button>
           <button id="dailyBtn">📅 每日挑戰<small id="dailySummary">日期種子棋盤</small></button>
+          <button data-panel="quest">📜 任務<small id="questSummary">每日＋每週任務賺金幣</small></button>
+          <button data-panel="room">⚔️ 連線對戰<small>開房間邀朋友雙人對戰</small></button>
         </div>
         <p class="daily-note" id="dailyNote"></p>
       </div>
@@ -1646,7 +1789,7 @@ function defaultStats(){
     shopBuys:0, packsUsed:0, bundlesUsed:0, packsRunBest:0,
     shieldBlocks:0, graceEscapes:0, deaths:0, respawns:0,
     noDeathBestScore:0, shrinkInsetBest:0, boostOrbs:0,
-    bestMult10:0, capHits:0, levelUps:0 };
+    bestMult10:0, capHits:0, levelUps:0, vsGames:0, vsWins:0 };
   ["apple","cherry","banana","grape","lemon","watermelon",
    "berry","chili","star","mushroom"].forEach(function(k){ st["fruit_"+k] = 0; });
   ["shield","ghost","slow","double","magnet","cut","life"]
@@ -1809,6 +1952,7 @@ function upsertLocalRank(entry, pending, latest){
   found.aiCount = entry.aiCount || 0;
   found.dailyName = entry.dailyName || "";
   found.pending = !!pending;
+  found.at = entry.queuedAt || Date.now();
   if(latest) found.latest = true;
   /* 每個分榜本機保留前十名，最新一局未進前十也留著算名次 */
   var keep = [], cats = {};
@@ -1885,13 +2029,21 @@ function queueFinalRank(){
   upsertLocalRank(entry, true, true);
   flushRankQueue();
 }
-function fetchRankCat(cat){
+/* 賽季週榜：period="week" 只取近 7 天成績（後端 ?period=week），
+   每週重新洗牌、新人有機會上榜；週榜第一名顯示「本週冠軍」頭銜。
+   快取以 cat#period 分開，全部榜與週榜互不污染。 */
+function rankCacheKey(cat, period){
+  return cat + "#" + (period === "week" ? "week" : "all");
+}
+function fetchRankCat(cat, period){
   var mode = cat === "daily" ? "daily" : cat.split("|")[0];
   var diff = cat === "daily" ? "" : (cat.split("|")[1] || "");
-  rankServerState[cat] = "loading";
-  rankServerTryAt[cat] = Date.now();
+  var key = rankCacheKey(cat, period);
+  rankServerState[key] = "loading";
+  rankServerTryAt[key] = Date.now();
   return fetchTimeout("/api/leaderboard?mode=" + encodeURIComponent(mode) +
-               "&diff=" + encodeURIComponent(diff))
+               "&diff=" + encodeURIComponent(diff) +
+               (period === "week" ? "&period=week" : ""))
     .then(function(res){
       if(!res.ok) throw new Error("rank-get-" + res.status);
       return res.json();
@@ -1907,11 +2059,11 @@ function fetchRankCat(cat){
           kills:null, foods:null, aiCount:0, at:r.at || null,
           server:true };
       });
-      rankServer[cat] = { list:list, at:Date.now() };
-      rankServerState[cat] = "ok";
+      rankServer[key] = { list:list, at:Date.now() };
+      rankServerState[key] = "ok";
       return list;
     }).catch(function(err){
-      rankServerState[cat] = "error";
+      rankServerState[key] = "error";
       throw err;
     });
 }
@@ -1993,10 +2145,13 @@ function flushRankQueue(keepalive){
     if(local){ local.pending = false; local.rank = r.rank; }
     var cat = rankCatOf(entry);
     /* 雲端榜已變：清快取連同抓取節流一起清，否則面板 15 秒內
-       不重抓、只剩本機筆，看起來像高分不見了 */
-    delete rankServer[cat];
-    delete rankServerState[cat];
-    rankServerTryAt[cat] = 0;
+       不重抓、只剩本機筆，看起來像高分不見了（全部榜＋週榜都清） */
+    ["all", "week"].forEach(function(p){
+      var k = rankCacheKey(cat, p);
+      delete rankServer[k];
+      delete rankServerState[k];
+      rankServerTryAt[k] = 0;
+    });
     toast("📊 排行榜已登錄：" + catLabel(cat) + "榜" +
       (r.rank > 0 ? "第 " + r.rank + " 名" : "未進前十名") +
       "（" + fmtNum(entry.score) + " 分，每人最多佔 " +
@@ -2023,10 +2178,16 @@ function flushRankQueue(keepalive){
 }
 /* 排行榜顯示：雲端前 20 為準，合併本機待送/最新一局（雲端已有
    完全相同成績就不重複列，改把最新/擊殺等本機資訊標上去）。 */
-function mergedEntriesFor(cat){
-  var server = (rankServer[cat] && rankServer[cat].list) || [];
+function mergedEntriesFor(cat, period){
+  var key = rankCacheKey(cat, period);
+  var server = (rankServer[key] && rankServer[key].list) || [];
   var out = server.map(function(e){ return Object.assign({}, e); });
-  leaderboard.filter(function(e){ return entryCat(e) === cat; })
+  /* 週榜只合併近 7 天的本機筆（待送/最新一局），舊本機紀錄不進週榜 */
+  var weekAgo = Date.now() - 7 * 86400000;
+  leaderboard.filter(function(e){
+      return entryCat(e) === cat &&
+        (period !== "week" || (e.at || 0) >= weekAgo);
+    })
     .forEach(function(local){
       var probe = { name:local.id, guest:!!local.guest, score:local.score,
         mode:local.modeKey, diff:local.diffKey || "",
@@ -2455,7 +2616,11 @@ function collectAccountData(){
     achDone: Object.assign({}, achDone),
     stats: Object.assign({}, stats),
     daily: { date: daily.date, done: !!daily.done,
-      streak: daily.streak || 0, lastDoneDate: daily.lastDoneDate || "" } };
+      streak: daily.streak || 0, lastDoneDate: daily.lastDoneDate || "" },
+    quests: { day:quests.day, dayBase:Object.assign({}, quests.dayBase),
+      dayClaimed:Object.assign({}, quests.dayClaimed),
+      week:quests.week, weekBase:Object.assign({}, quests.weekBase),
+      weekClaimed:Object.assign({}, quests.weekClaimed) } };
   SHOP_CATS.forEach(function(cat){
     d[cat.ownKey] = Object.assign({}, wallet[cat.ownKey]);
     if(cat.equipKey) d[cat.equipKey] = wallet[cat.equipKey];
@@ -2495,6 +2660,7 @@ function normalizeAccountData(data){
   if(d.achDone) ACHIEVEMENTS.forEach(function(a){
     if(d.achDone[a.id]) out.achDone[a.id] = true;
   });
+  out.quests = normalizeQuests(d.quests);
   var st = (d.stats && typeof d.stats === "object") ? d.stats : {};
   out.stats = defaultStats();
   STAT_KEYS.forEach(function(k){
@@ -2516,7 +2682,8 @@ function mergeAccountData(localData, serverData){
   var m = { coins: Math.max(a.coins, b.coins),
             best: Math.max(a.best, b.best),
             achDone: Object.assign({}, b.achDone, a.achDone),
-            stats: {}, daily: a.daily };
+            stats: {}, daily: a.daily,
+            quests: mergeQuests(a.quests, b.quests) };
   Object.keys(a.stats).forEach(function(k){
     m.stats[k] = (k === "dailyDone")
       ? !!(a.stats[k] || b.stats[k])
@@ -2587,6 +2754,9 @@ function applyAccountData(data){
   if(daily.done) stats.dailyDone = true;
   if(daily.streak > (stats.dailyStreakBest || 0))
     stats.dailyStreakBest = daily.streak;
+  quests = normalizeQuests(data.quests);
+  questNotified = {}; questNotifySeeded = false;
+  ensureQuestPeriods(); /* 舊帳號無任務資料/已跨期：以目前統計為新起點 */
   deriveStats(); /* 舊帳號缺的統計欄位由既有資料推導下限，登入補發不漏 */
   applyTheme();
   refreshDailyNote();
@@ -2868,7 +3038,8 @@ function logoutAccount(){
   } else finish();
 }
 
-var settings = { mode:"classic", diff:"normal", sound:true, aiCount:3 };
+var settings = { mode:"classic", diff:"normal", sound:true, aiCount:3,
+                 music:true, musicVol:.5 };
 var state = "menu";   /* menu | playing | paused | choice | buffer | dying | over */
 var G = null;
 var particles = [], floaters = [];
@@ -3055,6 +3226,226 @@ function dailyStreakBonus(streak){
 /* 本局實際模式/難度：一般局＝開局選擇，每日局＝今日題目定格值。
    所有玩法判定（縮圈/禪穿牆/AI/速度/倍率）都走這裡，不再用
    settings 猜，避免每日題目模式與選單設定不一致。 */
+/* ---------- 任務系統（每日 3 個＋每週 3 個） ----------
+   依日期/週種子從任務池抽 3 個（同一天所有人同題），進度 =
+   累計統計與「本期起點快照」的差值，跨日/跨週自動重置起點與
+   已領取紀錄。完成後到任務面板領金幣，資料隨帳號保存
+   （collectAccountData.quests），訪客只保留本次開啟期間。 */
+var QUEST_POOL = [
+  { id:"foods",  icon:"🍎", name:"果實獵人", metric:"foods", unit:"顆",
+    day:30, week:150, dayReward:120, weekReward:500,
+    desc:"吃掉果實（金蘋果也算）" },
+  { id:"score",  icon:"⭐", name:"得分好手", metric:"totalScore", unit:"分",
+    day:8000, week:40000, dayReward:150, weekReward:600,
+    desc:"累計獲得分數" },
+  { id:"games",  icon:"🎮", name:"勤練不輟", metric:"games", unit:"局",
+    day:3, week:12, dayReward:100, weekReward:450,
+    desc:"完成遊戲局數（中途退出也算）" },
+  { id:"golds",  icon:"🍏", name:"金蘋果控", metric:"golds", unit:"顆",
+    day:2, week:10, dayReward:180, weekReward:700,
+    desc:"吃掉金蘋果" },
+  { id:"kills",  icon:"🐍", name:"AI 獵手", metric:"kills", unit:"條",
+    day:3, week:15, dayReward:180, weekReward:700,
+    desc:"在 AI 對戰擊敗敵蛇" },
+  { id:"battle", icon:"⚔️", name:"對戰常客", metric:"games_mode_battle", unit:"局",
+    day:2, week:8, dayReward:130, weekReward:550,
+    desc:"進行 AI 對戰模式" },
+  { id:"powers", icon:"🧲", name:"道具收藏家", metric:"powers", unit:"個",
+    day:6, week:30, dayReward:120, weekReward:500,
+    desc:"撿取場上道具（護盾/幽靈/磁吸等）" },
+  { id:"levels", icon:"⬆️", name:"升級達人", metric:"levelUps", unit:"級",
+    day:8, week:40, dayReward:130, weekReward:550,
+    desc:"累計提升等級次數" },
+  { id:"skills", icon:"🧬", name:"構築大師", metric:"skillsPicked", unit:"張",
+    day:10, week:50, dayReward:130, weekReward:550,
+    desc:"在升級四選一中選擇技能卡" },
+  { id:"coins",  icon:"🪙", name:"賺錢高手", metric:"coinsEarnedTotal", unit:"金幣",
+    day:500, week:2500, dayReward:150, weekReward:600,
+    desc:"累計賺得金幣（成就/任務獎勵也算）" },
+  { id:"daily",  icon:"📅", name:"每日之星", metric:"dailyWins", unit:"次",
+    day:1, week:4, dayReward:200, weekReward:800,
+    desc:"完成每日挑戰目標" },
+  { id:"versus", icon:"👑", name:"連線王者", metric:"vsWins", unit:"勝",
+    day:1, week:3, dayReward:250, weekReward:900,
+    desc:"在連線雙人對戰中獲勝" }
+];
+function questMetric(key){ return Math.max(0, Math.round(stats[key] || 0)); }
+function questWeekKey(dateStr){
+  /* 以週一為一週起點，回傳該週一日期字串 */
+  var p = dateStr.split("-");
+  var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+  var dow = (d.getUTCDay() + 6) % 7; /* 週一=0 */
+  return shiftDateStr(dateStr, -dow);
+}
+function questsFor(periodKey, scope){
+  var rng = seededRng("quests-" + scope + "-" + periodKey);
+  var pool = QUEST_POOL.slice(), picked = [];
+  while(picked.length < 3 && pool.length){
+    var i = Math.floor(rng() * pool.length);
+    picked.push(pool.splice(i, 1)[0]);
+  }
+  return picked.map(function(q){
+    return { id:q.id, icon:q.icon, name:q.name, desc:q.desc, unit:q.unit,
+      metric:q.metric,
+      goal:scope === "day" ? q.day : q.week,
+      reward:scope === "day" ? q.dayReward : q.weekReward,
+      scope:scope };
+  });
+}
+var quests = { day:"", dayBase:{}, dayClaimed:{},
+               week:"", weekBase:{}, weekClaimed:{} };
+var questNotified = {};
+function questBaseSnapshot(){
+  var base = {};
+  QUEST_POOL.forEach(function(q){ base[q.metric] = questMetric(q.metric); });
+  return base;
+}
+/* 跨日/跨週重置：起點快照更新為目前統計、已領取清空。
+   開頁/登入載入/開任務面板/成就掃描時都檢查，跨午夜不漏重置。 */
+function ensureQuestPeriods(){
+  var today = todayStr(), week = questWeekKey(today), changed = false;
+  if(quests.day !== today){
+    quests.day = today;
+    quests.dayBase = questBaseSnapshot();
+    quests.dayClaimed = {};
+    changed = true;
+  }
+  if(quests.week !== week){
+    quests.week = week;
+    quests.weekBase = questBaseSnapshot();
+    quests.weekClaimed = {};
+    changed = true;
+  }
+  if(changed){
+    Object.keys(questNotified).forEach(function(k){
+      if(k.indexOf(today) < 0 && k.indexOf(week) < 0) delete questNotified[k];
+    });
+    syncQuestBadge();
+  }
+  return changed;
+}
+function questProgress(q){
+  var base = (q.scope === "day" ? quests.dayBase : quests.weekBase)[q.metric] || 0;
+  return Math.max(0, questMetric(q.metric) - base);
+}
+function questClaimed(q){
+  return !!(q.scope === "day" ? quests.dayClaimed : quests.weekClaimed)[q.id];
+}
+function currentQuests(){
+  ensureQuestPeriods();
+  return questsFor(quests.day, "day").concat(questsFor(quests.week, "week"));
+}
+function claimableQuests(){
+  return currentQuests().filter(function(q){
+    return !questClaimed(q) && questProgress(q) >= q.goal;
+  });
+}
+function syncQuestBadge(){
+  var n = 0;
+  try{ n = claimableQuests().length; }catch(e){}
+  var s = $("questSummary");
+  if(s) s.innerHTML = n
+    ? "<span class='claimable'>● " + n + " 個任務可領獎！</span>"
+    : "每日＋每週任務賺金幣";
+  var b = $("menuQuestBtn");
+  if(b) b.innerHTML = "📜 任務" + (n ? " <span class='dot'>●" + n + "</span>" : "");
+}
+/* 任務完成即時提示（每期每任務只提示一次；登入載入時已完成的
+   先靜默標記，不在登入當下洗版）。 */
+var questNotifySeeded = false;
+function checkQuests(){
+  ensureQuestPeriods();
+  var fresh = [];
+  currentQuests().forEach(function(q){
+    var key = (q.scope === "day" ? quests.day : quests.week) +
+      "|" + q.scope + "|" + q.id;
+    if(!questClaimed(q) && questProgress(q) >= q.goal &&
+       !questNotified[key]){
+      questNotified[key] = true;
+      if(questNotifySeeded) fresh.push(q);
+    }
+  });
+  questNotifySeeded = true;
+  if(fresh.length === 1)
+    toast("📜 " + (fresh[0].scope === "day" ? "每日" : "每週") + "任務完成「" +
+      fresh[0].name + "」，到任務面板領 🪙" + fresh[0].reward, 3200);
+  else if(fresh.length > 1)
+    toast("📜 完成 " + fresh.length + " 個任務，到任務面板領獎！", 3200);
+  syncQuestBadge();
+}
+function claimQuest(scope, id){
+  ensureQuestPeriods();
+  var q = currentQuests().filter(function(x){
+    return x.scope === scope && x.id === id;
+  })[0];
+  if(!q || questClaimed(q) || questProgress(q) < q.goal) return false;
+  (scope === "day" ? quests.dayClaimed : quests.weekClaimed)[id] = true;
+  wallet.coins += q.reward;
+  stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + q.reward;
+  if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
+  SFX.buy();
+  toast("📜 任務「" + q.name + "」獎勵 🪙 +" + q.reward + " 金幣", 2800);
+  updateHUD();
+  checkAchievements(); /* 賺錢任務的獎勵可能推過下一個任務/成就門檻 */
+  scheduleAccountSave(300);
+  syncQuestBadge();
+  return true;
+}
+function normalizeQuests(q){
+  q = (q && typeof q === "object") ? q : {};
+  function baseObj(o){
+    var out = {};
+    if(o && typeof o === "object")
+      QUEST_POOL.forEach(function(p){
+        out[p.metric] = Math.max(0, Math.round(numOr(o[p.metric], 0)));
+      });
+    return out;
+  }
+  function claimedObj(o){
+    var out = {};
+    if(o && typeof o === "object")
+      QUEST_POOL.forEach(function(p){ if(o[p.id]) out[p.id] = true; });
+    return out;
+  }
+  return { day:String(q.day || ""), dayBase:baseObj(q.dayBase),
+    dayClaimed:claimedObj(q.dayClaimed),
+    week:String(q.week || ""), weekBase:baseObj(q.weekBase),
+    weekClaimed:claimedObj(q.weekClaimed) };
+}
+/* 帳號衝突合併：同日/同週取進度較多的一邊（起點較小）＋已領取
+   聯集（防兩裝置重複領獎）；不同期取較新的一邊。 */
+function mergeQuests(a, b){
+  a = normalizeQuests(a); b = normalizeQuests(b);
+  function mergeScope(key, baseKey, claimedKey){
+    if(a[key] !== b[key]) return a[key] > b[key] ? a : b;
+    var out = { base:{}, claimed:Object.assign({}, b[claimedKey], a[claimedKey]) };
+    QUEST_POOL.forEach(function(p){
+      out.base[p.metric] = Math.min(
+        numOr(a[baseKey][p.metric], 0), numOr(b[baseKey][p.metric], 0));
+    });
+    var r = {}; r[key] = a[key]; r[baseKey] = out.base; r[claimedKey] = out.claimed;
+    return r;
+  }
+  var d = mergeScope("day", "dayBase", "dayClaimed");
+  var w = mergeScope("week", "weekBase", "weekClaimed");
+  return { day:d.day, dayBase:d.dayBase, dayClaimed:d.dayClaimed,
+           week:w.week, weekBase:w.weekBase, weekClaimed:w.weekClaimed };
+}
+function questResetText(scope){
+  var nowD = new Date(), end;
+  if(scope === "day"){
+    end = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() + 1);
+  } else {
+    var monday = questWeekKey(todayStr()).split("-");
+    end = new Date(+monday[0], +monday[1] - 1, +monday[2] + 7);
+  }
+  var ms = Math.max(0, end - nowD);
+  var d = Math.floor(ms / 86400000), h = Math.floor(ms % 86400000 / 3600000),
+      m = Math.floor(ms % 3600000 / 60000);
+  return d > 0 ? d + " 天 " + h + " 小時後重置"
+       : h > 0 ? h + " 小時 " + m + " 分後重置"
+       : m + " 分後重置";
+}
 function effMode(){ return (G && G.modeKey) || settings.mode; }
 function dailyNoShield(){
   return !!(G && G.dailyChallenge && G.dailyChallenge.rule === "noShield");
@@ -3096,9 +3487,20 @@ function tone(freq, dur, type, vol, delay, slideTo){
   o.connect(g); g.connect(ac.destination);
   o.start(t0); o.stop(t0 + dur + .02);
 }
+/* 吃果音階：連擊越高音階越高（五聲音階爬升，×10 連擊到高八度），
+   連擊中斷音階自然落回，聽覺上直接感受連擊狀態。 */
+var EAT_SCALE = [0,2,4,7,9,12,14,16,19,21,24];
+function eatTone(base, combo){
+  var step = EAT_SCALE[Math.max(0, Math.min(EAT_SCALE.length - 1,
+    Math.round(combo || 1) - 1))];
+  var f = base * Math.pow(2, step / 12);
+  tone(f, .1, "sine", .18, 0, f * 1.335);
+  if((combo || 1) >= 5) tone(f * 2, .12, "triangle", .07, .04);
+}
 var SFX = {
-  eat:    function(){ tone(520,.09,"sine",.18,0,880); },
-  berry:  function(){ tone(660,.1,"sine",.18,0,990); tone(990,.12,"sine",.14,.06,1320); },
+  eat:    function(combo){ eatTone(523.25, combo); },
+  berry:  function(combo){ eatTone(659.25, combo);
+            tone(987.77,.12,"sine",.12,.06,1318.5); },
   chili:  function(){ tone(300,.18,"sawtooth",.1,0,900); },
   gold:   function(){ [784,988,1175,1568].forEach(function(f,i){ tone(f,.14,"triangle",.18,i*.07); }); },
   power:  function(){ tone(440,.12,"triangle",.18,0,660); tone(880,.16,"triangle",.16,.09,1320); },
@@ -3111,8 +3513,93 @@ var SFX = {
   warn:   function(){ tone(196,.22,"square",.1); tone(196,.22,"square",.1,.28); },
   grace:  function(){ tone(988,.07,"square",.13); tone(988,.07,"square",.13,.09); },
   over:   function(){ [392,330,262,196].forEach(function(f,i){ tone(f,.34,"triangle",.18,i*.22); }); },
-  click:  function(){ tone(700,.05,"sine",.1); }
+  click:  function(){ tone(700,.05,"sine",.1); },
+  skill:  function(){ [659,880,1108,1318].forEach(function(f,i){ tone(f,.15,"triangle",.15,i*.06); }); },
+  cast:   function(){ tone(1400,.22,"sawtooth",.09,0,300); tone(700,.18,"square",.06,.05,180); },
+  block:  function(){ tone(1180,.16,"square",.1); tone(880,.22,"triangle",.14,.07,660); },
+  freeze: function(){ [2093,2637,3136].forEach(function(f,i){ tone(f,.18,"sine",.08,i*.05); }); },
+  win:    function(){ [523,659,784,1047,1319].forEach(function(f,i){ tone(f,.24,"triangle",.17,i*.11); }); }
 };
+
+/* ---------- 背景音樂（Web Audio 合成，lookahead 排程） ----------
+   Am–F–C–G 和弦進行＋琶音＋低音，112 BPM；排程器每 90ms 把
+   未來 0.3 秒的音符排進 AudioContext，不佔遊戲主迴圈、手機不卡。
+   選單/暫停自動降低音量，遊玩中全音量。首次使用者手勢後才啟動
+   （瀏覽器自動播放政策），開關與音量在暫停畫面與側欄 🎵。 */
+var MUSIC = { gain:null, timer:null, step:0, nextAt:0, started:false };
+var MUSIC_CHORDS = [
+  { root:110.00, arp:[0,3,7,12,15,12,7,3] },   /* Am */
+  { root:87.31,  arp:[0,4,7,12,16,12,7,4] },   /* F */
+  { root:130.81, arp:[0,4,7,12,16,12,7,4] },   /* C */
+  { root:98.00,  arp:[0,4,7,12,16,12,7,4] }    /* G */
+];
+function musicNote(freq, at, dur, type, vol){
+  var ac = AC; if(!ac || !MUSIC.gain) return;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, at);
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + .02);
+  g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+  o.connect(g); g.connect(MUSIC.gain);
+  o.start(at); o.stop(at + dur + .05);
+}
+function musicSchedule(){
+  if(!AC || !settings.music) return;
+  var stepDur = 60 / 112 / 2; /* 八分音符 */
+  while(MUSIC.nextAt < AC.currentTime + .32){
+    var bar = Math.floor(MUSIC.step / 8) % 4, s = MUSIC.step % 8;
+    var ch = MUSIC_CHORDS[bar], at = Math.max(MUSIC.nextAt, AC.currentTime);
+    /* 琶音（三角波、柔和）＋每小節第 1/5 拍低音（正弦） */
+    musicNote(ch.root * 4 * Math.pow(2, ch.arp[s] / 12), at,
+      stepDur * 1.9, "triangle", .16);
+    if(s === 0 || s === 4)
+      musicNote(ch.root, at, stepDur * 3.6, "sine", .30);
+    if(s === 6)
+      musicNote(ch.root * 1.5, at, stepDur * 1.8, "sine", .14);
+    MUSIC.step++;
+    MUSIC.nextAt += stepDur;
+  }
+  /* 依狀態 duck 音量：遊玩全開，選單/暫停/選技能放輕 */
+  var duck = (state === "playing" || state === "versus") ? 1
+           : state === "menu" || state === "over" ? .55 : .35;
+  MUSIC.gain.gain.setTargetAtTime(
+    settings.musicVol * .14 * duck, AC.currentTime, .25);
+}
+function startMusic(){
+  if(!settings.music) return;
+  var ac = audio(); if(!ac) return;
+  if(!MUSIC.gain){
+    MUSIC.gain = ac.createGain();
+    MUSIC.gain.gain.value = 0;
+    var lp = ac.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 3200;
+    MUSIC.gain.connect(lp); lp.connect(ac.destination);
+  }
+  if(MUSIC.timer) return;
+  MUSIC.step = 0;
+  MUSIC.nextAt = ac.currentTime + .06;
+  MUSIC.started = true;
+  musicSchedule();
+  MUSIC.timer = setInterval(musicSchedule, 90);
+}
+function stopMusic(){
+  if(MUSIC.timer){ clearInterval(MUSIC.timer); MUSIC.timer = null; }
+  if(MUSIC.gain && AC)
+    MUSIC.gain.gain.setTargetAtTime(0, AC.currentTime, .1);
+}
+function syncMusicUI(){
+  var b = $("musicBtn"), t = $("musicToggleBtn");
+  if(b){ b.textContent = settings.music ? "🎵" : "🔇";
+         b.classList.toggle("off", !settings.music); }
+  if(t) t.textContent = settings.music ? "🎵 音樂：開" : "🔇 音樂：關";
+  var v = $("musicVol");
+  if(v && document.activeElement !== v) v.value = Math.round(settings.musicVol * 100);
+}
+function setMusic(on){
+  settings.music = !!on;
+  if(settings.music) startMusic(); else stopMusic();
+  syncMusicUI();
+}
 
 /* ---------- HUD / 訊息 ---------- */
 /* 千分位：1234567 -> "1,234,567"（結算/排行榜也用完整數字，不縮寫成萬） */
@@ -3554,6 +4041,7 @@ function checkAchievements(silent){
       if(changed){ syncLiveStats(); deriveStats(); }
     }
   } finally { achChecking = false; }
+  checkQuests(); /* 成就掃描節奏順便查任務完成（事件＋每 0.5 秒定期） */
   if(!unlocked.length) return 0;
   if(!silent) SFX.coin(); /* 開頁補發不建 AudioContext（尚未有使用者手勢） */
   /* 一次解鎖多個（登入補發/階梯連跳）合併一則通知，不洗版也不被佇列丟棄 */
@@ -3937,6 +4425,9 @@ function showOverlay(id){
   ["menuOverlay","pauseOverlay","choiceOverlay","overOverlay"].forEach(function(o){
     $(o).hidden = o !== id;
   });
+  /* 一屏畫面回到頂部，避免先前捲動讓計分板被工具列遮住 */
+  if(state === "menu" || state === "over" || state === "versus")
+    window.scrollTo(0, 0);
   $("bufferCount").hidden = state !== "buffer";
   syncMainBtn(); syncSegs();
 }
@@ -3957,6 +4448,7 @@ function syncMainBtn(){
   resize();
   btn.classList.toggle("armed", armed);
   btn.textContent = armed ? "確定重來？" :
+    state === "versus" ? "⚔️ 離開對戰" :
     inGameState() ? "↻" :
     state === "paused" ? "▶ 繼續" :
     !identifiedAccount() ? "🔐 登入" :
@@ -3971,7 +4463,7 @@ function syncMainBtn(){
   padPause.disabled = !(state === "playing" || state === "buffer" || state === "paused");
 }
 function syncSegs(){
-  var lock = ["playing","paused","dying","choice","buffer"].indexOf(state) >= 0;
+  var lock = ["playing","paused","dying","choice","buffer","versus"].indexOf(state) >= 0;
   document.querySelectorAll("#modeSeg button, #diffSeg button, #aiCountSeg button").forEach(function(b){
     b.disabled = lock;
   });
@@ -4336,6 +4828,171 @@ function gameOver(){
   updateHUD();
   scheduleAccountSave(300);
 }
+/* ---------- 分享戰績圖（canvas 生成 1080×1350） ----------
+   結算畫面按「分享戰績圖」：畫出分數/模式/等級/蛇造型（目前裝備
+   皮膚漸層）/名次，優先用 Web Share API 分享圖片，不支援就下載 PNG。 */
+function drawShareCard(){
+  var W = 1080, H = 1350;
+  var cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  var c = cv.getContext("2d");
+  var theme = themeDef(wallet.theme), skin = skinDef(wallet.skin);
+  var stops = skin.stops || ["#f87171","#fbbf24","#34d399","#38bdf8","#a78bfa"];
+  /* 背景：主題漸層＋棋盤格＋霓虹邊框 */
+  var bg = c.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, theme.bg0); bg.addColorStop(1, theme.bg1);
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.fillStyle = theme.grid;
+  for(var gx = 0; gx < W / 54; gx++)
+    for(var gy = gx % 2; gy < H / 54; gy += 2)
+      c.fillRect(gx * 54, gy * 54, 54, 54);
+  var frame = c.createLinearGradient(0, 0, W, H);
+  frame.addColorStop(0, theme.frame[0]);
+  frame.addColorStop(.5, theme.frame[1]);
+  frame.addColorStop(1, theme.frame[2]);
+  c.strokeStyle = frame; c.lineWidth = 10;
+  c.strokeRect(14, 14, W - 28, H - 28);
+  c.textAlign = "center";
+  /* 標題 */
+  var titleGrad = c.createLinearGradient(200, 0, W - 200, 0);
+  titleGrad.addColorStop(0, "#22d3ee"); titleGrad.addColorStop(.45, "#34d399");
+  titleGrad.addColorStop(.75, "#fbbf24"); titleGrad.addColorStop(1, "#f472b6");
+  c.fillStyle = titleGrad;
+  c.font = "900 92px 'Noto Sans TC', sans-serif";
+  c.shadowColor = "rgba(34,211,238,.7)"; c.shadowBlur = 34;
+  c.fillText("霓虹貪食蛇", W / 2, 138);
+  c.shadowBlur = 0;
+  /* 玩家與模式 */
+  var name = rankDisplayName(G.playerName || playerId || "玩家", G.playerGuest);
+  c.fillStyle = "#e8ecff";
+  c.font = "800 44px 'Noto Sans TC', sans-serif";
+  c.fillText(name + (equippedTitle() ? "「" + equippedTitle() + "」" : ""), W / 2, 212);
+  c.fillStyle = "#8b96c4";
+  c.font = "700 36px 'Noto Sans TC', sans-serif";
+  c.fillText(modeLabel() + " · " + diffLabel() +
+    (G.aiCount ? " · 對手 ×" + G.aiCount : "") + " · " + todayStr(), W / 2, 270);
+  /* 蛇造型：正弦波蛇身（裝備皮膚漸層）＋蛇頭眼睛 */
+  var pts = [];
+  for(var i = 0; i <= 42; i++){
+    var px = 130 + i * (W - 260) / 42;
+    var py = 408 + Math.sin(i / 42 * Math.PI * 2.2) * 68;
+    pts.push({ x:px, y:py });
+  }
+  for(var j = pts.length - 1; j >= 0; j--){
+    var f = j / (pts.length - 1);
+    var r = 13 + Math.sin(Math.min(1, f * 1.15) * Math.PI * .5) * 24;
+    var pos = (1 - f) * (stops.length - 1);
+    var si = Math.min(stops.length - 2, Math.floor(pos));
+    var col = mix(stops[si], stops[si + 1], pos - si);
+    c.fillStyle = col;
+    c.shadowColor = col; c.shadowBlur = 22;
+    c.beginPath(); c.arc(pts[j].x, pts[j].y, r, 0, Math.PI * 2); c.fill();
+  }
+  c.shadowBlur = 0;
+  var head = pts[pts.length - 1];
+  c.fillStyle = "#ffffff";
+  c.beginPath(); c.arc(head.x + 12, head.y - 13, 10, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(head.x + 12, head.y + 13, 10, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#0b1020";
+  c.beginPath(); c.arc(head.x + 16, head.y - 13, 5, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(head.x + 16, head.y + 13, 5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#8b96c4";
+  c.font = "700 30px 'Noto Sans TC', sans-serif";
+  c.fillText("皮膚「" + skin.name + "」· 主題「" + theme.name + "」", W / 2, 545);
+  /* 大分數 */
+  c.fillStyle = "#8b96c4";
+  c.font = "800 34px 'Noto Sans TC', sans-serif";
+  c.fillText("本局分數", W / 2, 615);
+  var scoreTxt = fmtNum(G.score);
+  var scoreSize = scoreTxt.length > 9 ? 104 : scoreTxt.length > 7 ? 128 : 156;
+  c.font = "800 " + scoreSize + "px Orbitron, 'Noto Sans TC', sans-serif";
+  c.fillStyle = "#22d3ee";
+  c.shadowColor = "rgba(34,211,238,.8)"; c.shadowBlur = 40;
+  c.fillText(scoreTxt, W / 2, 615 + scoreSize * .92);
+  c.shadowBlur = 0;
+  var y = 615 + scoreSize * .92 + 54;
+  if(!$("newBest").hidden){
+    c.fillStyle = "#fbbf24";
+    c.font = "900 42px 'Noto Sans TC', sans-serif";
+    c.shadowColor = "rgba(251,191,36,.8)"; c.shadowBlur = 26;
+    c.fillText("★ 新紀錄！ ★", W / 2, y);
+    c.shadowBlur = 0;
+    y += 56;
+  }
+  var rankTxt = ($("overRank").textContent || "").trim();
+  if(rankTxt){
+    c.fillStyle = "#fde68a";
+    c.font = "900 38px 'Noto Sans TC', sans-serif";
+    c.fillText("📊 " + rankTxt, W / 2, y);
+    y += 66;
+  }
+  /* 統計格 3×2 */
+  var s = Math.floor(G.elapsed / 1000);
+  var cells = [
+    ["到達等級", "Lv." + G.level], ["吃掉食物", fmtNum(G.foodsEaten)],
+    ["最高連擊", "×" + G.maxCombo], ["擊敗敵蛇", fmtNum(G.kills)],
+    ["存活時間", ((s / 60) | 0) + ":" + ("0" + (s % 60)).slice(-2)],
+    ["獲得金幣", "🪙 " + fmtNum(G.coinsEarned)]
+  ];
+  var cw = (W - 200) / 3, chh = 116, x0 = 100;
+  cells.forEach(function(cell, idx){
+    var cx = x0 + (idx % 3) * cw, cy = y + Math.floor(idx / 3) * (chh + 14);
+    c.fillStyle = "rgba(14,21,48,.85)";
+    c.strokeStyle = "rgba(30,42,82,.95)"; c.lineWidth = 2;
+    c.beginPath();
+    if(c.roundRect) c.roundRect(cx + 8, cy, cw - 16, chh, 20);
+    else c.rect(cx + 8, cy, cw - 16, chh);
+    c.fill(); c.stroke();
+    c.fillStyle = "#8b96c4";
+    c.font = "700 29px 'Noto Sans TC', sans-serif";
+    c.fillText(cell[0], cx + cw / 2, cy + 42);
+    c.fillStyle = "#e8ecff";
+    c.font = "800 44px Orbitron, 'Noto Sans TC', sans-serif";
+    c.fillText(cell[1], cx + cw / 2, cy + 94);
+  });
+  /* 頁尾 */
+  c.fillStyle = "#8b96c4";
+  c.font = "700 32px 'Noto Sans TC', sans-serif";
+  c.fillText("來挑戰我的分數！ · 霓虹貪食蛇", W / 2, H - 64);
+  return cv;
+}
+function shareResult(){
+  if(!G || state !== "over") return;
+  SFX.click();
+  var cv;
+  try{ cv = drawShareCard(); }
+  catch(e){ toast("戰績圖生成失敗，請再試一次"); return; }
+  var fileName = "neon-snake-" + Math.round(G.score) + ".png";
+  var download = function(blob){
+    var url = blob ? URL.createObjectURL(blob) : cv.toDataURL("image/png");
+    var a = document.createElement("a");
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    if(blob) setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    toast("📸 戰績圖已下載，去分享給朋友吧！", 3000);
+  };
+  if(cv.toBlob){
+    cv.toBlob(function(blob){
+      if(!blob){ download(null); return; }
+      try{
+        var file = new File([blob], fileName, { type:"image/png" });
+        if(navigator.canShare && navigator.canShare({ files:[file] }) &&
+           navigator.share){
+          navigator.share({ files:[file], title:"霓虹貪食蛇戰績",
+            text:"我在《霓虹貪食蛇》" + modeLabel() + "拿了 " +
+              fmtNum(G.score) + " 分，來挑戰我！" })
+            .then(function(){ toast("📸 已分享戰績圖", 2400); })
+            .catch(function(err){
+              if(err && err.name === "AbortError") return; /* 使用者取消 */
+              download(blob);
+            });
+          return;
+        }
+      }catch(e){}
+      download(blob);
+    }, "image/png");
+  } else download(null);
+}
 function refreshDailyNote(){
   var c = daily.challenge;
   var nextStreak = daily.done ? (daily.streak || 0)
@@ -4368,6 +5025,7 @@ function refreshDailyNote(){
 }
 
 function queueDir(x, y){
+  if(state === "versus"){ vsInputDir(x, y); return; }
   /* 緩衝期也可預輸入轉向，倒數結束立刻照新方向走 */
   if((state !== "playing" && state !== "buffer") || !G) return;
   if(G.grace){ /* 寬限期：只接受垂直轉向，最後一次輸入為準（可即時改向） */
@@ -4770,8 +5428,8 @@ function eatFood(kind, cell, viaMagnet){
     if(kind === "chili"){ G.chiliStart = t; G.chiliUntil = t + 3000; G.lemonUntil = 0; G.lemonStart = 0; suffix = "衝刺遞增!"; SFX.chili(); }
     else if(kind === "lemon"){ G.lemonStart = t; G.lemonUntil = t + 3500; G.chiliUntil = 0; G.chiliStart = 0; suffix = "減速遞增"; SFX.berry(); }
     else if(kind === "star"){ G.invulnUntil = Math.max(G.invulnUntil, t + 3000); suffix = "無敵!"; SFX.gold(); }
-    else if(kind === "berry" || kind === "grape" || kind === "watermelon") SFX.berry();
-    else SFX.eat();
+    else if(kind === "berry" || kind === "grape" || kind === "watermelon") SFX.berry(G.combo);
+    else SFX.eat(G.combo);
     if(rareBonus) suffix += " 🧧+" + rareBonus + "幣";
     burst(cell.x+.5, cell.y+.5, def.color, kind === "star" ? 34 : 18, 2.6);
     floatText(cell.x+.5, cell.y, "+" + v + " " + def.name + suffix, def.color);
@@ -5194,7 +5852,7 @@ function pickSkill(id){
       specialBanner = ["⬆ 進化！蛇形走位", "咬到自己自動縮短 5 節免死（30 秒冷卻）"]; break;
   }
   if(specialBanner) banner(specialBanner[0], specialBanner[1]);
-  SFX.power();
+  SFX.skill();
   burst(head.x+.5, head.y+.5, "#fbbf24", 22, 3);
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   startBuffer(); /* 3 秒緩衝後才恢復移動 */
@@ -7953,12 +8611,1128 @@ function frame(ts){
   /* 選單/暫停/選技能/結算覆蓋層與商店面板開啟時，棋盤只在毛玻璃後
      隱約可見：降到約 15fps 重繪，省下全屏 canvas＋backdrop blur 的
      合成成本（商店預覽有自己的節流迴圈）。 */
+  if(state === "versus"){
+    if(!$("modalBack").hidden && ts - lastDrawTs < 66) return;
+    lastDrawTs = ts;
+    vsDraw(ts);
+    return;
+  }
   var covered = state === "menu" || state === "paused" ||
                 state === "choice" || state === "over" ||
                 !$("modalBack").hidden;
   if(covered && ts - lastDrawTs < 66) return;
   lastDrawTs = ts;
   draw(alpha, ts, aiAlpha);
+}
+
+/* ---------- 連線雙人對戰（WebRTC DataChannel，房主權威） ----------
+   開房間產生房號，朋友輸入房號（或開 ?room=房號 連結）加入。
+   信令走部署站 /api/room（create offer / join answer / close），
+   ICE 收集完才送出完整 SDP（非 trickle），STUN 用免費公開伺服器。
+   API 連不上時（例如 artifact 預覽）自動改用 BroadcastChannel
+   信令：同一台裝置開兩個分頁也能連線對戰，介面會標明本機模式。
+   遊戲狀態由房主模擬並每 tick 同步，客人只送方向/施放/加速。 */
+/* VS-CORE-START（純邏輯，可抽出做模擬測試） */
+var VS_TICK_MS = 140, VS_CAST_CD_MS = 4000, VS_ITEM_EVERY_MS = 7000;
+var VS_ITEMS = {
+  lightning:{ icon:"⚡", name:"閃電麻痺", attack:true, dur:2500,
+    desc:"對手麻痺減速 2.5 秒（移動速度減半）" },
+  freeze:{ icon:"❄️", name:"冰凍", attack:true, dur:1000,
+    desc:"對手凍結 1 秒完全不能動" },
+  fog:{ icon:"🌫️", name:"迷霧", attack:true, dur:4000,
+    desc:"對手視野變暗 4 秒，只看得到自己周圍" },
+  reverse:{ icon:"🔄", name:"方向反轉", attack:true, dur:3000,
+    desc:"對手方向鍵反轉 3 秒（按上變下、按左變右）" },
+  shrink:{ icon:"✂️", name:"縮短", attack:true, dur:0,
+    desc:"對手立刻掉 4 節（落後施放掉 6 節）" },
+  poison:{ icon:"☠️", name:"毒圈投放", attack:true, dur:5000,
+    desc:"在對手位置投放毒圈 5 秒，圈內每秒掉 1 節" },
+  magnet:{ icon:"🧲", name:"磁鐵搶果", attack:false, dur:4000,
+    desc:"4 秒內附近果實被吸向你，搶光對手的果" },
+  shield:{ icon:"🛡️", name:"護盾", attack:false, dur:0,
+    desc:"獲得護盾，抵擋下一次攻擊道具" }
+};
+var VS_ITEM_KEYS = Object.keys(VS_ITEMS);
+function vsSpawnPos(idx){
+  return idx === 0
+    ? { segs:[{x:4,y:12},{x:3,y:12},{x:2,y:12},{x:1,y:12}], dir:{x:1,y:0} }
+    : { segs:[{x:19,y:12},{x:20,y:12},{x:21,y:12},{x:22,y:12}], dir:{x:-1,y:0} };
+}
+function vsNewPlayer(idx, name){
+  var sp = vsSpawnPos(idx);
+  return { idx:idx, name:name || ("玩家" + (idx + 1)),
+    segs:sp.segs, prev:sp.segs.map(function(s){ return {x:s.x,y:s.y}; }),
+    dir:sp.dir, queue:[], grow:0, score:0, lives:3, alive:true,
+    respawnAt:0, invulnUntil:0, effects:{}, shield:0, slot:null,
+    castReadyAt:0, boost:false, boostTicks:0, eaten:0, kills:0 };
+}
+function vsOccupied(sim){
+  var occ = {};
+  sim.players.forEach(function(p){
+    if(p.alive) p.segs.forEach(function(s){ occ[s.x + "," + s.y] = 1; });
+  });
+  sim.foods.forEach(function(f){ occ[f.x + "," + f.y] = 1; });
+  sim.items.forEach(function(f){ occ[f.x + "," + f.y] = 1; });
+  if(sim.gold) occ[sim.gold.x + "," + sim.gold.y] = 1;
+  return occ;
+}
+function vsFreeCell(sim, nearIdx){
+  var occ = vsOccupied(sim), best = null, bestScore = -1;
+  var near = (nearIdx != null && sim.players[nearIdx].alive)
+    ? sim.players[nearIdx].segs[0] : null;
+  for(var i = 0; i < 60; i++){
+    var x = 1 + Math.floor(Math.random() * (COLS - 2));
+    var y = 1 + Math.floor(Math.random() * (ROWS - 2));
+    if(occ[x + "," + y]) continue;
+    if(!near) return { x:x, y:y };
+    /* 落後補償：道具生在落後方附近（候選中離落後方最近、但不貼臉） */
+    var d = Math.abs(x - near.x) + Math.abs(y - near.y);
+    var score = -Math.abs(d - 5);
+    if(score > bestScore){ bestScore = score; best = { x:x, y:y }; }
+  }
+  return best;
+}
+function vsSpawnFood(sim){
+  var c = vsFreeCell(sim);
+  if(c) sim.foods.push({ x:c.x, y:c.y, kind:"apple" });
+}
+function vsNewSim(names, t){
+  var sim = { tick:0, startAt:t + 3000, over:false, winner:-1,
+    players:[vsNewPlayer(0, names[0]), vsNewPlayer(1, names[1])],
+    foods:[], items:[], poisons:[], gold:null,
+    nextItemAt:t + 5000, nextGoldAt:t + 16000, events:[] };
+  sim.players.forEach(function(p){ p.invulnUntil = sim.startAt + 1500; });
+  for(var i = 0; i < 3; i++) vsSpawnFood(sim);
+  return sim;
+}
+function vsEffectLeft(p, type, t){
+  return Math.max(0, (p.effects[type] || 0) - t);
+}
+function vsQueueDir(sim, idx, x, y, t){
+  var p = sim.players[idx];
+  if(!p || !p.alive || sim.over) return false;
+  if(vsEffectLeft(p, "reverse", t) > 0){ x = -x; y = -y; }
+  var last = p.queue.length ? p.queue[p.queue.length - 1] : p.dir;
+  if(x === -last.x && y === -last.y) return false;
+  if(x === last.x && y === last.y) return false;
+  if(p.queue.length >= 3) p.queue.shift();
+  p.queue.push({ x:x, y:y });
+  return true;
+}
+/* 施放儲存的道具。回傳是否成功；護盾抵擋、落後補償（效果 ×1.4）
+   都在這裡判定，事件進 sim.events 同步給雙方顯示。 */
+function vsCast(sim, idx, t){
+  var p = sim.players[idx], foe = sim.players[1 - idx];
+  if(!p || !p.slot || sim.over || t < p.castReadyAt || !p.alive) return false;
+  var type = p.slot, def = VS_ITEMS[type];
+  p.slot = null;
+  p.castReadyAt = t + VS_CAST_CD_MS;
+  var behind = foe.score - p.score >= 50;
+  var mult = behind ? 1.4 : 1;
+  var ev = { k:"cast", by:idx, type:type, blocked:false, behind:behind };
+  if(def.attack && foe.shield > 0){
+    foe.shield--;
+    ev.blocked = true;
+    sim.events.push(ev);
+    return true;
+  }
+  var dur = Math.round((def.dur || 0) * mult);
+  switch(type){
+    case "lightning": foe.effects.slow = t + dur; break;
+    case "freeze": foe.effects.freeze = t + dur; break;
+    case "fog": foe.effects.fog = t + dur; break;
+    case "reverse": foe.effects.reverse = t + dur; foe.queue = []; break;
+    case "magnet": p.effects.magnet = t + dur; break;
+    case "shield": p.shield = Math.min(1, p.shield + 1); break;
+    case "shrink": {
+      var drop = Math.min(behind ? 6 : 4, Math.max(0, foe.segs.length - 4));
+      if(drop > 0) foe.segs.length -= drop;
+      ev.drop = drop;
+      p.score += 20;
+      break;
+    }
+    case "poison": {
+      var head = foe.alive ? foe.segs[0] : { x:12, y:12 };
+      sim.poisons.push({ x:head.x, y:head.y, r:3, until:t + dur, owner:idx });
+      break;
+    }
+  }
+  sim.events.push(ev);
+  return true;
+}
+function vsPickup(sim, idx, type, t){
+  var p = sim.players[idx];
+  if(p.slot && t >= p.castReadyAt) vsCast(sim, idx, t); /* 先自動施放舊的 */
+  p.slot = type;
+  sim.events.push({ k:"pickup", by:idx, type:type });
+}
+function vsDropSeg(p, n){
+  var drop = Math.min(n, Math.max(0, p.segs.length - 4));
+  if(drop > 0) p.segs.length -= drop;
+  return drop;
+}
+function vsKill(sim, idx, byIdx, t){
+  var p = sim.players[idx];
+  p.alive = false; p.segs = []; p.queue = []; p.boost = false;
+  p.lives--;
+  if(byIdx != null && byIdx !== idx){
+    sim.players[byIdx].kills++;
+    sim.players[byIdx].score += 50;
+  }
+  sim.events.push({ k:"die", who:idx, by:byIdx, lives:p.lives });
+  if(p.lives > 0) p.respawnAt = t + 1600;
+  else {
+    sim.over = true;
+    var other = sim.players[1 - idx];
+    sim.winner = other.lives > 0 ? 1 - idx
+      : (sim.players[0].score === sim.players[1].score ? -1
+         : sim.players[0].score > sim.players[1].score ? 0 : 1);
+    sim.events.push({ k:"over", winner:sim.winner });
+  }
+}
+function vsStep(sim, t){
+  if(sim.over || t < sim.startAt) return;
+  sim.tick++;
+  /* 重生 */
+  sim.players.forEach(function(p){
+    if(!p.alive && p.lives > 0 && t >= p.respawnAt){
+      var sp = vsSpawnPos(p.idx);
+      var occ = vsOccupied(sim);
+      if(sp.segs.some(function(s){ return occ[s.x + "," + s.y]; })){
+        p.respawnAt = t + 500; return;
+      }
+      p.segs = sp.segs; p.prev = sp.segs.map(function(s){ return {x:s.x,y:s.y}; });
+      p.dir = sp.dir; p.queue = []; p.grow = 0; p.alive = true;
+      p.invulnUntil = t + 2000; p.effects = {};
+      sim.events.push({ k:"respawn", who:p.idx });
+    }
+  });
+  /* 毒圈：非投放者在圈內移動減半、每約 0.7 秒掉 1 節，
+     不然 4 步就逃出圈、毒圈永遠打不到人 */
+  sim.poisons = sim.poisons.filter(function(z){ return t < z.until; });
+  if(sim.tick % 5 === 0){
+    sim.poisons.forEach(function(z){
+      var victim = sim.players[1 - z.owner];
+      if(!victim.alive) return;
+      var h = victim.segs[0];
+      if(Math.abs(h.x - z.x) + Math.abs(h.y - z.y) <= z.r &&
+         vsDropSeg(victim, 1) > 0){
+        sim.players[z.owner].score += 5;
+        sim.events.push({ k:"poisonHit", who:victim.idx });
+      }
+    });
+  }
+  /* 磁鐵搶果：果實被吸向磁鐵玩家 */
+  sim.players.forEach(function(p){
+    if(!p.alive || vsEffectLeft(p, "magnet", t) <= 0) return;
+    var h = p.segs[0], occ = vsOccupied(sim);
+    var targets = sim.foods.concat(sim.gold ? [sim.gold] : []);
+    targets.forEach(function(f){
+      var dx = h.x - f.x, dy = h.y - f.y;
+      if(Math.abs(dx) + Math.abs(dy) > 6 || (dx === 0 && dy === 0)) return;
+      var nx = f.x, ny = f.y;
+      if(Math.abs(dx) >= Math.abs(dy)) nx += dx > 0 ? 1 : -1;
+      else ny += dy > 0 ? 1 : -1;
+      if(nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) return;
+      if(occ[nx + "," + ny] && !(nx === h.x && ny === h.y)) return;
+      delete occ[f.x + "," + f.y];
+      f.x = nx; f.y = ny;
+      occ[nx + "," + ny] = 1;
+    });
+  });
+  /* 移動判定（同時移動） */
+  var plans = sim.players.map(function(p){
+    if(!p.alive) return null;
+    p.prev = p.segs.map(function(s){ return {x:s.x,y:s.y}; });
+    if(vsEffectLeft(p, "freeze", t) > 0) return { p:p, stay:true };
+    var inPoison = sim.poisons.some(function(z){
+      return z.owner !== p.idx &&
+        Math.abs(p.segs[0].x - z.x) + Math.abs(p.segs[0].y - z.y) <= z.r;
+    });
+    if((vsEffectLeft(p, "slow", t) > 0 || inPoison) &&
+       sim.tick % 2 === 1 && !p.boost)
+      return { p:p, stay:true };
+    if(p.queue.length) p.dir = p.queue.shift();
+    return { p:p, head:{ x:p.segs[0].x + p.dir.x, y:p.segs[0].y + p.dir.y } };
+  });
+  var deaths = [null, null]; /* null 存活；否則 {by} */
+  plans.forEach(function(plan, idx){
+    if(!plan || plan.stay) return;
+    var h = plan.head, p = plan.p;
+    if(h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS){
+      deaths[idx] = { by:null }; return;
+    }
+    if(t < p.invulnUntil) return; /* 重生無敵：穿身不死（撞牆仍死） */
+    sim.players.forEach(function(other){
+      if(!other.alive || deaths[idx]) return;
+      var body = other.segs.slice(0,
+        other.grow > 0 ? other.segs.length : other.segs.length - 1);
+      if(other === p) body = body.slice(1);
+      if(body.some(function(s){ return s.x === h.x && s.y === h.y; }))
+        deaths[idx] = { by:other === p ? null : other.idx };
+    });
+  });
+  /* 頭對頭 / 交換位置：雙方都死（無敵者除外） */
+  if(plans[0] && plans[1] && !plans[0].stay && !plans[1].stay){
+    var h0 = plans[0].head, h1 = plans[1].head;
+    var headOn = h0.x === h1.x && h0.y === h1.y;
+    var swap = h0.x === sim.players[1].segs[0].x &&
+               h0.y === sim.players[1].segs[0].y &&
+               h1.x === sim.players[0].segs[0].x &&
+               h1.y === sim.players[0].segs[0].y;
+    if(headOn || swap){
+      if(t >= sim.players[0].invulnUntil) deaths[0] = deaths[0] || { by:null };
+      if(t >= sim.players[1].invulnUntil) deaths[1] = deaths[1] || { by:null };
+    }
+  }
+  plans.forEach(function(plan, idx){
+    if(!plan || plan.stay || deaths[idx]) return;
+    var p = plan.p;
+    p.segs.unshift(plan.head);
+    if(p.grow > 0) p.grow--; else p.segs.pop();
+  });
+  deaths.forEach(function(d, idx){
+    if(d) vsKill(sim, idx, d.by, t);
+  });
+  if(sim.over) return;
+  /* 加速：額外一步，每 tick 消耗 1 節（長度 > 6 才行） */
+  sim.players.forEach(function(p){
+    if(!p.alive || !p.boost || p.segs.length <= 6 ||
+       vsEffectLeft(p, "freeze", t) > 0) return;
+    if(p.queue.length) p.dir = p.queue.shift();
+    var h = { x:p.segs[0].x + p.dir.x, y:p.segs[0].y + p.dir.y };
+    if(h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS){
+      vsKill(sim, p.idx, null, t); return;
+    }
+    var hit = null;
+    sim.players.forEach(function(other){
+      if(!other.alive || hit) return;
+      var body = other === p ? other.segs.slice(1, -1) : other.segs;
+      if(body.some(function(s){ return s.x === h.x && s.y === h.y; }))
+        hit = other;
+    });
+    if(hit && t >= p.invulnUntil){
+      vsKill(sim, p.idx, hit === p ? null : hit.idx, t); return;
+    }
+    p.segs.unshift(h);
+    p.segs.pop(); p.segs.pop(); /* 移動＋消耗 1 節 */
+  });
+  if(sim.over) return;
+  /* 吃果實 / 金蘋果 / 道具 */
+  sim.players.forEach(function(p){
+    if(!p.alive) return;
+    var h = p.segs[0];
+    for(var i = sim.foods.length - 1; i >= 0; i--){
+      if(sim.foods[i].x === h.x && sim.foods[i].y === h.y){
+        sim.foods.splice(i, 1);
+        p.score += 10; p.grow += 1; p.eaten++;
+        sim.events.push({ k:"eat", who:p.idx, gold:false });
+        vsSpawnFood(sim);
+      }
+    }
+    if(sim.gold && sim.gold.x === h.x && sim.gold.y === h.y){
+      sim.gold = null;
+      sim.nextGoldAt = t + 18000 + Math.random() * 8000;
+      p.score += 50; p.grow += 2; p.eaten++;
+      sim.events.push({ k:"eat", who:p.idx, gold:true });
+    }
+    for(var j = sim.items.length - 1; j >= 0; j--){
+      if(sim.items[j].x === h.x && sim.items[j].y === h.y){
+        var type = sim.items[j].type;
+        sim.items.splice(j, 1);
+        vsPickup(sim, p.idx, type, t);
+      }
+    }
+  });
+  /* 道具生成：場上最多 2 個；落後方附近生成、攻擊道具權重提高 */
+  if(t >= sim.nextItemAt && sim.items.length < 2){
+    sim.nextItemAt = t + VS_ITEM_EVERY_MS;
+    var diff = sim.players[0].score - sim.players[1].score;
+    var trailer = Math.abs(diff) >= 50 ? (diff > 0 ? 1 : 0) : null;
+    var weights = VS_ITEM_KEYS.map(function(k){
+      var w = VS_ITEMS[k].attack ? 3 : 2;
+      if(trailer != null && VS_ITEMS[k].attack) w += 2;
+      if(k === "freeze") w = 2; /* 冰凍最強，權重壓低 */
+      return w;
+    });
+    var totalW = weights.reduce(function(a, b){ return a + b; }, 0);
+    var roll = Math.random() * totalW, type2 = VS_ITEM_KEYS[0];
+    for(var wi = 0; wi < VS_ITEM_KEYS.length; wi++){
+      roll -= weights[wi];
+      if(roll <= 0){ type2 = VS_ITEM_KEYS[wi]; break; }
+    }
+    var cell = vsFreeCell(sim, trailer);
+    if(cell){
+      sim.items.push({ x:cell.x, y:cell.y, type:type2 });
+      sim.events.push({ k:"itemSpawn", type:type2 });
+    }
+  }
+  if(!sim.gold && t >= sim.nextGoldAt){
+    var gc = vsFreeCell(sim);
+    if(gc) sim.gold = { x:gc.x, y:gc.y, until:t + 8000 };
+  }
+  if(sim.gold && t >= sim.gold.until){
+    sim.gold = null;
+    sim.nextGoldAt = t + 14000 + Math.random() * 8000;
+  }
+}
+/* VS-CORE-END */
+
+var VS = null; /* {role, code, pc, dc, bc, sim, view, myIdx, names, stops,
+                   status, timer, pollTimer, lastSyncAt, rewarded, via} */
+var pendingRoomCode = "";
+function vsMyName(){
+  if(account.name) return account.name;
+  var v = $("playerIdInput").value.trim();
+  if(v) return v.slice(0, 12);
+  return "玩家" + Math.floor(1000 + Math.random() * 9000);
+}
+function vsMyStops(){
+  var s = skinDef(wallet.skin);
+  return s.stops || ["#f87171","#fbbf24","#34d399","#38bdf8","#a78bfa"];
+}
+function roomCodeGen(){
+  var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
+  for(var i = 0; i < 6; i++)
+    out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+function vsSetStatus(txt){
+  if(VS) VS.status = txt;
+  var el = document.getElementById("roomStatus");
+  if(el) el.innerHTML = txt;
+}
+function vsCleanup(){
+  if(!VS) return;
+  if(VS.timer) clearInterval(VS.timer);
+  if(VS.pollTimer) clearInterval(VS.pollTimer);
+  if(VS.watchTimer) clearInterval(VS.watchTimer);
+  try{ if(VS.dc) VS.dc.close(); }catch(e){}
+  try{ if(VS.pc) VS.pc.close(); }catch(e){}
+  try{ if(VS.bc) VS.bc.close(); }catch(e){}
+  VS = null;
+}
+function vsNewPeer(){
+  var pc = new RTCPeerConnection({ iceServers:[
+    { urls:"stun:stun.l.google.com:19302" },
+    { urls:"stun:stun1.l.google.com:19302" }
+  ]});
+  pc.onconnectionstatechange = function(){
+    if(!VS || VS.pc !== pc) return;
+    if(pc.connectionState === "disconnected" ||
+       pc.connectionState === "failed" ||
+       pc.connectionState === "closed")
+      vsOnDisconnect();
+  };
+  return pc;
+}
+function vsWaitIce(pc){
+  return new Promise(function(resolve){
+    if(pc.iceGatheringState === "complete"){ resolve(); return; }
+    var done = false;
+    var finish = function(){ if(!done){ done = true; resolve(); } };
+    pc.onicegatheringstatechange = function(){
+      if(pc.iceGatheringState === "complete") finish();
+    };
+    setTimeout(finish, 5000); /* 等不到完整 ICE 也先送，已收集的候選通常夠用 */
+  });
+}
+/* 房間信令逾時 4 秒就切本機分頁模式，不讓玩家乾等 12 秒 */
+function roomFetch(url, opts){
+  opts = opts || {};
+  if(typeof AbortController === "undefined") return fetch(url, opts);
+  var ctl = new AbortController();
+  opts.signal = ctl.signal;
+  var timer = setTimeout(function(){ ctl.abort(); }, 4000);
+  return fetch(url, opts).then(function(r){
+    clearTimeout(timer); return r;
+  }, function(e){ clearTimeout(timer); throw e; });
+}
+function roomApi(payload){
+  return roomFetch("/api/room", { method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(payload) }).then(function(res){
+    return res.text().then(function(txt){
+      var json = null;
+      try{ json = txt ? JSON.parse(txt) : null; }catch(e){}
+      if(!res.ok || !json || json.ok === false)
+        throw new Error("room-api-" + res.status);
+      return json;
+    });
+  });
+}
+function roomApiGet(code){
+  return roomFetch("/api/room?code=" + encodeURIComponent(code))
+    .then(function(res){
+      return res.text().then(function(txt){
+        var json = null;
+        try{ json = txt ? JSON.parse(txt) : null; }catch(e){}
+        if(!res.ok || !json || json.ok === false)
+          throw new Error("room-get-" + res.status);
+        return json;
+      });
+    });
+}
+function roomSdpOf(json, kind){
+  var src = json && (json[kind] || (json.room && json.room[kind]) ||
+                     (json.data && json.data[kind]));
+  if(!src) return null;
+  if(typeof src === "string"){
+    try{ src = JSON.parse(src); }catch(e){ return null; }
+  }
+  return (src && src.sdp) ? { type:src.type || kind, sdp:src.sdp } : null;
+}
+function vsSetupChannel(dc){
+  VS.dc = dc;
+  dc.onopen = function(){
+    vsSend({ t:"hello", name:vsMyName(), stops:vsMyStops() });
+    if(VS.role === "host"){
+      VS.names[0] = vsMyName();
+      VS.stops[0] = vsMyStops();
+      VS.sim = vsNewSim(VS.names, now());
+      VS.timer = setInterval(vsHostTick, VS_TICK_MS);
+      vsHostTick();
+    }
+    vsStartMatchUI();
+  };
+  dc.onmessage = function(e){
+    var msg = null;
+    try{ msg = JSON.parse(e.data); }catch(err){ return; }
+    if(msg) vsOnMessage(msg);
+  };
+  dc.onclose = function(){ vsOnDisconnect(); };
+}
+function vsSend(msg){
+  if(VS && VS.dc && VS.dc.readyState === "open"){
+    try{ VS.dc.send(JSON.stringify(msg)); }catch(e){}
+  }
+}
+function vsCreateRoom(){
+  if(VS) vsCleanup();
+  var code = roomCodeGen();
+  VS = { role:"host", code:code, myIdx:0, names:[vsMyName(), "等待對手…"],
+         stops:[vsMyStops(), AI_DEFS[1].stops], status:"", via:"api",
+         sim:null, view:null, rewarded:false, lastSyncAt:0 };
+  renderRoom($("modalBody"));
+  vsSetStatus("建立房間中…");
+  var pc = vsNewPeer();
+  VS.pc = pc;
+  vsSetupChannel(pc.createDataChannel("game"));
+  pc.createOffer().then(function(offer){
+    return pc.setLocalDescription(offer);
+  }).then(function(){
+    return vsWaitIce(pc);
+  }).then(function(){
+    var offer = { type:"offer", sdp:pc.localDescription.sdp };
+    VS.offer = offer;
+    return roomApi({ action:"create", code:code, offer:offer,
+                     name:vsMyName() }).then(function(){
+      vsSetStatus("房間已建立，等待朋友加入…（房號 <b>" + code + "</b>）");
+      VS.pollTimer = setInterval(function(){
+        roomApiGet(code).then(function(json){
+          var answer = roomSdpOf(json, "answer");
+          if(answer && pc.signalingState === "have-local-offer"){
+            clearInterval(VS.pollTimer); VS.pollTimer = null;
+            pc.setRemoteDescription(answer).then(function(){
+              vsSetStatus("朋友已加入，連線中…");
+            }).catch(function(){ vsSetStatus("連線失敗，請重新開房"); });
+          }
+        }).catch(function(){});
+      }, 1500);
+    }).catch(function(){
+      /* API 連不上：改用同裝置分頁信令 */
+      VS.via = "local";
+      vsBcHost(code, offer);
+      vsSetStatus("連線服務未連上，已切換<b>本機分頁模式</b>：" +
+        "在同一台裝置開另一個分頁，輸入房號 <b>" + code + "</b> 加入");
+      renderRoom($("modalBody"));
+    });
+  }).catch(function(){
+    vsSetStatus("建立房間失敗（瀏覽器不支援 WebRTC？），請換瀏覽器再試");
+  });
+}
+function vsBcHost(code, offer){
+  try{
+    VS.bc = new BroadcastChannel("neon-snake-room-" + code);
+    VS.bc.onmessage = function(e){
+      var m = e.data || {};
+      if(m.kind === "join-req")
+        VS.bc.postMessage({ kind:"offer", offer:offer, name:vsMyName() });
+      else if(m.kind === "answer" && VS.pc &&
+              VS.pc.signalingState === "have-local-offer"){
+        VS.pc.setRemoteDescription(m.answer).then(function(){
+          vsSetStatus("朋友已加入，連線中…");
+        }).catch(function(){});
+      }
+    };
+  }catch(e){}
+}
+function vsJoinRoom(code){
+  code = String(code || "").trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,8}$/.test(code)){
+    toast("房號是 4–8 碼英數字，請確認後再加入");
+    return;
+  }
+  if(VS) vsCleanup();
+  VS = { role:"guest", code:code, myIdx:1, names:["房主", vsMyName()],
+         stops:[AI_DEFS[1].stops, vsMyStops()], status:"", via:"api",
+         sim:null, view:null, rewarded:false, lastSyncAt:0 };
+  renderRoom($("modalBody"));
+  vsSetStatus("尋找房間 <b>" + code + "</b>…");
+  roomApiGet(code).then(function(json){
+    var offer = roomSdpOf(json, "offer");
+    if(!offer) throw new Error("no-offer");
+    vsGuestConnect(code, offer, "api");
+  }).catch(function(){
+    VS.via = "local";
+    vsSetStatus("連線服務未連上，改用<b>本機分頁模式</b>尋找房間…");
+    vsBcGuest(code);
+  });
+}
+function vsGuestConnect(code, offer, via){
+  var pc = vsNewPeer();
+  VS.pc = pc;
+  pc.ondatachannel = function(e){ vsSetupChannel(e.channel); };
+  pc.setRemoteDescription(offer).then(function(){
+    return pc.createAnswer();
+  }).then(function(answer){
+    return pc.setLocalDescription(answer);
+  }).then(function(){
+    return vsWaitIce(pc);
+  }).then(function(){
+    var ans = { type:"answer", sdp:pc.localDescription.sdp };
+    if(via === "api"){
+      return roomApi({ action:"join", code:code, answer:ans,
+                       name:vsMyName() }).then(function(){
+        vsSetStatus("已加入房間，連線中…");
+      });
+    }
+    if(VS.bc) VS.bc.postMessage({ kind:"answer", answer:ans });
+    vsSetStatus("已加入房間（本機分頁模式），連線中…");
+  }).catch(function(){
+    vsSetStatus("加入失敗：房號不存在、房間已關閉，或對方已離開。請確認房號再試");
+  });
+}
+function vsBcGuest(code){
+  var tries = 0, got = false;
+  try{
+    VS.bc = new BroadcastChannel("neon-snake-room-" + code);
+  }catch(e){
+    vsSetStatus("此瀏覽器不支援連線對戰信令");
+    return;
+  }
+  VS.bc.onmessage = function(e){
+    var m = e.data || {};
+    if(m.kind === "offer" && !got){
+      got = true;
+      clearInterval(VS.pollTimer); VS.pollTimer = null;
+      vsGuestConnect(code, m.offer, "local");
+    }
+  };
+  var ask = function(){
+    if(got) return;
+    tries++;
+    VS.bc.postMessage({ kind:"join-req" });
+    if(tries > 8){
+      clearInterval(VS.pollTimer); VS.pollTimer = null;
+      vsSetStatus("找不到房間 <b>" + code + "</b>：請確認房主已開房、" +
+        "房號正確（本機模式需同一台裝置的另一個分頁）");
+    }
+  };
+  ask();
+  VS.pollTimer = setInterval(ask, 900);
+}
+function vsCloseRoomApi(){
+  if(VS && VS.via === "api" && VS.role === "host")
+    roomApi({ action:"close", code:VS.code }).catch(function(){});
+}
+function vsStartMatchUI(){
+  finalizeRun("close"); /* 單人局先結算，不與對戰混在一起 */
+  closePanel();
+  state = "versus";
+  showOverlay(null);
+  $("versusBar").hidden = false;
+  document.body.classList.add("in-game");
+  syncMainBtn(); syncSegs();
+  banner("⚔️ 連線對戰開始！", "吃道具儲存，按 Q 或「施放」攻擊對手");
+  SFX.level();
+  vsUpdateBar();
+  if(VS.watchTimer) clearInterval(VS.watchTimer);
+  VS.watchTimer = setInterval(function(){
+    if(!VS || state !== "versus") return;
+    if(VS.role === "guest" && VS.lastSyncAt &&
+       now() - VS.lastSyncAt > 6000 && !(VS.view && VS.view.over))
+      vsOnDisconnect();
+  }, 1500);
+}
+function vsHostTick(){
+  if(!VS || !VS.sim) return;
+  var t = now();
+  VS.sim.players[0].boost = !!boosting;
+  vsStep(VS.sim, t);
+  var payload = vsSerialize(VS.sim, t);
+  VS.view = payload;
+  VS.lastSyncAt = t;
+  vsSend({ t:"sync", s:payload });
+  vsHandleEvents(payload.events);
+  VS.sim.events = [];
+  vsUpdateBar();
+  if(VS.sim.over && VS.timer){
+    clearInterval(VS.timer); VS.timer = null;
+    vsOnMatchOver();
+  }
+}
+function vsSerialize(sim, t){
+  return {
+    tick:sim.tick, startIn:Math.max(0, sim.startAt - t),
+    over:sim.over, winner:sim.winner, names:VS.names, stops:VS.stops,
+    players:sim.players.map(function(p){
+      return { segs:p.segs.map(function(s){ return [s.x, s.y]; }),
+        prev:p.prev.map(function(s){ return [s.x, s.y]; }),
+        dir:[p.dir.x, p.dir.y], score:p.score, lives:p.lives,
+        alive:p.alive, shield:p.shield, slot:p.slot,
+        castCd:Math.max(0, p.castReadyAt - t),
+        invuln:t < p.invulnUntil,
+        fx:{ freeze:vsEffectLeft(p, "freeze", t),
+             slow:vsEffectLeft(p, "slow", t),
+             fog:vsEffectLeft(p, "fog", t),
+             reverse:vsEffectLeft(p, "reverse", t),
+             magnet:vsEffectLeft(p, "magnet", t) } };
+    }),
+    foods:sim.foods.map(function(f){ return [f.x, f.y]; }),
+    gold:sim.gold ? [sim.gold.x, sim.gold.y] : null,
+    items:sim.items.map(function(f){ return { x:f.x, y:f.y, type:f.type }; }),
+    poisons:sim.poisons.map(function(z){
+      return { x:z.x, y:z.y, r:z.r, left:Math.max(0, z.until - t),
+               owner:z.owner };
+    }),
+    events:sim.events.slice()
+  };
+}
+function vsOnMessage(msg){
+  if(!VS) return;
+  var t = now();
+  if(msg.t === "hello"){
+    var other = 1 - VS.myIdx;
+    if(msg.name) VS.names[other] = String(msg.name).slice(0, 12);
+    if(Array.isArray(msg.stops) && msg.stops.length) VS.stops[other] = msg.stops;
+    if(VS.sim) VS.sim.players[other].name = VS.names[other];
+    toast("⚔️ " + VS.names[other] + " 已加入對戰！", 2600);
+    vsUpdateBar();
+  } else if(msg.t === "sync" && VS.role === "guest"){
+    VS.view = msg.s;
+    VS.names = msg.s.names || VS.names;
+    VS.stops = msg.s.stops || VS.stops;
+    VS.lastSyncAt = t;
+    vsHandleEvents(msg.s.events || []);
+    vsUpdateBar();
+    if(msg.s.over) vsOnMatchOver();
+  } else if(msg.t === "dir" && VS.role === "host" && VS.sim){
+    vsQueueDir(VS.sim, 1, msg.x, msg.y, t);
+  } else if(msg.t === "cast" && VS.role === "host" && VS.sim){
+    vsCast(VS.sim, 1, t);
+  } else if(msg.t === "boost" && VS.role === "host" && VS.sim){
+    VS.sim.players[1].boost = !!msg.on;
+  } else if(msg.t === "rematch" && VS.role === "host"){
+    vsRestartMatch();
+  } else if(msg.t === "restart" && VS.role === "guest"){
+    VS.rewarded = false;
+    banner("⚔️ 再來一局！", "準備開始");
+  } else if(msg.t === "bye"){
+    vsOnDisconnect();
+  }
+}
+function vsRestartMatch(){
+  if(!VS || VS.role !== "host") return;
+  VS.rewarded = false;
+  VS.sim = vsNewSim(VS.names, now());
+  if(VS.timer) clearInterval(VS.timer);
+  VS.timer = setInterval(vsHostTick, VS_TICK_MS);
+  vsSend({ t:"restart" });
+  banner("⚔️ 再來一局！", "準備開始");
+  vsHostTick();
+}
+function vsHandleEvents(events){
+  if(!VS || !events) return;
+  var me = VS.myIdx;
+  events.forEach(function(ev){
+    if(ev.k === "cast"){
+      var def = VS_ITEMS[ev.type];
+      if(ev.blocked){
+        banner("🛡️ 護盾抵擋！",
+          (ev.by === me ? "對手的護盾擋下了你的" : "你的護盾擋下了對手的") +
+          def.icon + def.name);
+        SFX.block();
+      } else {
+        banner(def.icon + " " + def.name + (ev.behind ? "（落後加成）" : ""),
+          ev.by === me ? "你施放了：" + def.desc : "對手施放了：" + def.desc);
+        if(ev.type === "freeze") SFX.freeze(); else SFX.cast();
+      }
+    } else if(ev.k === "pickup" && ev.by === me){
+      var d2 = VS_ITEMS[ev.type];
+      toast("🎒 取得 " + d2.icon + d2.name + "，按 Q 或「施放」使用", 2400);
+      SFX.power();
+    } else if(ev.k === "die"){
+      if(ev.who === me){
+        banner("💥 你被擊敗了", ev.lives > 0
+          ? "剩 " + ev.lives + " 條命，即將重生" : "沒有命了");
+        SFX.hurt();
+      } else {
+        banner("🎯 擊敗對手！", ev.by === me ? "+50 分" : "對手撞牆了");
+        SFX.kill();
+      }
+    } else if(ev.k === "eat" && ev.who === me){
+      SFX.eat(ev.gold ? 6 : 2);
+      if(ev.gold) toast("🍏 金蘋果 +50 分！", 1800);
+    } else if(ev.k === "poisonHit" && ev.who === me){
+      toast("☠️ 毒圈侵蝕，掉 1 節！快離開毒圈", 1600);
+      SFX.hurt();
+    }
+  });
+}
+function vsOnMatchOver(){
+  if(!VS || VS.rewarded) return;
+  var view = VS.view;
+  if(!view || !view.over) return;
+  VS.rewarded = true;
+  var me = VS.myIdx, win = view.winner === me, draw = view.winner === -1;
+  var coins = draw ? 100 : win ? 200 : 50;
+  stats.vsGames = (stats.vsGames || 0) + 1;
+  if(win) stats.vsWins = (stats.vsWins || 0) + 1;
+  wallet.coins += coins;
+  stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + coins;
+  if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
+  banner(draw ? "🤝 平手！" : win ? "👑 你贏了！" : "💀 對手獲勝",
+    view.players[0].score + " : " + view.players[1].score +
+    " · 獎勵 🪙 +" + coins);
+  if(win) SFX.win(); else SFX.over();
+  updateHUD();
+  checkAchievements();
+  scheduleAccountSave(300);
+  vsUpdateBar();
+}
+function vsOnDisconnect(){
+  if(!VS) return;
+  if(state === "versus" && VS.view && !VS.view.over){
+    /* 對戰中斷線：判留守方獲勝 */
+    VS.view.over = true;
+    VS.view.winner = VS.myIdx;
+    banner("🔌 對手已斷線", "你獲勝！按「離開對戰」回主選單");
+    vsOnMatchOver();
+    if(VS.timer){ clearInterval(VS.timer); VS.timer = null; }
+    vsUpdateBar();
+  } else if(state !== "versus"){
+    vsSetStatus("連線已中斷，請重新開房或加入");
+  }
+}
+function vsLeave(){
+  if(VS){
+    vsSend({ t:"bye" });
+    vsCloseRoomApi();
+    vsCleanup();
+  }
+  $("versusBar").hidden = true;
+  boosting = false;
+  toMenu();
+  toast("已離開連線對戰", 2000);
+}
+function vsInputDir(x, y){
+  if(!VS) return;
+  if(VS.role === "host" && VS.sim) vsQueueDir(VS.sim, 0, x, y, now());
+  else vsSend({ t:"dir", x:x, y:y });
+}
+function vsCastInput(){
+  if(!VS || !VS.view) return;
+  if(VS.view.over){
+    if(VS.role === "host") vsRestartMatch();
+    else { vsSend({ t:"rematch" }); toast("已請求再來一局，等待房主開始…"); }
+    return;
+  }
+  if(VS.role === "host" && VS.sim) vsCast(VS.sim, 0, now());
+  else vsSend({ t:"cast" });
+}
+function vsFxChips(view){
+  var chips = [];
+  view.players.forEach(function(p, idx){
+    var who = idx === VS.myIdx ? "你" : "對手";
+    if(p.shield > 0)
+      chips.push("<span class='good'>🛡️ " + who + "護盾</span>");
+    [["freeze","❄️ 冰凍"],["slow","⚡ 麻痺"],["fog","🌫️ 迷霧"],
+     ["reverse","🔄 反向"],["magnet","🧲 磁鐵"]].forEach(function(pair){
+      var left = p.fx[pair[0]];
+      if(left > 0)
+        chips.push("<span class='" + (pair[0] === "magnet" ? "good" : "bad") +
+          "'>" + pair[1] + " " + who + " " +
+          (Math.ceil(left / 100) / 10) + "s</span>");
+    });
+    if(p.slot)
+      chips.push("<span>🎒 " + who + "持有 " +
+        VS_ITEMS[p.slot].icon + VS_ITEMS[p.slot].name + "</span>");
+  });
+  view.poisons.forEach(function(z){
+    chips.push("<span class='bad'>☠️ 毒圈 " +
+      (Math.ceil(z.left / 100) / 10) + "s</span>");
+  });
+  return chips.join("");
+}
+function vsUpdateBar(){
+  if(!VS) return;
+  var view = VS.view;
+  $("vsName0").textContent = (VS.myIdx === 0 ? "⭐" : "") + VS.names[0];
+  $("vsName1").textContent = (VS.myIdx === 1 ? "⭐" : "") + VS.names[1];
+  if(view){
+    $("vsScore0").textContent = fmtNum(view.players[0].score);
+    $("vsScore1").textContent = fmtNum(view.players[1].score);
+    $("vsLives0").textContent = "♥".repeat(Math.max(0, view.players[0].lives));
+    $("vsLives1").textContent = "♥".repeat(Math.max(0, view.players[1].lives));
+    $("vsMid").textContent = view.over
+      ? (view.winner === -1 ? "🤝 平手"
+         : view.winner === VS.myIdx ? "👑 你贏了！" : "💀 對手獲勝")
+      : view.startIn > 0 ? "⏳ " + Math.ceil(view.startIn / 1000) + " 秒後開始"
+      : "⚔️ 連線對戰" + (VS.via === "local" ? "（本機分頁）" : "");
+    $("vsFx").innerHTML = vsFxChips(view);
+    var me = view.players[VS.myIdx], btn = $("vsCastBtn");
+    if(view.over){
+      btn.disabled = false;
+      btn.classList.add("ready");
+      btn.textContent = VS.role === "host" ? "🔁 再來一局" : "🔁 請求再來一局";
+    } else if(me.slot && me.castCd <= 0){
+      btn.disabled = false;
+      btn.classList.add("ready");
+      btn.textContent = "⚔ 施放 " + VS_ITEMS[me.slot].icon +
+        VS_ITEMS[me.slot].name + "（Q）";
+    } else {
+      btn.disabled = true;
+      btn.classList.remove("ready");
+      btn.textContent = me.slot
+        ? "⏳ 冷卻 " + (Math.ceil(me.castCd / 100) / 10) + " 秒"
+        : "🎒 吃道具後可施放（Q）";
+    }
+  }
+}
+/* 對戰繪圖：沿用棋盤尺寸與主題，蛇身用雙方裝備皮膚漸層 */
+function vsDraw(ts){
+  var W = view.w, H = view.h, cell = view.cell;
+  if(!W || !cell) return;
+  var c = ctx, theme = themeDef(wallet.theme);
+  var bg = c.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, theme.bg0); bg.addColorStop(1, theme.bg1);
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.fillStyle = theme.grid;
+  for(var gx = 0; gx < COLS; gx++)
+    for(var gy = gx % 2; gy < ROWS; gy += 2)
+      c.fillRect(gx * cell, gy * cell, cell, cell);
+  var v = VS && VS.view;
+  if(!v){
+    c.fillStyle = "#8b96c4";
+    c.font = "800 " + Math.round(cell * .9) + "px 'Noto Sans TC', sans-serif";
+    c.textAlign = "center";
+    c.fillText("連線中，等待對手…", W / 2, H / 2);
+    return;
+  }
+  /* 毒圈 */
+  v.poisons.forEach(function(z){
+    var cx = (z.x + .5) * cell, cy = (z.y + .5) * cell;
+    var r = (z.r + .5) * cell;
+    var g = c.createRadialGradient(cx, cy, r * .2, cx, cy, r);
+    g.addColorStop(0, "rgba(168,85,247,.5)");
+    g.addColorStop(1, "rgba(168,85,247,.08)");
+    c.fillStyle = g;
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "rgba(192,132,252,.8)"; c.lineWidth = 2;
+    c.setLineDash([6, 5]);
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+    c.font = Math.round(cell * .95) + "px sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText("☠️", cx, cy);
+  });
+  /* 果實與金蘋果 */
+  v.foods.forEach(function(f){
+    drawFruit({ x:f[0], y:f[1], kind:"apple" }, cell, ts);
+  });
+  if(v.gold) drawApple({ x:v.gold[0], y:v.gold[1] }, cell, ts, true);
+  /* 攻擊道具：發光圓＋圖標，脈動提示 */
+  v.items.forEach(function(it){
+    var cx = (it.x + .5) * cell, cy = (it.y + .5) * cell;
+    var pulse = 1 + Math.sin(ts / 220) * .12;
+    var r = cell * .52 * pulse;
+    var g = c.createRadialGradient(cx, cy, 2, cx, cy, r);
+    g.addColorStop(0, "rgba(251,191,36,.85)");
+    g.addColorStop(1, "rgba(251,191,36,.05)");
+    c.fillStyle = g;
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "rgba(251,191,36,.95)"; c.lineWidth = 2;
+    c.beginPath(); c.arc(cx, cy, cell * .44, 0, Math.PI * 2); c.stroke();
+    c.font = Math.round(cell * .78) + "px sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(VS_ITEMS[it.type].icon, cx, cy + 1);
+  });
+  /* 雙蛇（插值） */
+  var alpha = Math.max(0, Math.min(1,
+    (now() - (VS.lastSyncAt || now())) / VS_TICK_MS));
+  v.players.forEach(function(p, idx){
+    if(!p.alive || !p.segs.length) return;
+    var stops = VS.stops[idx] || AI_DEFS[idx].stops;
+    for(var i = p.segs.length - 1; i >= 0; i--){
+      var cur = p.segs[i], prev = p.prev[Math.min(i, p.prev.length - 1)] || cur;
+      var ix = prev[0] + (cur[0] - prev[0]) * alpha;
+      var iy = prev[1] + (cur[1] - prev[1]) * alpha;
+      if(Math.abs(cur[0] - prev[0]) > 1 || Math.abs(cur[1] - prev[1]) > 1){
+        ix = cur[0]; iy = cur[1];
+      }
+      var f = p.segs.length <= 1 ? 0 : i / (p.segs.length - 1);
+      var col = stops[Math.min(stops.length - 1,
+        Math.floor(f * stops.length))];
+      var r = cell * (i === 0 ? .46 : .42 - f * .14);
+      c.globalAlpha = p.invuln && Math.floor(ts / 160) % 2 ? .45 : 1;
+      c.fillStyle = col;
+      c.shadowColor = col; c.shadowBlur = PERF.tier >= 1 ? 0 : 12;
+      c.beginPath();
+      c.arc((ix + .5) * cell, (iy + .5) * cell, r, 0, Math.PI * 2);
+      c.fill();
+      if(i === 0){
+        c.shadowBlur = 0;
+        var dx = p.dir[0], dy = p.dir[1];
+        var ex = (ix + .5 + dx * .16) * cell, ey = (iy + .5 + dy * .16) * cell;
+        var px = -dy * cell * .17, py = dx * cell * .17;
+        c.fillStyle = "#fff";
+        c.beginPath(); c.arc(ex + px, ey + py, cell * .13, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(ex - px, ey - py, cell * .13, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#0b1020";
+        c.beginPath(); c.arc(ex + px + dx * 2, ey + py + dy * 2, cell * .065, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(ex - px + dx * 2, ey - py + dy * 2, cell * .065, 0, Math.PI * 2); c.fill();
+        if(p.shield > 0){
+          c.strokeStyle = "rgba(56,189,248,.95)"; c.lineWidth = 2.5;
+          c.beginPath();
+          c.arc((ix + .5) * cell, (iy + .5) * cell, cell * .62, 0, Math.PI * 2);
+          c.stroke();
+        }
+        if(p.fx.freeze > 0){
+          c.font = Math.round(cell * .8) + "px sans-serif";
+          c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText("❄️", (ix + .5) * cell, (iy + .5) * cell);
+        }
+        /* 名字 */
+        c.globalAlpha = 1;
+        c.font = "800 " + Math.max(11, Math.round(cell * .42)) +
+          "px 'Noto Sans TC', sans-serif";
+        c.textAlign = "center"; c.textBaseline = "bottom";
+        c.fillStyle = idx === VS.myIdx ? "#22d3ee" : "#f472b6";
+        c.shadowColor = "rgba(0,0,0,.8)"; c.shadowBlur = 4;
+        c.fillText((idx === VS.myIdx ? "⭐" : "") + VS.names[idx],
+          (ix + .5) * cell, iy * cell - 2);
+        c.shadowBlur = 0;
+      }
+    }
+    c.globalAlpha = 1;
+  });
+  /* 迷霧：自己被迷霧時視野變暗，只看得到蛇頭周圍 */
+  var me = v.players[VS.myIdx];
+  if(me && me.fx.fog > 0 && me.alive && me.segs.length){
+    var hx = (me.segs[0][0] + .5) * cell, hy = (me.segs[0][1] + .5) * cell;
+    var fg = c.createRadialGradient(hx, hy, cell * 2.2, hx, hy, cell * 6.5);
+    fg.addColorStop(0, "rgba(2,4,12,0)");
+    fg.addColorStop(1, "rgba(2,4,12,.94)");
+    c.fillStyle = fg;
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = "#cbd5e1";
+    c.font = "900 " + Math.round(cell * .8) + "px 'Noto Sans TC', sans-serif";
+    c.textAlign = "center"; c.textBaseline = "top";
+    c.fillText("🌫️ 迷霧中…", W / 2, 10);
+  }
+  /* 倒數 / 結束 */
+  if(v.startIn > 0 || v.over){
+    c.fillStyle = "rgba(4,6,16,.45)";
+    c.fillRect(0, 0, W, H);
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "#e8ecff";
+    c.font = "900 " + Math.round(cell * 1.7) + "px 'Noto Sans TC', sans-serif";
+    c.shadowColor = "rgba(34,211,238,.8)"; c.shadowBlur = 24;
+    c.fillText(v.over
+      ? (v.winner === -1 ? "🤝 平手"
+         : v.winner === VS.myIdx ? "👑 你贏了！" : "💀 對手獲勝")
+      : Math.ceil(v.startIn / 1000), W / 2, H / 2 - cell);
+    c.shadowBlur = 0;
+    if(v.over){
+      c.font = "800 " + Math.round(cell * .85) + "px Orbitron, sans-serif";
+      c.fillStyle = "#fde68a";
+      c.fillText(v.players[0].score + " : " + v.players[1].score,
+        W / 2, H / 2 + cell * .8);
+    }
+  }
+  c.textBaseline = "alphabetic";
+}
+function renderRoom(body){
+  $("modalTitle").textContent = "⚔️ 連線雙人對戰";
+  $("modalSub").textContent = "開房間邀朋友連線：雙蛇同場吃果、搶攻擊道具互打，" +
+    "先讓對手 3 條命用完者獲勝（勝 +200 金幣）。";
+  var itemsHtml = VS_ITEM_KEYS.map(function(k){
+    var d = VS_ITEMS[k];
+    return "<b>" + d.icon + " " + d.name + "</b>：" + d.desc;
+  }).join("<br>");
+  if(VS && state === "versus"){
+    body.innerHTML =
+      "<div class='room-status'>對戰進行中：<b>" + escapeHtml(VS.names[0]) +
+      "</b> vs <b>" + escapeHtml(VS.names[1]) + "</b>（房號 " + VS.code + "）</div>" +
+      "<div class='room-actions'>" +
+      "<button class='btn' id='roomBackBtn'>回到對戰</button>" +
+      "<button class='btn ghost' id='roomLeaveBtn'>離開對戰</button></div>" +
+      "<p class='room-how'>" + itemsHtml + "</p>";
+    $("roomBackBtn").addEventListener("click", function(){ SFX.click(); closePanel(); });
+    $("roomLeaveBtn").addEventListener("click", function(){ SFX.click(); closePanel(); vsLeave(); });
+    return;
+  }
+  if(VS && VS.role === "host"){
+    body.innerHTML =
+      "<div class='room-status'>你的房號（告訴朋友輸入加入）：</div>" +
+      "<div class='room-code'>" + VS.code + "</div>" +
+      "<div class='room-status' id='roomStatus'>" + (VS.status || "") + "</div>" +
+      "<div class='room-actions'>" +
+      "<button class='btn gold' id='roomCopyBtn'>📋 複製邀請訊息</button>" +
+      "<button class='btn ghost' id='roomCancelBtn'>取消房間</button></div>" +
+      "<p class='room-how'>" + itemsHtml + "</p>";
+    $("roomCopyBtn").addEventListener("click", function(){
+      var text = "《霓虹貪食蛇》雙人對戰房號：" + VS.code +
+        "（開啟遊戲 → ⚔️ 連線對戰 → 輸入房號加入）";
+      var done = function(){ toast("📋 邀請訊息已複製，貼給朋友吧！", 2800); };
+      if(navigator.clipboard && navigator.clipboard.writeText)
+        navigator.clipboard.writeText(text).then(done).catch(function(){
+          toast("房號：" + VS.code + "（請手動告訴朋友）", 3400);
+        });
+      else toast("房號：" + VS.code + "（請手動告訴朋友）", 3400);
+      SFX.click();
+    });
+    $("roomCancelBtn").addEventListener("click", function(){
+      SFX.click(); vsCloseRoomApi(); vsCleanup(); renderRoom(body);
+    });
+    return;
+  }
+  body.innerHTML =
+    "<div class='room-actions'>" +
+    "<button class='btn' id='roomCreateBtn'>🏠 開房間（產生房號）</button></div>" +
+    "<div class='room-join-row'>" +
+    "<input id='roomCodeInput' type='text' maxlength='8' autocomplete='off' " +
+    "autocapitalize='characters' spellcheck='false' placeholder='輸入房號' " +
+    "value='" + escapeHtml(pendingRoomCode) + "' aria-label='房號'>" +
+    "<button class='btn gold' id='roomJoinBtn' style='flex:0 0 auto'>加入</button></div>" +
+    "<div class='room-status' id='roomStatus'>" +
+    (VS && VS.status ? VS.status :
+     "你是 <b>" + escapeHtml(vsMyName()) + "</b>，開房或輸入朋友的房號加入。" +
+     (pendingRoomCode ? "已帶入邀請房號，按「加入」開始。" : "")) + "</div>" +
+    "<p class='room-how'><b>玩法</b>：雙蛇同場，吃果 +10 分、擊敗對手 +50 分、" +
+    "金蘋果 +50 分；每人 3 條命。場上會生成攻擊道具，吃到先儲存，" +
+    "按 <b>Q</b> 或畫面「施放」按鈕使用（冷卻 4 秒）；落後 50 分以上施放效果 ×1.4、" +
+    "道具生在落後方附近。按住空白鍵/加速消耗長度衝刺。<br>" +
+    itemsHtml + "</p>";
+  $("roomCreateBtn").addEventListener("click", function(){ SFX.click(); vsCreateRoom(); });
+  $("roomJoinBtn").addEventListener("click", function(){
+    SFX.click();
+    vsJoinRoom($("roomCodeInput").value);
+  });
+  $("roomCodeInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); vsJoinRoom(this.value); }
+  });
 }
 
 /* ---------- 商店 / 成就 / 排行榜面板 ---------- */
@@ -8066,32 +9840,43 @@ function renderRank(){
     : { type:"score", mode:settings.mode, diff:settings.diff };
   if(!rankSel.type) rankSel.type = "score";
   if(rankSel.type !== "score"){ renderRankType(); return; }
+  if(!rankSel.period) rankSel.period = "all";
+  var period = rankSel.period;
   var cat = rankSel.mode === "daily" ? "daily" : rankSel.mode + "|" + rankSel.diff;
+  var ckey = rankCacheKey(cat, period);
   /* 雲端榜為準：快取逾 15 秒就重抓，抓到後若還停在同一榜就重繪；
      連不上時顯示本機紀錄＋待送筆，不假裝是雲端名次。 */
-  var cached = rankServer[cat];
-  if(rankServerState[cat] !== "loading" &&
-     Date.now() - (rankServerTryAt[cat] || 0) > 15000){
-    fetchRankCat(cat).then(function(){
+  if(rankServerState[ckey] !== "loading" &&
+     Date.now() - (rankServerTryAt[ckey] || 0) > 15000){
+    fetchRankCat(cat, period).then(function(){
       if(panelName === "rank" && !$("modalBack").hidden &&
-         rankSel && rankSel.type === "score" &&
+         rankSel && rankSel.type === "score" && rankSel.period === period &&
          (rankSel.mode === "daily" ? "daily"
            : rankSel.mode + "|" + rankSel.diff) === cat) renderRank();
     }).catch(function(){
       if(panelName === "rank" && !$("modalBack").hidden) renderRank();
     });
   }
-  var list = mergedEntriesFor(cat);
+  var list = mergedEntriesFor(cat, period);
+  /* 週冠軍：本週榜第一名（雲端資料為準）掛頭銜，自己是冠軍時特別提示 */
+  var champ = period === "week" && list.length ? list[0] : null;
+  var iAmChamp = !!(champ && identifiedAccount() && playerId &&
+    (champ.baseId || rankBaseName(champ.id)) === playerId &&
+    !!champ.guest === (account.mode === "guest"));
   var pendingN = rankQueue.filter(function(e){
     return rankCatOf(e) === cat && !e.provisional;
   }).length;
   $("modalTitle").textContent = "📊 排行榜";
-  $("modalSub").textContent = "分數榜依模式＋難度分榜（每日獨立一榜），每榜前十名、每人最多佔 " +
-    RANK_PER_PERSON + " 個名次（訪客與帳號分開計算）。" +
-    (rankServerState[cat] === "loading" ? "雲端排行榜載入中…"
-     : rankServerState[cat] === "error"
+  $("modalSub").textContent = (period === "week"
+      ? "🏆 賽季週榜：只算近 7 天成績，每週重新洗牌，第一名是「本週冠軍」。"
+      : "分數榜依模式＋難度分榜（每日獨立一榜），每榜前十名、每人最多佔 " +
+        RANK_PER_PERSON + " 個名次（訪客與帳號分開計算）。") +
+    (rankServerState[ckey] === "loading" ? "雲端排行榜載入中…"
+     : rankServerState[ckey] === "error"
        ? "雲端排行榜連不上，顯示本機紀錄，待送成績會自動補送。"
        : "雲端全服榜。") +
+    (iAmChamp ? "👑 你就是本週冠軍，守住王座！" :
+     champ ? "👑 本週冠軍：" + champ.id + "（" + fmtNum(champ.score) + " 分）。" : "") +
     (pendingN ? "本榜有 " + pendingN + " 筆待送。" : "") +
     (identifiedAccount() && playerId ? "高亮列是「" +
       rankDisplayName(playerId, account.mode === "guest") +
@@ -8106,15 +9891,24 @@ function renderRank(){
     return "<button data-rank-diff='" + d + "'" + (rankSel.diff === d ? " class='active'" : "") +
       (rankSel.mode === "daily" ? " disabled" : "") + ">" + DIFFS[d].name + "</button>";
   }).join("");
+  var periodBtns =
+    "<button data-rank-period='week'" + (period === "week" ? " class='active'" : "") +
+    ">🏆 本週賽季榜</button>" +
+    "<button data-rank-period='all'" + (period === "all" ? " class='active'" : "") +
+    ">全部時間</button>";
   var html = "<div class='rank-filter'><div class='seg rank-types'>" + rankTypeBtns() +
+    "</div><div class='seg rank-period'>" + periodBtns +
     "</div><div class='seg rank-modes'>" + modeBtns +
     "</div><div class='seg'>" + diffBtns + "</div></div>";
   if(!list.length){
-    html += "<div class='empty-note'>「" + catLabel(cat) + "」" +
-      (rankServerState[cat] === "loading" ? "雲端排行榜載入中…"
-       : rankServerState[cat] === "error"
+    html += "<div class='empty-note'>「" + catLabel(cat) +
+      (period === "week" ? " · 本週" : "") + "」" +
+      (rankServerState[ckey] === "loading" ? "雲端排行榜載入中…"
+       : rankServerState[ckey] === "error"
          ? "雲端排行榜連不上，本機也還沒有這一榜的紀錄。"
-         : "還沒有成績紀錄。<br>輸入玩家 ID 完成一局後，分數會登上這一榜！") +
+         : period === "week"
+           ? "本週還沒有成績紀錄。<br>完成一局，搶下本週冠軍王座！"
+           : "還沒有成績紀錄。<br>輸入玩家 ID 完成一局後，分數會登上這一榜！") +
       "</div>";
   } else {
     var medals = ["🥇","🥈","🥉"];
@@ -8132,6 +9926,8 @@ function renderRank(){
           "<td><span class='rank-medal'>" + (medals[i] || (i+1)) + "</span></td>" +
           "<td class='pid' title='" + escapeHtml(e.id || "") + "'>" + escapeHtml(e.id || "—") +
             (mine ? "<span class='you'>你</span>" : "") +
+            (period === "week" && i === 0
+              ? "<span class='champ-tag'>👑 本週冠軍</span>" : "") +
             /* AI 對戰成績標對手數（雲端榜不存此欄，只有本機筆有） */
             (e.modeKey === "battle" && e.aiCount
               ? "<span class='ai-tag'>對手×" + e.aiCount + "</span>" : "") +
@@ -8149,6 +9945,11 @@ function renderRank(){
   var body = $("modalBody");
   body.innerHTML = html;
   bindRankTypeBtns(body);
+  body.querySelectorAll("[data-rank-period]").forEach(function(b){
+    b.addEventListener("click", function(){
+      rankSel.period = b.getAttribute("data-rank-period"); SFX.click(); renderRank();
+    });
+  });
   body.querySelectorAll("[data-rank-mode]").forEach(function(b){
     b.addEventListener("click", function(){
       rankSel.mode = b.getAttribute("data-rank-mode"); SFX.click(); renderRank();
@@ -8690,6 +10491,50 @@ function renderAchievements(body){
     achShown += 30; SFX.click(); rerender(true);
   });
 }
+function renderQuests(body){
+  ensureQuestPeriods();
+  $("modalTitle").textContent = "📜 任務";
+  var claimable = claimableQuests().length;
+  $("modalSub").textContent = "每日 3 個＋每週 3 個任務，完成後領金幣。" +
+    (claimable ? "有 " + claimable + " 個任務可以領獎！" :
+     "進度即時計算，跨日/跨週自動換新題目。") +
+    (account.mode === "guest" ? "訪客任務進度只保留本次開啟期間，登入後隨帳號保存。" : "");
+  function section(scope, title){
+    var list = questsFor(scope === "day" ? quests.day : quests.week, scope);
+    var html = "<div class='quest-sec'>" + title +
+      "<small>" + questResetText(scope) + "</small></div><div class='quest-list'>";
+    list.forEach(function(q){
+      var prog = questProgress(q), done = prog >= q.goal, claimed = questClaimed(q);
+      var pct = Math.min(100, Math.round(prog / q.goal * 100));
+      html += "<div class='quest" + (claimed ? " claimed" : done ? " done" : "") + "'>" +
+        "<div class='ic'>" + q.icon + "</div>" +
+        "<div class='body'><div class='nm'>" + q.name + "</div>" +
+        "<div class='ds'>" + q.desc + " " + fmtNum(q.goal) + " " + q.unit + "</div>" +
+        "<div class='prog'><i style='width:" + pct + "%'></i></div>" +
+        "<div class='frac'>" + fmtNum(Math.min(prog, q.goal)) + " / " +
+          fmtNum(q.goal) + " " + q.unit + (done && !claimed ? " · 已完成！" : "") +
+        "</div></div>" +
+        "<div class='claim'><span class='rw'>" + COIN_SVG + " " + q.reward + "</span>" +
+        (claimed ? "<button disabled>已領取 ✓</button>"
+         : done ? "<button data-quest-claim='" + scope + "|" + q.id + "'>領取</button>"
+         : "<button disabled>進行中</button>") +
+        "</div></div>";
+    });
+    return html + "</div>";
+  }
+  body.innerHTML = section("day", "📅 每日任務") + section("week", "🗓 每週任務") +
+    "<p class='room-how'>任務依日期輪換，同一天所有人同題；" +
+    "獎勵金幣領取後直接入帳。連線對戰勝利、每日挑戰完成等也算進任務進度。</p>";
+  body.querySelectorAll("[data-quest-claim]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var parts = b.getAttribute("data-quest-claim").split("|");
+      if(claimQuest(parts[0], parts[1])){
+        $("modalWallet").innerHTML = COIN_SVG + " " + fmtNum(wallet.coins);
+        renderQuests(body);
+      }
+    });
+  });
+}
 function renderPanel(name){
   panelName = name;
   if(name !== "shop") stopShopPreview();
@@ -8701,6 +10546,10 @@ function renderPanel(name){
     renderAchievements(body);
   } else if(name === "rank"){
     renderRank();
+  } else if(name === "quest"){
+    renderQuests(body);
+  } else if(name === "room"){
+    renderRoom(body);
   } else if(name === "legend"){
     /* 手機看不到側欄圖鑑（版面隱藏），圖鑑改走面板，內容與側欄同一份 */
     $("modalTitle").textContent = "📖 食物與道具圖鑑";
@@ -8748,8 +10597,14 @@ document.addEventListener("keydown", function(e){
     var d = DIRS[map[k]]; queueDir(d[0], d[1]);
   } else if(k === " "){
     e.preventDefault();
-    if(state === "playing" || state === "buffer") boosting = true;
+    if(state === "playing" || state === "buffer" || state === "versus"){
+      boosting = true;
+      if(state === "versus" && VS && VS.role === "guest")
+        vsSend({ t:"boost", on:true });
+    }
     else if(state === "paused") resumeGame();
+  } else if(k === "q" && state === "versus"){
+    vsCastInput();
   } else if(k === "p" || k === "escape"){
     if(state === "playing" || state === "buffer") pauseGame();
     else if(state === "paused") resumeGame();
@@ -8758,7 +10613,13 @@ document.addEventListener("keydown", function(e){
     else if(state === "paused") resumeGame();
   }
 });
-document.addEventListener("keyup", function(e){ if(e.key === " ") boosting = false; });
+document.addEventListener("keyup", function(e){
+  if(e.key === " "){
+    boosting = false;
+    if(state === "versus" && VS && VS.role === "guest")
+      vsSend({ t:"boost", on:false });
+  }
+});
 window.addEventListener("blur", function(){
   boosting = false;
   if(state === "playing" || state === "buffer") pauseGame();
@@ -8793,9 +10654,17 @@ $("padPause").addEventListener("click", function(){
   else if(state === "paused") resumeGame();
 });
 var padBoost = $("padBoost");
-padBoost.addEventListener("pointerdown", function(e){ e.preventDefault(); boosting = true; });
+padBoost.addEventListener("pointerdown", function(e){
+  e.preventDefault(); boosting = true;
+  if(state === "versus" && VS && VS.role === "guest")
+    vsSend({ t:"boost", on:true });
+});
 ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
-  padBoost.addEventListener(ev, function(){ boosting = false; });
+  padBoost.addEventListener(ev, function(){
+    boosting = false;
+    if(state === "versus" && VS && VS.role === "guest")
+      vsSend({ t:"boost", on:false });
+  });
 });
 
 /* 按鈕與選項 */
@@ -8810,6 +10679,7 @@ $("pinInput").addEventListener("input", function(){
 });
 $("logoutBtn").addEventListener("click", function(){ SFX.click(); logoutAccount(); });
 window.addEventListener("pagehide", function(){
+  if(VS){ vsSend({ t:"bye" }); vsCloseRoomApi(); }
   finalizeRun("hide"); /* 關頁/切走前先結算本局並補發，保存的資料含達標成就 */
   checkAchievements();
   saveAccountNow(true);
@@ -8843,6 +10713,7 @@ $("overMenuBtn").addEventListener("click", function(){ SFX.click(); toMenu(); })
 $("dailyBtn").addEventListener("click", selectDaily);
 $("menuDailyBtn").addEventListener("click", selectDaily);
 $("mainBtn").addEventListener("click", function(){
+  if(state === "versus"){ vsLeave(); return; }
   if(inGameState()){
     /* 遊玩中防誤觸：第一次只武裝確認（3 秒），第二次才真的重來 */
     if(now() < restartArmedUntil){
@@ -8866,6 +10737,22 @@ $("soundBtn").addEventListener("click", function(){
   settings.sound = !settings.sound;
   $("soundBtn").textContent = settings.sound ? "🔊" : "🔇";
   if(settings.sound) SFX.click();
+});
+$("musicBtn").addEventListener("click", function(){ setMusic(!settings.music); });
+$("musicToggleBtn").addEventListener("click", function(){ setMusic(!settings.music); });
+$("musicVol").addEventListener("input", function(){
+  settings.musicVol = Math.max(0, Math.min(1, this.value / 100));
+  if(settings.music && !MUSIC.timer) startMusic();
+});
+$("shareBtn").addEventListener("click", shareResult);
+$("vsCastBtn").addEventListener("click", function(){ vsCastInput(); });
+$("vsLeaveBtn").addEventListener("click", function(){ SFX.click(); vsLeave(); });
+/* 背景音樂需使用者手勢才能啟動：第一次點按/按鍵就開始（若已開啟） */
+document.addEventListener("pointerdown", function(){
+  if(settings.music && !MUSIC.timer) startMusic();
+});
+document.addEventListener("keydown", function(){
+  if(settings.music && !MUSIC.timer) startMusic();
 });
 function segWire(id, attr, apply){
   document.querySelectorAll("#" + id + " button").forEach(function(btn){
@@ -8921,7 +10808,19 @@ syncAccountUI();
 updateHUD();
 loadRankQueue();   /* 上次關頁/切走留下的待送成績先登錄本機榜 */
 flushRankQueue();  /* 並立刻補送雲端，成功提示名次 */
+ensureQuestPeriods(); /* 任務本期起點（跨日/跨週自動重置） */
 checkAchievements(true); /* 開頁即全掃：免費收藏已達標等成就不再等第一個事件 */
+syncQuestBadge();
+syncMusicUI();
+/* 邀請連結 ?room=房號：帶入房號並打開連線面板，按加入即可 */
+try{
+  var roomParam = new URLSearchParams(location.search).get("room");
+  if(roomParam && /^[A-Za-z0-9]{4,8}$/.test(roomParam)){
+    pendingRoomCode = roomParam.toUpperCase();
+    openPanel("room");
+    toast("⚔️ 收到對戰邀請，房號 " + pendingRoomCode + "，按「加入」開始", 3600);
+  }
+}catch(e){}
 /* 視窗變寬/變窄、Orbitron 字體載入完成後，重新量測 HUD 數字避免超格 */
 window.addEventListener("resize", refitHud);
 window.addEventListener("orientationchange", function(){ setTimeout(refitHud, 60); });
