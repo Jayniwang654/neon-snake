@@ -174,7 +174,12 @@
   .id-field{ width:min(460px,100%); text-align:left; }
   .id-row{ display:flex; align-items:center; gap:8px; }
   .id-row label{ flex:0 0 auto; font-weight:900; font-size:15px; letter-spacing:.06em; color:var(--text); }
-  .id-row input#pinInput{ flex:0 0 92px; letter-spacing:.35em; }
+  /* 密碼框寬度要容得下 placeholder：舊版 92px＋左右 padding 28px＋
+     letter-spacing .35em 連 placeholder 一起撐開，「4 位數」被裁切擠壓。
+     加寬到 104px、padding 收窄，placeholder 另外取消 letter-spacing 縮字；
+     輸入的 4 個圓點仍保留字距好辨識。 */
+  .id-row input#pinInput{ flex:0 0 104px; padding:0 8px; letter-spacing:.35em; }
+  .id-row input#pinInput::placeholder{ font-size:13px; letter-spacing:0; }
   .id-row input:disabled{ opacity:.65; }
   .account-bar{ display:flex; align-items:center; justify-content:center; gap:9px;
     margin-top:6px; font-size:13px; font-weight:800; color:var(--green); line-height:1.4; }
@@ -184,12 +189,12 @@
     color:var(--text); border-radius:9px; padding:3px 11px; font-size:12.5px; font-weight:800; }
   .account-bar button:hover{ border-color:var(--red); color:var(--red); }
   .id-row input{
-    flex:1; min-width:0; height:48px; border-radius:13px; padding:0 14px;
+    flex:1; min-width:0; height:48px; border-radius:13px; padding:0 10px;
     border:1.5px solid var(--line); background:rgba(8,12,28,.92); color:var(--text);
     font-family:inherit; font-size:17px; font-weight:700; text-align:center; outline:none;
     transition:border-color .13s ease, box-shadow .13s ease;
   }
-  .id-row input::placeholder{ color:#7c86b3; font-weight:500; font-size:14.5px; }
+  .id-row input::placeholder{ color:#7c86b3; font-weight:500; font-size:13.5px; letter-spacing:0; }
   .id-row input:focus{ border-color:var(--cyan); box-shadow:0 0 16px rgba(34,211,238,.45); }
   .id-field.invalid input{ border-color:var(--red); box-shadow:0 0 16px rgba(251,113,133,.5); }
   .id-hint{ margin-top:5px; font-size:12.5px; color:var(--dim); text-align:center; line-height:1.5; }
@@ -735,7 +740,7 @@
     .overlay p{ font-size:12px; line-height:1.45; }
     .id-row input{ height:40px; }
     .id-row label{ font-size:13px; }
-    .id-row input#pinInput{ flex-basis:78px; }
+    .id-row input#pinInput{ flex-basis:98px; }
     .account-bar{ font-size:12px; margin-top:4px; }
     .account-bar button{ min-height:30px; padding:2px 9px; font-size:11.5px; }
     .overlay .btn{ padding:9px 24px; font-size:15.5px; }
@@ -841,7 +846,7 @@
               <label for="pinInput">密碼</label>
               <input id="pinInput" type="password" maxlength="4" inputmode="numeric" pattern="[0-9]*"
                      autocomplete="current-password" enterkeyhint="go"
-                     placeholder="4 位數" aria-describedby="idHint idError" />
+                     placeholder="4位密碼" aria-describedby="idHint idError" />
             </div>
             <div class="id-hint" id="idHint">自訂 4 位數密碼綁定 ID：新 ID 自動註冊、舊 ID 登入，金幣／成就／皮膚長期保存；不填密碼＝訪客，資料不會長期保存</div>
             <div class="account-bar" id="accountBar" hidden>
@@ -1993,24 +1998,57 @@ function occupiedSet(){
   G.ais.forEach(function(ai){ if(ai.alive) ai.segs.forEach(function(sg){ s[key(sg)] = 1; }); });
   return s;
 }
+/* 找空格一律全盤枚舉後隨機挑一格：舊版隨機試 700 次就放棄，
+   蛇身很長／迷宮牆多／縮圈後期只剩一兩格空格時，700 次全撞上
+   佔用格的機率並不低（剩 1 格時約 30%），生成就此失敗、場上缺果實。
+   枚舉 24×24 成本極低，且只要有空格就保證找得到。 */
+function pickFreeCell(inset){
+  var occ = occupiedSet(), cells = [], x, y;
+  for(y=inset;y<ROWS-inset;y++)
+    for(x=inset;x<COLS-inset;x++)
+      if(!occ[x + "," + y]) cells.push({x:x, y:y});
+  return cells.length ? cells[(rand()*cells.length)|0] : null;
+}
 function freeCell(){
-  var occ = occupiedSet(), c, tries = 0;
   var inset = settings.mode === "shrink" ? G.zoneInset : 0;
-  do {
-    c = { x: inset + ((rand()*(COLS-2*inset))|0), y: inset + ((rand()*(ROWS-2*inset))|0) };
-    tries++;
-  } while(occ[key(c)] && tries < 700);
-  return occ[key(c)] ? null : c;
+  return pickFreeCell(inset);
+}
+/* 保底果實專用找格：先安全區內、再全盤任意空格（縮圈後期安全區被
+   蛇身塞滿時，圈外至少還有一顆看得見、拚得回來的果實，好過完全沒有）；
+   全盤都滿時依序讓出食物光點／道具／金蘋果的格子——它們是加分項，
+   不能把最後一格佔到讓場上連一顆正常果實都沒有。 */
+function forcedFruitCell(){
+  var c = freeCell() || pickFreeCell(0);
+  if(c) return c;
+  for(var i=0;i<G.orbs.length;i++){
+    if(!onBody(G.orbs[i])){
+      var o = G.orbs.splice(i,1)[0];
+      return { x:o.x, y:o.y };
+    }
+  }
+  if(G.power){
+    var p = G.power; G.power = null;
+    G.nextPowerAt = now() + 7000 + rand()*6000;
+    return { x:p.x, y:p.y };
+  }
+  if(G.gold){
+    var g = G.gold; G.gold = null;
+    G.nextGoldAt = now() + goldGap();
+    return { x:g.x, y:g.y };
+  }
+  return null; /* 蛇身＋障礙＋果實塞滿全盤：物理上無格可放 */
 }
 var MAIN_FRUITS = ["apple","cherry","banana","grape","lemon","watermelon"];
 var SPECIAL_FRUITS = ["berry","chili","star","mushroom"];
 var ALL_FRUITS = MAIN_FRUITS.concat(SPECIAL_FRUITS);
 /* 場上果實總顆數維持原本蘋果版的數量（2 顆，額外食物技能才增加），
    不因種類變多就一起出現很多顆：每次生成一顆時才隨機決定是哪一種，
-   限時種類過期後補一顆新的，總數不變。pool 僅開局用（先不出現毒蘑菇等限時種）。 */
-/* 後期壓力：果實補充生成間隔隨等級增加（Lv.1 立刻補、Lv.10 約 1.2 秒、
-   Lv.20 約 2.6 秒、上限 2.7 秒），等級越高場上越常缺果實、連擊越難維持。
-   整體曲線比舊版快約 25%，常駐顆數不變、不會失控。 */
+   限時種類過期後補一顆新的，總數不變。pool 僅開局用（先不出現毒蘑菇等限時種）。
+   保底規則（見 ensureFoods）：場上任何時刻至少 1 顆正常果實（非毒蘑菇），
+   毒蘑菇佔滿名額、限時果實同時過期、被 AI／磁吸吃光時立刻補，不等延遲。 */
+/* 後期壓力：第二顆起的補充間隔隨等級增加（Lv.1 立刻補、Lv.10 約 1.2 秒、
+   Lv.20 約 2.6 秒、上限 2.7 秒），等級越高越常只剩保底那一顆、連擊越難維持，
+   但不會再出現場上完全沒水果的空窗。 */
 function foodRefillDelay(level){
   var base = Math.min(2700, Math.max(0, level - 1) * 135);
   /* 貪婪交易：果實生成再慢 60%/次（Lv.1 也生效，最少等 450ms） */
@@ -2018,8 +2056,9 @@ function foodRefillDelay(level){
     return Math.max(base, 450) * G.mods.fruitDelayMult;
   return base;
 }
-function spawnOneFood(pool){
-  var c = freeCell(); if(!c) return false;
+function spawnOneFood(pool, guaranteed){
+  var c = guaranteed ? forcedFruitCell() : freeCell();
+  if(!c) return false;
   var kind = pickWeightedKind(pool || ALL_FRUITS);
   var f = { x:c.x, y:c.y, kind:kind };
   if(SPECIAL_FRUITS.indexOf(kind) >= 0){
@@ -2029,21 +2068,77 @@ function spawnOneFood(pool){
   G.foods.push(f);
   return true;
 }
-/* pool（開局）或 force（技能獎勵）立刻生成；一般補充走延遲佇列，
-   timers() 每幀呼叫本函式，時間到才補一顆、還缺就再排下一顆。 */
+function edibleFruitCount(){
+  var n = 0;
+  G.foods.forEach(function(f){ if(f.kind !== "mushroom") n++; });
+  return n;
+}
+/* 正常果實被蛇身／敵蛇／障礙壓住、被金蘋果／道具／另一顆果實蓋住，
+   或 stranded 在縮圈安全區外時，玩家看不見也吃不到，等於場上沒水果：
+   只要安全區內有空格就搬回去（磁吸飛行中的不搬，避免跟磁吸打架）。
+   重生蛇身壓到果實、磁吸把果實拖到敵蛇身上等路徑都靠這裡回收。 */
+function relocateStrandedFruit(){
+  var ins = (settings.mode === "shrink" && !G.daily) ? G.zoneInset : 0;
+  for(var i=0;i<G.foods.length;i++){
+    var f = G.foods[i];
+    if(f.kind === "mushroom") continue;
+    if(G.magnetTargets && G.magnetTargets.indexOf(f) >= 0) continue;
+    var stranded = f.x < ins || f.x >= COLS-ins || f.y < ins || f.y >= ROWS-ins;
+    var hidden = onBody(f) ||
+      G.obstacles.some(function(o){ return o.x===f.x && o.y===f.y; }) ||
+      G.ais.some(function(ai){ return ai.alive && ai.segs.some(function(sg){
+        return sg.x===f.x && sg.y===f.y; }); }) ||
+      (G.gold && G.gold.x===f.x && G.gold.y===f.y) ||
+      (G.power && G.power.x===f.x && G.power.y===f.y) ||
+      G.foods.some(function(o){ return o !== f && o.x===f.x && o.y===f.y; });
+    if(!stranded && !hidden) continue;
+    var c = freeCell();
+    if(c){ f.x = c.x; f.y = c.y; }
+  }
+}
+/* 果實保底＋補充（timers 每幀、step 每步、吃果實／AI 吃／磁吸吸收後都呼叫）：
+   1. 場上沒有正常果實（非毒蘑菇）時立刻補一顆常駐果實，不受等級延遲與
+      貪婪交易影響——舊版兩顆名額都抽到毒蘑菇、或兩顆同時被吃／過期時，
+      要串聯等兩次延遲（高等 5 秒以上、貪婪再乘 1.6），就是「完全沒水果」。
+      補完仍不足目標顆數的部分才走原本延遲，後期壓力保留在第二顆起。
+   2. pool（開局）或 force（技能／縮圈搬移）立刻補滿目標顆數。
+   3. 一般補充走延遲佇列；生成失敗（暫時無空格）250ms 後重試，
+      不再整段延遲重等，空格一出現就補上。 */
 function ensureFoods(pool, force){
+  if(!G) return;
   var want = 2 + G.mods.extraFood;
-  if(G.foods.length >= want){ G.foodReadyAt = 0; return; }
+  relocateStrandedFruit();
   var delay = (pool || force) ? 0 : foodRefillDelay(G.level);
+  if(edibleFruitCount() === 0){
+    if(!spawnOneFood(MAIN_FRUITS, true)){
+      /* 全盤塞滿、連讓格都無格可讓：把一顆毒蘑菇就地轉成蘋果，
+         保底優先於地雷；連毒蘑菇都沒有（蛇身＋障礙塞滿全盤）
+         就等下一幀 timers 再試，身體一移動出空格立刻補上。 */
+      var m = null;
+      for(var i=0;i<G.foods.length;i++)
+        if(G.foods[i].kind === "mushroom"){ m = G.foods[i]; break; }
+      if(!m){ G.foodReadyAt = 0; return; }
+      m.kind = "apple"; delete m.until; delete m.special;
+    }
+    if(G.foods.length >= want){ G.foodReadyAt = 0; return; }
+    if(delay > 0){
+      if(!G.foodReadyAt || G.foodReadyAt <= now())
+        G.foodReadyAt = now() + delay;
+      return;
+    }
+  }
+  if(G.foods.length >= want){ G.foodReadyAt = 0; return; }
   if(delay > 0){
     if(!G.foodReadyAt) G.foodReadyAt = now() + delay;
     if(now() < G.foodReadyAt) return;
     G.foodReadyAt = 0;
-    spawnOneFood(null);
-    if(G.foods.length < want) G.foodReadyAt = now() + delay;
+    if(!spawnOneFood(null)) G.foodReadyAt = now() + 250;
+    else if(G.foods.length < want) G.foodReadyAt = now() + delay;
     return;
   }
-  while(G.foods.length < want){ if(!spawnOneFood(pool)) break; }
+  while(G.foods.length < want){
+    if(!spawnOneFood(pool)){ G.foodReadyAt = now() + 250; break; }
+  }
 }
 /* 金蘋果：後期出現率隨等級下降（間隔拉長），但分數價值隨等級上升，
    出現時有明顯提示與倒數，把握機會才有高分。
@@ -3918,6 +4013,10 @@ function step(){
   }
   if(G.power && head.x===G.power.x && head.y===G.power.y) applyPower(G.power);
 
+  /* 每步保底檢查：本步任何路徑（吃掉／磁吸／道具連鎖）讓正常果實歸零，
+     這一步結束前就補回來，不等下一幀 timers */
+  if(state === "playing") ensureFoods();
+
   /* AI 步進由 frame 依 aiTickMs 獨立節奏驅動（見 aiTickMs），不在此連動 */
 
   if(boosting && canBoost() && Math.random() < .6){
@@ -3963,12 +4062,14 @@ function timers(){
     burst(G.snake[0].x+.5, G.snake[0].y+.5, "#a78bfa", 16, 2.4);
     SFX.power();
   }
+  /* 先清過期果實並保底補果實，再生成金蘋果／道具：
+     加分項不能搶走最後一格空格、把正常果實擠到生不出來 */
+  G.foods = G.foods.filter(function(f){ return !f.until || t < f.until; });
+  ensureFoods();
   if(!G.gold && t >= G.nextGoldAt) spawnGold();
   if(G.gold && t >= G.gold.until){ G.gold = null; G.nextGoldAt = t + goldGap(); }
   if(!G.power && t >= G.nextPowerAt) spawnPower();
   if(G.power && t >= G.power.until){ G.power = null; G.nextPowerAt = t + 7000 + rand()*6000; }
-  G.foods = G.foods.filter(function(f){ return !f.until || t < f.until; });
-  ensureFoods();
   G.orbs = G.orbs.filter(function(o){ return t < o.until; });
   G.ais.forEach(function(ai){
     if(!ai.alive && t >= ai.respawnAt){
