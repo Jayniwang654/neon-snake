@@ -8,7 +8,7 @@
 <title>霓虹貪食蛇</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root{
@@ -16,6 +16,9 @@
     --text:#e8ecff; --dim:#8b96c4; --cyan:#22d3ee; --pink:#f472b6;
     --green:#34d399; --gold:#fbbf24; --red:#fb7185; --violet:#a78bfa;
     --frame-a:#22d3ee; --frame-b:#a78bfa; --frame-c:#f472b6;
+    /* 數字一律等寬字體：Orbitron 無 tabular 數字，1 與 8 寬度不同、
+       位數一變整串跳動錯位；JetBrains Mono 每字同寬，千分位也對齊 */
+    --num:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   html,body{ margin:0; padding:0; }
   body{
@@ -54,7 +57,7 @@
     font-size:11px; letter-spacing:.14em; color:var(--dim); font-weight:700; white-space:nowrap;
   }
   .stat .value{
-    font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800;
+    font-family:var(--num); font-weight:800; letter-spacing:-.02em;
     font-size:17px; line-height:1.3; white-space:nowrap;
     /* overflow 不可 hidden：Orbitron 字面高（ascent+descent 約 1.46em）大於
        line-height，hidden 會把數字上下與千分位逗號裁掉（360 結算實測裁 7px）。
@@ -62,27 +65,19 @@
     max-width:100%; font-variant-numeric:tabular-nums;
   }
   /* 分級字級：分數 > 生命/等級 > 最高分/金幣/連擊 */
-  .stat.score .value{ font-size:clamp(26px,4.6vw,38px); line-height:1.12; color:var(--cyan);
+  /* 固定字級（不隨位數縮放）：大小以 7 位數 1,234,567 能塞進欄寬為準，
+     1 位到 7 位數同字級、等寬對齊，數字跳動不忽大忽小 */
+  .stat.score .value{ font-size:clamp(25px,3.4vw,33px); line-height:1.12; color:var(--cyan);
     text-shadow:0 0 16px rgba(34,211,238,.55); }
   .stat.level .value{ font-size:clamp(20px,3.4vw,27px); color:var(--violet);
     text-shadow:0 0 14px rgba(167,139,250,.55); }
   .stat.best .value{ color:var(--gold); text-shadow:0 0 12px rgba(251,191,36,.45); }
   .stat.coins .value{ color:#fde68a; text-shadow:0 0 12px rgba(251,191,36,.55); }
   .stat.combo .value{ color:var(--pink); text-shadow:0 0 12px rgba(244,114,182,.5); }
-  /* 依顯示字元數（含千分位逗號）分級縮字：12,345=d6、123,456=d7、1,234,567=d9。
-     JS fitHudText 再實測實際寬度，保證塞得進格子不超格。 */
-  .stat.score .value.d5{ font-size:clamp(23px,4.1vw,34px); }
-  .stat.score .value.d6{ font-size:clamp(21px,3.8vw,31px); }
-  .stat.score .value.d7{ font-size:clamp(18px,3.3vw,27px); }
-  .stat.score .value.d8{ font-size:clamp(16px,2.9vw,24px); }
-  .stat.score .value.d9{ font-size:clamp(14px,2.6vw,21px); }
-  .stat.score .value.d10{ font-size:clamp(12px,2.3vw,19px); }
-  .stat.best .value.d6, .stat.coins .value.d6{ font-size:15px; }
-  .stat.best .value.d7, .stat.coins .value.d7{ font-size:13.5px; }
-  .stat.best .value.d8, .stat.coins .value.d8{ font-size:12px; }
-  .stat.best .value.d9, .stat.coins .value.d9{ font-size:11px; }
-  .stat.best .value.d10, .stat.coins .value.d10{ font-size:10px; }
-  .lives{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800;
+  .stat.combo .label{ letter-spacing:.02em; gap:4px; }
+  .combo-mult{ font-family:var(--num); font-size:10.5px; font-weight:800;
+    letter-spacing:0; color:var(--pink); font-variant-numeric:tabular-nums; }
+  .lives{ font-family:var(--num); font-weight:800; font-variant-numeric:tabular-nums;
     font-size:clamp(19px,3.2vw,26px); line-height:1.3; white-space:nowrap; }
   .lives .num{ color:var(--text); }
   .lives .on{ color:var(--red); text-shadow:0 0 10px rgba(251,113,133,.8); }
@@ -180,7 +175,8 @@
   }
   .overlay h2{ margin:0; font-size:clamp(24px,5.5vw,34px); font-weight:900; letter-spacing:.05em; }
   .overlay p{ margin:0; color:var(--dim); font-size:14.5px; line-height:1.65; max-width:440px; }
-  .overlay .big-score{ font-family:"Orbitron",sans-serif; font-size:clamp(34px,8vw,52px); font-weight:800; color:var(--cyan);
+  .overlay .big-score{ font-family:var(--num); font-size:clamp(32px,7vw,46px); font-weight:800; color:var(--cyan);
+    font-variant-numeric:tabular-nums; letter-spacing:-.02em;
     text-shadow:0 0 22px rgba(34,211,238,.65); line-height:1.25; max-width:100%; white-space:nowrap; }
   .id-field{ width:min(460px,100%); text-align:left; }
   .id-row{ display:flex; align-items:center; gap:8px; }
@@ -247,7 +243,7 @@
   .entry-grid button.active small{ color:rgba(4,18,26,.75); }
   .over-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,auto)); gap:6px 24px; font-size:14px; color:var(--dim); max-width:100%; }
   .over-stats span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .over-stats b{ color:var(--text); font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:17px; margin-left:6px; }
+  .over-stats b{ color:var(--text); font-family:var(--num); font-variant-numeric:tabular-nums; font-size:16px; margin-left:6px; }
   @media (max-width:520px){ .over-stats{ gap:6px 14px; font-size:13px; } .over-stats b{ font-size:15px; } }
   .new-best{ color:var(--gold); font-weight:900; letter-spacing:.1em; text-shadow:0 0 14px rgba(251,191,36,.7); }
 
@@ -434,7 +430,7 @@
   }
   .modal-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
   .modal-head h2{ margin:0; font-size:22px; font-weight:900; letter-spacing:.05em; }
-  .modal-head .wallet{ color:var(--gold); font-weight:900; font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:17px; white-space:nowrap; margin-left:auto; }
+  .modal-head .wallet{ color:var(--gold); font-weight:900; font-family:var(--num); font-variant-numeric:tabular-nums; font-size:16px; white-space:nowrap; margin-left:auto; }
   .modal .sub{ color:var(--dim); font-size:13px; line-height:1.6; margin:0 0 12px; }
   .modal h4{ margin:16px 0 8px; font-size:13px; letter-spacing:.16em; color:var(--dim); font-weight:900; }
   .close-btn{
@@ -561,7 +557,11 @@
   .rank-table tr.latest td{ box-shadow:inset 0 1px 0 rgba(251,191,36,.55), inset 0 -1px 0 rgba(251,191,36,.55); }
   .rank-table .pid{ font-weight:900; color:var(--text); max-width:7.5em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .rank-table .pid .you{ color:var(--cyan); font-size:11px; font-weight:800; margin-left:4px; }
-  .rank-table .sc{ font-family:"Orbitron",sans-serif; font-weight:800; color:var(--cyan); }
+  /* 分數欄等寬＋靠右：不同位數的個位數與千分位逗號上下對齊 */
+  .rank-table .sc{ font-family:var(--num); font-weight:800; color:var(--cyan);
+    font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+  .rank-table th:nth-child(3), .rank-table td.col-level,
+  .rank-table td.col-kills{ text-align:right; font-variant-numeric:tabular-nums; }
   @media (max-width:520px){
     .rank-table{ font-size:13px; }
     .rank-table th, .rank-table td{ padding:7px 5px; }
@@ -655,7 +655,7 @@
   .versus-bar[hidden]{ display:none; }
   .vs-row{ display:flex; align-items:center; gap:8px; font-weight:900; font-size:14px; }
   .vs-row .vs-name{ max-width:7em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .vs-row .vs-score{ font-family:"Orbitron",sans-serif; color:var(--cyan); font-size:17px; }
+  .vs-row .vs-score{ font-family:var(--num); font-variant-numeric:tabular-nums; color:var(--cyan); font-size:16px; }
   .vs-row .vs-lives{ color:var(--red); letter-spacing:.1em; font-size:12px; }
   .vs-row .vs-mid{ flex:1; text-align:center; color:var(--dim); font-size:12px; font-weight:800; }
   .vs-fx{ display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; min-height:0; }
@@ -757,19 +757,15 @@
     .stat.score{ padding-left:10px; }
     .stat .label{ font-size:10px; line-height:1.2; letter-spacing:.1em; color:#a7b1de; }
     /* 字級同時受寬與高限制，矮螢幕不把計分板撐高 */
-    .stat.score .value{ font-size:clamp(26px,min(9vw,4.9dvh),36px); line-height:1.08; }
-    .stat.score .value.d5{ font-size:clamp(26px,8.4vw,33px); }
-    .stat.score .value.d6{ font-size:clamp(24px,7.6vw,30px); }
-    .stat.score .value.d7{ font-size:clamp(21px,6.6vw,26px); }
-    .stat.score .value.d8{ font-size:clamp(19px,5.8vw,23px); }
-    .stat.score .value.d9{ font-size:clamp(16px,5vw,20px); }
-    .stat.score .value.d10{ font-size:clamp(15px,4.5vw,18px); }
+    /* 固定字級：以 7 位數（含逗號 9 字元等寬）塞得進分數欄為準，
+       1–7 位數同大小、不隨位數跳動縮放 */
+    .stat.score .value{ font-size:clamp(21px,min(6.4vw,4.2dvh),30px); line-height:1.08; }
     .lives{ font-size:clamp(20px,6vw,26px); line-height:1.15; }
     .stat.level .value{ font-size:clamp(22px,6.4vw,28px); line-height:1.08; }
     /* 等級欄窄，進度改只看下方進度條 */
     .level-prog{ display:none; }
     .stat.combo{ border-top:0; padding-top:1px; }
-    .stat.combo .value{ font-size:clamp(20px,6vw,26px); line-height:1.08; }
+    .stat.combo .value{ font-size:clamp(19px,5.6vw,25px); line-height:1.08; }
     .level-bar, .combo-bar{ margin-top:3px; }
     /* 第二列：最高分 / 金幣標籤與數字同行小字，略淡化但仍可辨識 */
     .stat.best, .stat.coins{
@@ -778,11 +774,6 @@
     }
     .stat.best{ padding-left:10px; }
     .stat.best .value, .stat.coins .value{ font-size:13px; line-height:1.2; }
-    .stat.best .value.d6, .stat.coins .value.d6{ font-size:13px; }
-    .stat.best .value.d7, .stat.coins .value.d7{ font-size:12.5px; }
-    .stat.best .value.d8, .stat.coins .value.d8{ font-size:12px; }
-    .stat.best .value.d9, .stat.coins .value.d9{ font-size:11.5px; }
-    .stat.best .value.d10, .stat.coins .value.d10{ font-size:11px; }
     /* 周邊高度全部固定/可算，棋盤吃剩下的高度，保證一屏不捲動。
        棋盤可用高 = 100dvh −（上距6＋計分板≤94＋通知32＋欄距12＋狀態欄50
        ＋方向鍵間距12）− 方向鍵三列高 − 底部安全區（系統導覽列/分頁列）；
@@ -1098,7 +1089,7 @@
       <div class="level-bar"><i id="levelFill"></i></div></div>
     <div class="stat best"><div class="label">最高分</div><div class="value" id="hudBest">0</div></div>
     <div class="stat coins"><div class="label"><svg class="coin-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d" stroke="#b45309" stroke-width="2" stroke-dasharray="3 2.6"/><text x="24" y="24.5" dominant-baseline="central" text-anchor="middle" font-size="21" font-weight="900" fill="#92400e" font-family="Arial,sans-serif">$</text></svg>金幣</div><div class="value" id="hudCoins">0</div></div>
-    <div class="stat combo"><div class="label">連擊</div><div class="value" id="hudCombo">×1</div>
+    <div class="stat combo"><div class="label">連擊<span class="combo-mult" id="hudComboMult" title="連擊得分倍率 = √連擊數">×1</span></div><div class="value" id="hudCombo">1</div>
       <div class="combo-bar"><i id="comboFill"></i></div></div>
   </div>
 
@@ -1209,7 +1200,7 @@
           <div class="over-stats">
             <span>最高分<b id="overBest">0</b></span>
             <span>吃掉食物<b id="overFoods">0</b></span>
-            <span>最高連擊<b id="overCombo">×1</b></span>
+            <span>最高連擊<b id="overCombo">1</b></span>
             <span>到達等級<b id="overLevel">1</b></span>
             <span>擊敗敵蛇<b id="overKills">0</b></span>
             <span>存活時間<b id="overTime">0:00</b></span>
@@ -1228,7 +1219,7 @@
       </div>
 
       <div class="fx-row" id="fxRow" aria-label="生效中的道具">
-        <span class="fx-chip" id="fxMult" title="總倍率 = 永久（難度×得分強化，死亡不消失）× 連擊 × 雙倍分（限時），上限 ×20"><svg class="fx-ic" viewBox="1.4 -0.7 45.2 45.2" aria-hidden="true"><polygon points="24,5 28.7,17.5 42,17.9 31.6,26 35.2,38.8 24,31.5 12.8,38.8 16.4,26 6,17.9 19.3,17.5" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/></svg><span id="fxMultText">×1 永久×1</span></span>
+        <span class="fx-chip" id="fxMult" title="總倍率 = 永久（難度×得分強化，死亡不消失）× 連擊倍率（√連擊數，100 連 ≈ ×10）× 雙倍分（限時），上限 ×20"><svg class="fx-ic" viewBox="1.4 -0.7 45.2 45.2" aria-hidden="true"><polygon points="24,5 28.7,17.5 42,17.9 31.6,26 35.2,38.8 24,31.5 12.8,38.8 16.4,26 6,17.9 19.3,17.5" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/></svg><span id="fxMultText">×1 永久×1</span></span>
         <span class="fx-chip" id="fxShield" title="護盾層數（最多 2 層）；無敵緩衝倒數"><svg class="fx-ic" viewBox="1.5 1.5 45 45" aria-hidden="true"><path d="M24 5l14 5v12c0 10-6 17-14 21C16 39 10 32 10 22V10z" fill="#38bdf8"/><path d="M24 11l8 3v8c0 6.5-3.6 11-8 13.6C19.6 33 16 28.5 16 22v-8z" fill="#bae6fd"/><path d="M18 23l4 4 8-9" stroke="#0369a1" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="fxShieldText">×0</span></span>
         <span class="fx-chip" id="fxGhost" title="幽靈穿牆（限時）"><svg class="fx-ic" viewBox="6.1 9.1 35.7 35.7" aria-hidden="true"><path d="M12 42V24a12 12 0 0 1 24 0v18l-6-5-6 5-6-5z" fill="#e2e8f0"/><circle cx="19" cy="23" r="2.6" fill="#0b1020"/><circle cx="29" cy="23" r="2.6" fill="#0b1020"/><ellipse cx="24" cy="30" rx="2.4" ry="3" fill="#0b1020"/></svg>幽靈<span class="bar"><i id="fxGhostBar" style="background:#e2e8f0"></i></span></span>
         <span class="fx-chip" id="fxSlow" title="慢動作：全場減速（限時）"><svg class="fx-ic" viewBox="0.2 0.2 47.6 47.6" aria-hidden="true"><path d="M10 6h28M10 42h28" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/><path d="M14 8h20c0 7-5 9-10 12-5-3-10-5-10-12zM14 40h20c0-7-5-9-10-12-5 3-10 5-10 12z" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/><path d="M18 12h12l-6 6z" fill="#c4b5fd"/><path d="M17 38h14l-7-6z" fill="#a78bfa"/></svg>慢動作<span class="bar"><i id="fxSlowBar" style="background:#a78bfa"></i></span></span>
@@ -1318,8 +1309,8 @@
           <span><span class="orb" style="border-color:rgba(168,85,247,.65)"><svg viewBox="-2.7 0.3 52.5 52.5" aria-hidden="true"><path d="M23 15c0-4 1.4-7 4-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 10c4-4 9-4 12-1-2 4-7 5-12 3z" fill="#34d399"/><circle cx="17" cy="19" r="6.6" fill="#a855f7"/><circle cx="30" cy="19" r="6.6" fill="#9333ea"/><circle cx="23.5" cy="26" r="6.6" fill="#a855f7"/><circle cx="12" cy="28" r="6.6" fill="#9333ea"/><circle cx="35" cy="28" r="6.6" fill="#a855f7"/><circle cx="17" cy="35" r="6.6" fill="#9333ea"/><circle cx="30" cy="35" r="6.6" fill="#a855f7"/><circle cx="23.5" cy="42" r="6.6" fill="#7e22ce"/><circle cx="15" cy="16.5" r="1.8" fill="rgba(255,255,255,.7)"/><circle cx="21.5" cy="23.5" r="1.8" fill="rgba(255,255,255,.7)"/></svg></span>葡萄 30 分，連擊時間小幅延長</span>
           <span><span class="orb" style="border-color:rgba(244,114,182,.65)"><svg viewBox="1.4 2.3 45.2 45.2" aria-hidden="true"><path d="M24 13c3-5.4 9-6.4 13-3.4-2 5-8 7-13 5z" fill="#34d399"/><circle cx="16" cy="21" r="8" fill="#f472b6"/><circle cx="32" cy="21" r="8" fill="#ec4899"/><circle cx="24" cy="31" r="8" fill="#f472b6"/><circle cx="13" cy="34" r="8" fill="#ec4899"/><circle cx="35" cy="34" r="8" fill="#f472b6"/><circle cx="13.5" cy="18" r="2.2" fill="rgba(255,255,255,.75)"/><circle cx="21.5" cy="28" r="2.2" fill="rgba(255,255,255,.75)"/></svg></span>莓果 20 分，連擊時間延長（限時）</span>
           <span><span class="orb" style="border-color:rgba(34,197,94,.65)"><svg viewBox="1.4 2.4 45.2 45.2" aria-hidden="true"><path d="M5 15a19 19 0 0 0 38 0z" fill="#15803d"/><path d="M9.5 15a14.5 14.5 0 0 0 29 0z" fill="#dcfce7"/><path d="M13.5 15a10.5 10.5 0 0 0 21 0z" fill="#f43f5e"/><ellipse cx="18.5" cy="20.5" rx="1.4" ry="2.2" fill="#1c1917"/><ellipse cx="24" cy="23.5" rx="1.4" ry="2.2" fill="#1c1917"/><ellipse cx="29.5" cy="20.5" rx="1.4" ry="2.2" fill="#1c1917"/></svg></span>西瓜 40 分，長 3 節（稀有）</span>
-          <span><span class="orb" style="border-color:rgba(239,68,68,.65)"><svg viewBox="-1.4 -4.1 50 50" aria-hidden="true"><path d="M15 11c11-4 23 2 23 14 0 10-8 17-18 17 8-6.4 10.4-14.4 6.6-21.4C23.6 15.4 19 12 15 11z" fill="#ef4444"/><path d="M15 12c-3.4-3.6-3.6-7.6-.6-10" stroke="#16a34a" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M24 16c5 1.6 8.4 5.6 8.6 10.6" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>辣椒 15 分，3 秒加速遞增（移動間隔 ×1.0→×0.62，越衝越快，限時）</span>
-          <span><span class="orb" style="border-color:rgba(250,204,21,.6)"><svg viewBox="-0.1 -0.1 48.1 48.1" aria-hidden="true"><circle cx="10" cy="32.5" r="3.2" fill="#eab308"/><circle cx="38" cy="15.5" r="3.2" fill="#eab308"/><ellipse cx="24" cy="24" rx="17" ry="11" fill="#facc15" transform="rotate(-30 24 24)"/><ellipse cx="18" cy="19" rx="6" ry="3" fill="rgba(255,255,255,.65)" transform="rotate(-30 18 19)"/><circle cx="29" cy="29" r="1.3" fill="rgba(161,98,7,.55)"/><circle cx="24" cy="32" r="1.3" fill="rgba(161,98,7,.55)"/></svg></span>檸檬 15 分，3.5 秒減速遞增（移動間隔 ×1.0→×1.4，越走越慢好操控）</span>
+          <span><span class="orb" style="border-color:rgba(239,68,68,.65)"><svg viewBox="-1.4 -4.1 50 50" aria-hidden="true"><path d="M15 11c11-4 23 2 23 14 0 10-8 17-18 17 8-6.4 10.4-14.4 6.6-21.4C23.6 15.4 19 12 15 11z" fill="#ef4444"/><path d="M15 12c-3.4-3.6-3.6-7.6-.6-10" stroke="#16a34a" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M24 16c5 1.6 8.4 5.6 8.6 10.6" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>辣椒 15 分，3 秒加速遞增（速度 +22%→+122%，越衝越快，限時）</span>
+          <span><span class="orb" style="border-color:rgba(250,204,21,.6)"><svg viewBox="-0.1 -0.1 48.1 48.1" aria-hidden="true"><circle cx="10" cy="32.5" r="3.2" fill="#eab308"/><circle cx="38" cy="15.5" r="3.2" fill="#eab308"/><ellipse cx="24" cy="24" rx="17" ry="11" fill="#facc15" transform="rotate(-30 24 24)"/><ellipse cx="18" cy="19" rx="6" ry="3" fill="rgba(255,255,255,.65)" transform="rotate(-30 18 19)"/><circle cx="29" cy="29" r="1.3" fill="rgba(161,98,7,.55)"/><circle cx="24" cy="32" r="1.3" fill="rgba(161,98,7,.55)"/></svg></span>檸檬 15 分，3.5 秒減速遞增（速度 -23%→-50%，越走越慢好操控）</span>
           <span><span class="orb" style="border-color:rgba(251,191,36,.7)"><svg viewBox="1.4 -0.7 45.2 45.2" aria-hidden="true"><polygon points="24,5 28.7,17.5 42,17.9 31.6,26 35.2,38.8 24,31.5 12.8,38.8 16.4,26 6,17.9 19.3,17.5" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="24" r="3" fill="#fef3c7"/></svg></span>星星果 80 分 + 短暫無敵（限時、極稀有）</span>
           <span><span class="orb" style="border-color:rgba(239,68,68,.55)"><svg viewBox="-0.4 -0.4 48.8 48.8" aria-hidden="true"><circle cx="24" cy="24" r="19.5" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 4"/><g transform="translate(-2.4 -5.8) scale(1.1)"><path d="M19.5 27h9l2.2 13H17.3z" fill="#e7e5e4"/><path d="M8.5 27a15.5 13 0 0 1 31 0c0 2.8-2.8 3.8-5.8 3H14.3c-3 .8-5.8-.2-5.8-3z" fill="#78716c"/><circle cx="17" cy="19.5" r="3" fill="#d6d3d1"/><circle cx="28" cy="15.5" r="3.6" fill="#d6d3d1"/><circle cx="34" cy="22.5" r="2.4" fill="#d6d3d1"/></g></svg></span>毒蘑菇（限時）：扣分、縮短、斷連擊，等級越高越常出現，避開！</span>
           <span><span class="orb" style="border-color:rgba(245,158,11,.75)"><svg viewBox="0 -1.5 49 49" aria-hidden="true"><path d="M24 15c-2-3-6-4-9-2C9 16 8 25 11 33c2.4 6.4 6 10 9 10 1.6 0 2.4-.8 4-.8s2.4.8 4 .8c3 0 6.6-3.6 9-10 3-8 2-17-4-20-3-2-7-1-9 2z" fill="#f59e0b"/><path d="M24 14c0-4 2-7 5-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 8c4-3 9-3 12 0-2 4-7 6-12 3z" fill="#34d399"/><ellipse cx="17" cy="24" rx="3" ry="5" fill="rgba(255,255,255,.7)" transform="rotate(-18 17 24)"/><path d="M39 3l1.7 4.3L45 9l-4.3 1.7L39 15l-1.7-4.3L33 9l4.3-1.7z" fill="#fde68a"/><path d="M8 6l1.2 3L12.2 10.2 9.2 11.4 8 14.4 6.8 11.4 3.8 10.2 6.8 9z" fill="#fde68a"/></svg></span>金蘋果限時：基礎分隨等級上升（50→300 分）、後期出現更稀有，出現時有提示與倒數，把握機會！</span>
@@ -1434,9 +1425,14 @@ var MODES = { classic:"經典", arcade:"街機", maze:"迷宮", zen:"禪模式",
 /* ---- 平衡上限（防倍率堆疊與容錯過高） ---- */
 var MAX_SCORE_MULT = 20;  /* 總得分倍率上限：得分強化×雙倍分×連擊×難度 */
 var MAX_SHIELD = 2;       /* 護盾最多 2 層 */
-/* 連擊：基本維持 3 秒，技能卡每次 +0.5 秒線性上升，上限 8 秒（最多有效 10 次）；
-   連擊倍率上限 ×10（總倍率仍受 ×20 封頂）。 */
-var COMBO_BASE_MS = 3000, COMBO_STEP_MS = 500, COMBO_MAX_MS = 8000, COMBO_MAX_MULT = 10;
+/* 連擊：基本維持 3 秒，技能卡每次 +0.5 秒線性上升，上限 8 秒（最多有效 10 次）。
+   連擊數無上限，得分倍率 = √連擊數（極大幅調低、平滑遞減）：
+   4 連 ×2、9 連 ×3、25 連 ×5、100 連 ×10（≈舊制封頂）、225 連 ×15；
+   連擊大師進化後倍率再 ×1.2（100 連 ×12）。總倍率仍受 ×20 封頂：
+   普通難度（永久 ×1.5）要約 178 連才觸頂，地獄（×3）約 45 連，
+   雙倍分期間更早——封頂保留作防膨脹天花板，但日常連擊遠碰不到。 */
+var COMBO_BASE_MS = 3000, COMBO_STEP_MS = 500, COMBO_MAX_MS = 8000;
+var COMBO_EVO_FACTOR = 1.2;
 /* 磁吸平衡（削弱版）：道具持續 5 秒（原 8 秒）、果實每步飛入約 1.4 格
    （原 1.75 格）、同時吸取上限依磁吸技能等級（1 級 2 顆、2 級 3 顆、
    3 級以上 4 顆；未選技能時比照 1 級 2 顆，多的等前一顆吸收後才吸）、
@@ -1698,17 +1694,17 @@ var FRUITS = {
   berry:      { name:"莓果",   score:20, grow:1, coins:4,  color:"#f9a8d4", weight:10 },
   chili:      { name:"辣椒",   score:15, grow:0, coins:3,  color:"#fca5a5", weight:8 },
   star:       { name:"星星果", score:80, grow:2, coins:12, color:"#fbbf24", weight:3 },
-  mushroom:   { name:"毒蘑菇", score:-30, grow:0, coins:0, color:"#a8a29e", weight:6 }
+  mushroom:   { name:"毒蘑菇", score:-30, grow:0, coins:0, color:"#a8a29e", weight:3 }
 };
-/* 毒蘑菇權重隨等級上升：Lv.1 權重 6（約 5%），Lv.10 約 15（約 13%），
-   Lv.21 起封頂 26（約 19%），後期場上常駐一顆地雷。 */
+/* 毒蘑菇權重隨等級上升（整體已減半）：Lv.1 權重 3（約 3%），
+   Lv.10 約 7.5（約 7%），Lv.21 起封頂 13（約 11%）。 */
 function fruitWeight(kind){
   if(kind === "watermelon" || kind === "star") /* 幸運草／命運之輪：稀有果實權重提升 */
     return FRUITS[kind].weight * (G && G.mods ? G.mods.luckMult : 1) *
       (G && G.evolutions && G.evolutions.evo_luck ? 2 : 1);
   if(kind === "mushroom")
     return (FRUITS.mushroom.weight +
-      Math.min(20, Math.max(0, ((G ? G.level : 1) - 1)) * 1.0)) *
+      Math.min(10, Math.max(0, ((G ? G.level : 1) - 1)) * 0.5)) *
       ((G && G.dailyChallenge && G.dailyChallenge.mushroomMult) || 1);
   return FRUITS[kind].weight;
 }
@@ -1721,7 +1717,7 @@ function pickWeightedKind(pool){
 }
 var SKILL_POOL = [
   { id:"magnet", icon:"🧲", name:"磁吸強化", desc:"磁吸時間 +2 秒、範圍遞減成長（上限 6 格）並立刻啟動，同時吸取上限依等級 2/3/4 顆，貼到蛇身才吸收。" },
-  { id:"combo",  icon:"🔥", name:"連擊延長", desc:"連擊維持時間 +0.5 秒（基本 3 秒、上限 8 秒），更容易疊高倍率，連擊倍率最高 ×10。" },
+  { id:"combo",  icon:"🔥", name:"連擊延長", desc:"連擊維持時間 +0.5 秒（基本 3 秒、上限 8 秒）。連擊無上限，倍率 = √連擊數（100 連 ≈ ×10）。" },
   { id:"food",   icon:"🍎", name:"額外食物", desc:"場上永久多一顆果實，成長更快。" },
   { id:"shield", icon:"🛡️", name:"護盾充能", desc:"立刻獲得護盾（最多 2 層），之後每次升級自動補盾。" },
   { id:"coin",   icon:COIN_SVG, name:"金幣獵手", desc:"本局金幣收入 +50%，重選收益遞減。" },
@@ -1781,7 +1777,7 @@ var EVOLUTION_POOL = [
   { id:"evo_shield", kind:"evolution", icon:"🪞", name:"反彈護盾", base:"shield",
     short:"護盾擋撞時清除周圍 3 格內的毒蘑菇" },
   { id:"evo_combo", kind:"evolution", icon:"👑", name:"連擊大師", base:"combo",
-    short:"連擊倍率上限 ×10 → ×12（總倍率仍封頂 ×20）" },
+    short:"連擊倍率 ×1.2（100 連 ×10 → ×12，總倍率仍封頂 ×20）" },
   { id:"evo_calm", kind:"evolution", icon:"🧊", name:"時空凝滯", base:"calm",
     short:"每 30 秒自動全場慢動作 3 秒" },
   { id:"evo_double", kind:"evolution", icon:"×3", name:"三倍時刻", base:"double",
@@ -1998,13 +1994,16 @@ function loadRankQueue(){
       /* 正規化身分：舊版佇列沒有 guest/pin，維持未標記（送出不帶 pin，
          伺服器對已註冊 ID 自動加訪客後綴）；新版照原身分補送，
          不用目前登入狀態回填，避免訪客成績被補送成帳號成績。 */
-      if(e.guest === undefined &&
+      /* 帶有效 pin＝登入帳號成績，身分以 pin 為準：舊筆若 guest 標記
+         與 pin 並存（標記錯亂），一律正規化成帳號，不標訪客 */
+      var pinOk = /^\d{4}$/.test(String(e.pin || ""));
+      if(pinOk) e.guest = false;
+      else if(e.guest === undefined &&
          String(e.name).slice(-GUEST_SUFFIX.length) === GUEST_SUFFIX)
         e.guest = true;
       e.name = rankBaseName(e.name);
       e.guest = !!e.guest;
-      e.pin = (!e.guest && /^\d{4}$/.test(String(e.pin || "")))
-        ? String(e.pin) : "";
+      e.pin = (!e.guest && pinOk) ? String(e.pin) : "";
       return e;
     });
   }catch(e){ rankQueue = []; }
@@ -2075,8 +2074,17 @@ function makeRankEntry(provisional){
   if(mode !== "daily" && !MODES[mode]) return null;
   if(mode !== "daily" && !DIFFS[diff]) return null;
   var guest = !!G.playerGuest;
+  var pin = guest ? "" : String(G.playerPin || "");
+  /* 登入中但開局定格的 pin 遺失（或 ID 大小寫與帳號不同）時，
+     以目前登入帳號補上 pin 並用帳號正名，送出驗證得過、不加訪客後綴 */
+  if(!guest && (account.mode === "account" || account.mode === "local") &&
+     account.name &&
+     account.name.toLowerCase() === rankBaseName(String(name)).toLowerCase()){
+    name = account.name;
+    if(!/^\d{4}$/.test(pin)) pin = String(account.pin || "");
+  }
   return { runId:G.runId, name:rankBaseName(String(name).slice(0, 12)),
-    guest:guest, pin:guest ? "" : String(G.playerPin || ""),
+    guest:guest, pin:pin,
     score:Math.round(G.score), mode:mode, diff:diff,
     level:G.level || 1, length:G.snake ? G.snake.length : 0,
     foods:G.foodsEaten || 0, kills:G.kills || 0,
@@ -2161,9 +2169,11 @@ function fetchRankCat(cat, period){
     });
 }
 function rankSameEntry(a, b){
-  if(a.guest !== undefined && b.guest !== undefined &&
-     !!a.guest !== !!b.guest) return false;
-  return rankDisplayName(a.name, a.guest) === (b.id || b.name) &&
+  /* 身分標記（guest）不參與比對：雲端已有同名（去後綴）同分同模式/
+     難度/等級/長度的成績，就是同一局——本機舊筆就算誤標訪客，
+     也不再重複列一筆「ID（訪客）」、更不重送一筆訪客成績上雲端。
+     真正不同的兩局要五個欄位全撞，機率可忽略。 */
+  return rankBaseName(a.name) === rankBaseName(b.id || b.name) &&
     a.score === b.score &&
     a.mode === (b.modeKey || b.mode) &&
     (a.diff || "") === (b.diffKey || b.diff || "") &&
@@ -2174,6 +2184,18 @@ function rankSameEntry(a, b){
    有沒有完全相同的成績（同玩家/分數/模式/難度/等級/長度且時間
    接近送出時刻），有就視為已登錄、不重複送；查不到才再送。 */
 function submitRankEntry(entry, keepalive){
+  /* 送出前身分把關：帶 pin 的筆一律帳號身分；非訪客但缺 pin、
+     且目前登入的正是這個 ID 時補上 pin，確保伺服器驗證得過、
+     名字不被加「（訪客）」後綴 */
+  if(/^\d{4}$/.test(String(entry.pin || ""))) entry.guest = false;
+  if(!entry.guest && !/^\d{4}$/.test(String(entry.pin || "")) &&
+     (account.mode === "account" || account.mode === "local") &&
+     account.name &&
+     account.name.toLowerCase() ===
+       rankBaseName(entry.name).toLowerCase()){
+    entry.name = account.name;
+    entry.pin = String(account.pin || "");
+  }
   var post = function(){
     entry.attemptedAt = Date.now();
     saveRankQueue();
@@ -2235,7 +2257,12 @@ function flushRankQueue(keepalive){
     rankQueue = rankQueue.filter(function(e){ return e.runId !== entry.runId; });
     saveRankQueue();
     var local = localRankEntry(entry.runId);
-    if(local){ local.pending = false; local.rank = r.rank; }
+    if(local){
+      local.pending = false; local.rank = r.rank;
+      local.guest = !!entry.guest;
+      local.id = rankDisplayName(entry.name, entry.guest);
+      local.baseId = rankBaseName(entry.name);
+    }
     var cat = rankCatOf(entry);
     /* 雲端榜已變：清快取連同抓取節流一起清，否則面板 15 秒內
        不重抓、只剩本機筆，看起來像高分不見了（全部榜＋週榜都清） */
@@ -2288,11 +2315,14 @@ function mergedEntriesFor(cat, period){
       var hit = null;
       for(var i=0;i<out.length;i++)
         if(rankSameEntry(probe, out[i])){ hit = out[i]; break; }
-      if(hit && !local.pending){
+      if(hit){
+        /* 雲端已有這一局：併入雲端列，身分/後綴以雲端為準，
+           本機筆（哪怕誤標訪客、還在待送）不再另列一列 */
         hit.latest = !!local.latest;
         hit.kills = local.kills; hit.aiCount = local.aiCount;
         hit.runId = local.runId;
-      } else if(!hit || local.pending){
+        hit.pending = false;
+      } else {
         out.push(Object.assign({}, local));
       }
     });
@@ -2398,8 +2428,8 @@ var ACHIEVEMENTS = [
   { id:"first",  cat:"intro", tier:0, icon:"🍎", name:"第一口",     desc:"吃掉第一個食物",        goal:1,    reward:20,  val:sVal("foods") },
   { id:"food50", cat:"fruit", tier:0, icon:"🍽️", name:"胃口大開",   desc:"累計吃掉 50 個食物",    goal:50,   reward:60,  val:sVal("foods") },
   { id:"food200",cat:"fruit", tier:1, icon:"🐍", name:"巨蟒養成",   desc:"累計吃掉 200 個食物",   goal:200,  reward:150, val:sVal("foods") },
-  { id:"combo5", cat:"combo", tier:1, icon:"🔥", name:"連擊高手",   desc:"連擊達到 ×5",          goal:5,    reward:60,  val:sVal("maxCombo") },
-  { id:"combo8", cat:"combo", tier:2, icon:"💥", name:"連擊大師",   desc:"連擊達到 ×8",          goal:8,    reward:150, val:sVal("maxCombo") },
+  { id:"combo5", cat:"combo", tier:1, icon:"🔥", name:"連擊高手",   desc:"連擊達到 15 連",        goal:15,    reward:60,  val:sVal("maxCombo") },
+  { id:"combo8", cat:"combo", tier:2, icon:"💥", name:"連擊大師",   desc:"連擊達到 40 連",        goal:40,    reward:150, val:sVal("maxCombo") },
   { id:"gold1",  cat:"power", tier:0, icon:"🌟", name:"淘金者",     desc:"吃掉 1 顆金蘋果",       goal:1,    reward:40,  val:sVal("golds") },
   { id:"gold5",  cat:"power", tier:1, icon:"👑", name:"金蘋果王",   desc:"累計吃掉 5 顆金蘋果",   goal:5,    reward:150, val:sVal("golds") },
   { id:"level5", cat:"grow",  tier:0, icon:"⬆️", name:"嶄露頭角",   desc:"單局到達等級 5",        goal:5,    reward:60,  val:sVal("maxLevel") },
@@ -2683,6 +2713,17 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
 ACHIEVEMENTS.forEach(function(a){
   if(a.id === "legendowned_22"){ a.goal = 23; a.desc = "擁有 23 件傳說級商品（全收集）"; }
 });
+/* 連擊改無上限後，系列成就門檻改以連擊數計（10/25/50/100/200 連）；
+   id 沿用舊的 combo_3/6/9/10/12，已解鎖紀錄不遺失、不重複領獎。 */
+(function(){
+  var remap = { combo_3:[10,"連擊 10 連"], combo_6:[25,"連擊 25 連"],
+                combo_9:[50,"連擊 50 連"], combo_10:[100,"連擊 100 連"],
+                combo_12:[200,"連擊 200 連"] };
+  ACHIEVEMENTS.forEach(function(a){
+    var r = remap[a.id];
+    if(r){ a.goal = r[0]; a.name = r[1]; a.desc = "單局連擊達到 " + r[0] + " 連"; }
+  });
+})();
 var achDone = {};
 
 /* ---------- 帳號長期記錄（ID + 自訂 4 位數密碼） ----------
@@ -3218,7 +3259,7 @@ function dailyChallengeFor(dateStr){
     function(){ return { id:"combo", name:"連擊挑戰", mode:"arcade",
         diff:"normal", rule:"combo", comboMs:2200,
         ruleDesc:"連擊維持時間縮短為 2.2 秒", goalType:"combo",
-        goal:ri(7, 9), reward:400 }; },
+        goal:ri(15, 25), reward:400 }; },
     function(){ return { id:"length", name:"長度挑戰",
         mode:pick(["zen","classic"]), diff:"easy", rule:"grow",
         growMult:1.6, ruleDesc:"成長速度 +60%", goalType:"length",
@@ -3260,7 +3301,7 @@ function dailyGoalText(c){
     case "foods": return c.onlyFruit
       ? "吃掉 " + c.goal + " 顆" + FRUITS[c.onlyFruit].name
       : "吃掉 " + c.goal + " 顆果實";
-    case "combo": return "連擊達到 ×" + c.goal;
+    case "combo": return "連擊達到 " + c.goal + " 連";
     case "length": return "蛇身長度達到 " + c.goal;
     case "survive": return "存活 " + c.goal + " 秒";
     case "kills": return "擊敗 " + c.goal + " 條敵蛇";
@@ -3289,10 +3330,9 @@ function dailyGoalMet(g){
 }
 function dailyProgressText(g){
   var c = g.dailyChallenge, v = dailyGoalValue(g);
-  var unit = { score:"分", foods:"顆", combo:"", length:"節",
+  var unit = { score:"分", foods:"顆", combo:" 連", length:"節",
                survive:"秒", kills:"條", golds:"顆", level:"級" }[c.goalType];
-  return (c.goalType === "combo" ? "×" : "") + fmtNum(v) + unit +
-    " / " + (c.goalType === "combo" ? "×" : "") + fmtNum(c.goal) + unit;
+  return fmtNum(v) + unit + " / " + fmtNum(c.goal) + unit;
 }
 var daily = { date: todayStr(), challenge:null, target:0, reward:0,
               done:false, streak:0, lastDoneDate:"" };
@@ -3580,12 +3620,12 @@ function tone(freq, dur, type, vol, delay, slideTo){
   o.connect(g); g.connect(ac.destination);
   o.start(t0); o.stop(t0 + dur + .02);
 }
-/* 吃果音階：連擊越高音階越高（五聲音階爬升，×10 連擊到高八度），
+/* 吃果音階：連擊越高音階越高（五聲音階爬升，依 √連擊爬，100 連到頂），
    連擊中斷音階自然落回，聽覺上直接感受連擊狀態。 */
 var EAT_SCALE = [0,2,4,7,9,12,14,16,19,21,24];
 function eatTone(base, combo){
   var step = EAT_SCALE[Math.max(0, Math.min(EAT_SCALE.length - 1,
-    Math.round(combo || 1) - 1))];
+    Math.floor(Math.sqrt(combo || 1))))];
   var f = base * Math.pow(2, step / 12);
   tone(f, .1, "sine", .18, 0, f * 1.335);
   if((combo || 1) >= 5) tone(f * 2, .12, "triangle", .07, .04);
@@ -3731,9 +3771,9 @@ function setHudValue(id, val){
   var txt = (typeof val === "number") ? fmtNum(val)
     : String(val).replace(/\d+/g, function(m){ return fmtNum(m); });
   el.textContent = txt;
-  /* 依含逗號的總字元數分級：12,345=6、123,456=7、1,234,567=9 */
-  var len = txt.length;
-  el.className = "value" + (len >= 5 ? " d" + Math.min(len, 10) : "");
+  /* 固定字級＋等寬數字：不依位數縮放，1–7 位數同大小對齊；
+     fitHudText 只作超出設計位數（8 位數以上）時的防溢出保險 */
+  el.className = "value";
   el.title = txt;
   fitHudText(el);
 }
@@ -3748,7 +3788,10 @@ function updateHUD(){
   var lvNeed = foodsNeeded(G ? G.level : 1);
   $("levelFill").style.width = Math.max(0, Math.min(100, lvProg / lvNeed * 100)) + "%";
   $("levelProg").textContent = fmtNum(lvProg) + "/" + fmtNum(lvNeed) + " 顆";
-  setHudValue("hudCombo", "×" + (G ? G.combo : 1));
+  setHudValue("hudCombo", G ? G.combo : 1);
+  $("hudComboMult").textContent = "×" + fmtMult(comboMult());
+  $("hudCombo").title = (G ? G.combo : 1) + " 連擊（無上限），得分倍率 ×" +
+    fmtMult(comboMult()) + "（倍率 = √連擊數，100 連 ≈ ×10）";
   var lives = G ? G.lives : 3;
   /* 生命改圖示+數字（♥×5），再多命也不會超格 */
   $("hudLives").innerHTML = lives > 0
@@ -3781,8 +3824,9 @@ function updateFx(){
     $("fxMultText").textContent = "×" + fmtMult(Math.min(rawMult, MAX_SCORE_MULT)) +
       (capped ? "封頂" : "") + " 永久×" + fmtMult(permanentScoreMult());
     $("fxMult").title = "總倍率 ×" + fmtMult(Math.min(rawMult, MAX_SCORE_MULT)) +
-      " = 永久 ×" + fmtMult(permanentScoreMult()) + "（難度×得分強化，死亡不消失）· 連擊 ×" +
-      G.combo + (t < G.doubleUntil ? " · 雙倍 ×" + G.mods.doubleMult : "") +
+      " = 永久 ×" + fmtMult(permanentScoreMult()) + "（難度×得分強化，死亡不消失）· 連擊 " +
+      G.combo + " 連（倍率 ×" + fmtMult(comboMult()) + ")" +
+      (t < G.doubleUntil ? " · 雙倍 ×" + G.mods.doubleMult : "") +
       "，上限 ×" + MAX_SCORE_MULT;
   }
   if(G) $("fxMagnetText").textContent = G.mods.magnetRange + "格";
@@ -4363,6 +4407,8 @@ function spawnPower(){
     if(t.id === "life" && G.lives >= G.mods.lifeCap) return 0;
     if(t.id === "shield" && (G.shieldCharges >= MAX_SHIELD || dailyNoShield())) return 0;
     if(t.id === "cut") return cutPowerFactor();
+    /* 加命／磁吸出現權重減半（其餘道具權重 1） */
+    if(t.id === "life" || t.id === "magnet") return 0.5;
     return 1;
   });
   var total = weights.reduce(function(a,b){ return a + b; }, 0);
@@ -4493,7 +4539,7 @@ function newGame(isDaily){
            /* 交易卡代價/收益狀態（本局永久，newGame 重置） */
            speedMult:1, fruitDelayMult:1,
            lifeCap:(ch && ch.rule === "noShield") ? 1 : 5, magnetSpeedMult:1,
-           darkness:0, poisonLv:0, fruitScoreMult:1, comboMaxMult:COMBO_MAX_MULT, visionBonus:0,
+           darkness:0, poisonLv:0, fruitScoreMult:1, comboMultFactor:1, visionBonus:0,
            graceMs:100, luckMult:1, growMult:(ch && ch.growMult) || 1 }
   };
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
@@ -4737,7 +4783,11 @@ function beginGame(isDaily){
   /* 身分開局定格：訪客/登入與 pin 跟著這一局的成績走，
      中途登出或換帳號都不改變這一筆的歸屬。 */
   G.playerGuest = account.mode === "guest";
-  G.playerPin = (!G.playerGuest && account.name === playerId)
+  if(!G.playerGuest && account.name &&
+     account.name.toLowerCase() === playerId.toLowerCase())
+    G.playerName = account.name; /* 排行榜用帳號正名，不因大小寫被當別人 */
+  G.playerPin = (!G.playerGuest && account.name &&
+    account.name.toLowerCase() === playerId.toLowerCase())
     ? account.pin : "";
   flushRankQueue(); /* 上一局若有待送成績，開新局順便補送 */
   applyStartPacks();
@@ -4899,7 +4949,7 @@ function gameOver(){
     : "";
   $("overBest").textContent = fmtNum(best);
   $("overFoods").textContent = fmtNum(G.foodsEaten);
-  $("overCombo").textContent = "×" + fmtNum(G.maxCombo);
+  $("overCombo").textContent = fmtNum(G.maxCombo) + " 連";
   $("overLevel").textContent = fmtNum(G.level);
   $("overKills").textContent = fmtNum(G.kills);
   var s = Math.floor(G.elapsed/1000);
@@ -5023,7 +5073,7 @@ function drawShareCard(){
   var s = Math.floor(G.elapsed / 1000);
   var cells = [
     ["到達等級", "Lv." + G.level], ["吃掉食物", fmtNum(G.foodsEaten)],
-    ["最高連擊", "×" + G.maxCombo], ["擊敗敵蛇", fmtNum(G.kills)],
+    ["最高連擊", fmtNum(G.maxCombo) + " 連"], ["擊敗敵蛇", fmtNum(G.kills)],
     ["存活時間", ((s / 60) | 0) + ":" + ("0" + (s % 60)).slice(-2)],
     ["獲得金幣", "🪙 " + fmtNum(G.coinsEarned)]
   ];
@@ -5145,26 +5195,28 @@ function levelForFoods(foods){
    Lv.5 約 +44%、Lv.10 約 +86%、Lv.20 約 +139%、Lv.30 約 +167%，
    後期速度壓力不消失（速度掌控也只能部分抵銷）。 */
 function levelSpeedMult(level){ return 1 + 2.0 * (1 - Math.exp(-(level - 1) / 16)); }
-/* 水果速度效果遞增式：開始弱（倍率 1.0）、隨時間線性變強到峰值後結束。
-   辣椒 3 秒間隔 ×1.0→×0.62（越衝越快）；檸檬 3.5 秒 ×1.0→×1.4（越走越慢）。 */
-function rampMult(start, until, peak, t){
+/* 水果速度效果遞增式：吃下立刻有感、隨時間線性變強到峰值後結束
+   （舊版從 ×1.0 慢慢爬、平均效果只有峰值一半，幾乎無感）。
+   辣椒 3 秒移動間隔 ×0.82→×0.45（速度 +22%→+122%，越衝越快）；
+   檸檬 3.5 秒間隔 ×1.3→×2.0（速度 -23%→-50%，越走越慢好操控）。 */
+function rampMult(start, until, from, peak, t){
   if(!until || t >= until) return 1;
   var p = (t - start) / Math.max(1, until - start);
   p = Math.max(0, Math.min(1, p));
-  return 1 + (peak - 1) * p;
+  return from + (peak - from) * p;
 }
 function tickMs(){
   var base = DIFFS[effDiff()].tick;
   var ms = base / levelSpeedMult(G.level);
   var t = now();
-  if(t < G.chiliUntil) ms *= rampMult(G.chiliStart, G.chiliUntil, 0.62, t);
+  if(t < G.chiliUntil) ms *= rampMult(G.chiliStart, G.chiliUntil, 0.82, 0.45, t);
   if(boosting && canBoost()) ms *= 0.52;
-  ms = Math.max(36, ms);
+  ms = Math.max(30, ms);
   ms /= G.mods.speedMult;                    /* 狂暴：永久速度 +15%/次 */
   if(G.dailyChallenge && G.dailyChallenge.speedMult)
     ms /= G.dailyChallenge.speedMult;        /* 每日高速狂飆 */
   if(t < G.magnetUntil) ms /= G.mods.magnetSpeedMult; /* 磁力過載：磁吸中速度 +20%/次 */
-  if(t < G.lemonUntil) ms *= rampMult(G.lemonStart, G.lemonUntil, 1.4, t);
+  if(t < G.lemonUntil) ms *= rampMult(G.lemonStart, G.lemonUntil, 1.3, 2.0, t);
   if(t < G.mountainUntil) ms /= 0.8; /* 不動如山融合：護盾擋撞後 3 秒速度再降 20%（只影響玩家） */
   if(t < G.dodgeSlowUntil) ms /= 0.8; /* 疾風步融合：閃避成功後 3 秒減速 20% */
   if(t < G.slowUntil) ms *= 1.75;
@@ -5175,8 +5227,9 @@ function tickMs(){
   /* 交叉疊加上下限：狂暴×磁力過載×辣椒×加速全疊時原本可低到
      14ms/格（73 格/秒，幀率跟不上、插值必抖）；慢動作×檸檬×烏龜
      ×不動如山×疾風步全疊時可慢到 700ms/格近乎凍結、連擊必斷。
-     最終間隔夾在 36–400ms，疊加仍有感但不失控。 */
-  return Math.max(36, Math.min(400, ms));
+     最終間隔夾在 30–400ms，疊加仍有感但不失控（下限 30 而非 36，
+     高等級吃辣椒的加速才不會被地板完全吃掉、變成無感）。 */
+  return Math.max(30, Math.min(400, ms));
 }
 /* 目前永久因素下的每格間隔（不含辣椒/檸檬/慢動作/加速等暫時效果），
    給烏龜晶片與卡面顯示實際數字。 */
@@ -5208,8 +5261,13 @@ function canBoost(){
 function permanentScoreMult(){
   return DIFFS[effDiff()].mult * G.mods.scoreMult;
 }
+/* 連擊倍率 = √連擊數（無上限、平滑遞減），進化後再 ×1.2 */
+function comboMult(){
+  return Math.sqrt(Math.max(1, G ? G.combo : 1)) *
+    ((G && G.mods && G.mods.comboMultFactor) || 1);
+}
 function rawScoreMult(t){
-  var v = permanentScoreMult() * G.combo;
+  var v = permanentScoreMult() * comboMult();
   if((t == null ? now() : t) < G.doubleUntil) v *= G.mods.doubleMult;
   return v;
 }
@@ -5226,7 +5284,7 @@ function scoreGain(base){
 }
 function bumpCombo(extraMs){
   var t = now(), prevCombo = G.combo;
-  G.combo = t < G.comboUntil ? Math.min(G.mods.comboMaxMult, G.combo + 1) : 1; /* 連擊大師進化後上限 ×12 */
+  G.combo = t < G.comboUntil ? G.combo + 1 : 1; /* 連擊無上限，倍率走 √曲線 */
   if(G.fusions.fuse_honeyCombo && G.combo > prevCombo && G.combo >= 5 && G.combo % 5 === 0){
     var honeyBonus = earnCoins(10); /* 蜜糖連擊融合：連擊升到 5 的倍數得金幣（封頂後不重複刷） */
     if(honeyBonus){
@@ -5623,8 +5681,8 @@ function skillDesc(s){
         " 秒（道具包已堆滿），本次改得 30 金幣並累積進化次數。"
       : "連擊維持 " + fmtSec(m.comboTime) + " → " +
         fmtSec(Math.min(COMBO_MAX_MS, m.comboTime + COMBO_STEP_MS)) +
-        " 秒（上限 " + fmtSec(COMBO_MAX_MS) + " 秒，連擊倍率最高 ×" + m.comboMaxMult +
-        (G.evolutions.evo_combo ? "，連擊大師進化中" : "") + "）。";
+        " 秒（上限 " + fmtSec(COMBO_MAX_MS) + " 秒；連擊無上限，倍率 = √連擊數" +
+        (G.evolutions.evo_combo ? " ×1.2，連擊大師進化中" : "，100 連 ≈ ×10") + "）。";
     case "food": return "場上果實 " + (2 + m.extraFood) + " → " + (3 + m.extraFood) + " 顆（本局永久）。";
     case "shield": return lv >= MAX_SHIELD
       ? "護盾 " + G.shieldCharges + " → " + MAX_SHIELD + " 層（補滿，上限 " + MAX_SHIELD + " 層）。"
@@ -5701,12 +5759,12 @@ function skillDesc(s){
       (Math.min(350, m.graceMs + 100)/1000).toFixed(2) +
       " 秒；閃避成功後 3 秒速度再降 20%，穩住走位。";
     case "fuse_luckyVault": return "吃西瓜／星星果／金蘋果額外 +15 金幣（受金幣收入加成影響）。立刻得 30 金幣起跳。";
-    case "fuse_honeyCombo": return "連擊每升到 5 的倍數（×5／×10…）額外得 10 金幣（受金幣加成影響）。";
+    case "fuse_honeyCombo": return "連擊每升到 5 的倍數（5／10／15 連…）額外得 10 金幣（受金幣加成影響）。";
     case "fuse_softBody": return "護盾擋下致命撞擊時，同時縮短 1/4 蛇身減壓。立刻補 1 層護盾。";
     /* 進化卡：選滿 3 次的質變，每局最多 1 次 */
     case "evo_magnet": return "磁吸進化：同時吸道具與食物光點，貼到蛇身就吸收（護盾/加命滿了照樣轉金幣）。立刻啟動磁吸。";
     case "evo_shield": return "護盾進化：擋下致命撞擊時，清除周圍 3 格內的毒蘑菇。立刻補 1 層護盾。";
-    case "evo_combo": return "連擊進化：連擊倍率上限 ×" + m.comboMaxMult + " → ×12（總得分倍率仍封頂 ×" + MAX_SCORE_MULT + "）。";
+    case "evo_combo": return "連擊進化：連擊倍率 ×" + COMBO_EVO_FACTOR + "（100 連 ×10 → ×12，總得分倍率仍封頂 ×" + MAX_SCORE_MULT + "）。";
     case "evo_calm": return "速度掌控進化：每 30 秒自動全場慢動作 3 秒（敵蛇也變慢）。立刻觸發一次。";
     case "evo_feather": return "輕盈羽毛進化：寬限 " + (m.graceMs/1000).toFixed(2) + " → " +
       (Math.min(350, m.graceMs + 50)/1000).toFixed(2) +
@@ -5733,7 +5791,7 @@ function openChoice(){
   state = "choice";
   $("choiceInfo").textContent = "到達等級 " + G.level + "（下一級需 " + foodsNeeded(G.level) +
     " 顆）· 目前總倍率 ×" + fmtMult(totalScoreMult()) +
-    "（永久 ×" + fmtMult(permanentScoreMult()) + " · 連擊 ×" + G.combo + "）" +
+    "（永久 ×" + fmtMult(permanentScoreMult()) + " · 連擊 " + G.combo + " 連，倍率 ×" + fmtMult(comboMult()) + "）" +
     (rawScoreMult() > MAX_SCORE_MULT ? "（已封頂）" : " / 上限 ×" + MAX_SCORE_MULT) +
     " · 選完 3 秒緩衝";
   $("skillRow").innerHTML = picks.map(function(s, i){
@@ -5918,8 +5976,8 @@ function pickSkill(id){
       if(addShieldCharges(1)) G.coinsEarned += earnCoins(20);
       specialBanner = ["⬆ 進化！反彈護盾", "擋撞清除周圍 3 格毒蘑菇 · 護盾 " + G.shieldCharges + " 層"]; break;
     case "evo_combo": G.evolutions[id] = true;
-      G.mods.comboMaxMult = 12;
-      specialBanner = ["⬆ 進化！連擊大師", "連擊倍率上限 ×12（總封頂 ×" + MAX_SCORE_MULT + "）"]; break;
+      G.mods.comboMultFactor = COMBO_EVO_FACTOR;
+      specialBanner = ["⬆ 進化！連擊大師", "連擊倍率 ×1.2（100 連 ×12，總封頂 ×" + MAX_SCORE_MULT + "）"]; break;
     case "evo_calm": G.evolutions[id] = true;
       extendTimed("slow", "slowUntil", 3000);
       G.nextStasisAt = now() + 30000;
@@ -6672,7 +6730,7 @@ function timers(){
       G.combo = Math.max(2, Math.ceil(G.combo * (G.evolutions.evo_honey ? 2/3 : 1/2)));
       G.comboUntil = t + 2000;
       G.honeyReadyAt = t + honeyCooldownMs();
-      floatText(G.snake[0].x+.5, G.snake[0].y, "🍯 連擊保留 ×" + G.combo, "#fbbf24");
+      floatText(G.snake[0].x+.5, G.snake[0].y, "🍯 連擊保留 " + G.combo + " 連", "#fbbf24");
     } else G.combo = 1;
     updateHUD();
   }
