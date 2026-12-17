@@ -52,16 +52,25 @@ export default {
         return Response.json({ ok: false, error: 'wrong pin' }, { status: 401 });
       try { await env.DB.prepare(`ALTER TABLE accounts ADD COLUMN rev INTEGER DEFAULT 1`).run(); } catch (e) {}
       const clientRev = parseInt(body.rev, 10);
-      if (!isNaN(clientRev) && clientRev < row.rev) {
+      // v23: rev 必須存在且與伺服器完全一致才准保存。
+      // 舊版畫面（v22 以前）不帶 rev，一律 409，杜絕舊畫面覆蓋新資料。
+      const conflict = (r) => {
         let cur = {};
-        try { cur = JSON.parse(row.data || '{}'); } catch (e) {}
-        return Response.json({ ok: false, error: 'conflict', data: cur, rev: row.rev }, { status: 409 });
-      }
+        try { cur = JSON.parse(r.data || '{}'); } catch (e) {}
+        return Response.json({ ok: false, error: 'conflict', data: cur, rev: r.rev }, { status: 409 });
+      };
+      if (isNaN(clientRev) || clientRev !== row.rev) return conflict(row);
       const data = JSON.stringify(body.data || {}).slice(0, 65536);
       const newRev = row.rev + 1;
-      await env.DB.prepare(
-        `UPDATE accounts SET data = ?, rev = ?, updated_at = datetime('now') WHERE name = ?`)
-        .bind(data, newRev, name).run();
+      // 原子更新：WHERE 帶 rev，兩個同版保存同時進來只有一個成功
+      const res = await env.DB.prepare(
+        `UPDATE accounts SET data = ?, rev = ?, updated_at = datetime('now') WHERE name = ? AND COALESCE(rev,1) = ?`)
+        .bind(data, newRev, name, row.rev).run();
+      if (!res || !res.meta || res.meta.changes !== 1) {
+        const latest = await env.DB.prepare(
+          `SELECT data, COALESCE(rev,1) AS rev FROM accounts WHERE name = ?`).bind(name).first();
+        return conflict(latest || row);
+      }
       return Response.json({ ok: true, rev: newRev });
     }
     if (url.pathname === '/api/leaderboard') {
