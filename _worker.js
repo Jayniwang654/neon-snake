@@ -17,6 +17,7 @@ export default {
            name TEXT PRIMARY KEY,
            pin_hash TEXT NOT NULL,
            data TEXT DEFAULT '{}',
+           rev INTEGER DEFAULT 1,
            updated_at TEXT DEFAULT (datetime('now'))
          )`).run();
       if (request.method !== 'POST')
@@ -29,30 +30,39 @@ export default {
       const pin = String(body.pin || '');
       if (!name || !/^\d{4}$/.test(pin))
         return Response.json({ ok: false, error: 'need name and 4-digit pin' }, { status: 400 });
+      try { await env.DB.prepare(`ALTER TABLE accounts ADD COLUMN rev INTEGER DEFAULT 1`).run(); } catch (e) {}
       const hash = await hashPin(name, pin);
       const row = await env.DB.prepare(
-        `SELECT pin_hash, data FROM accounts WHERE name = ?`).bind(name).first();
+        `SELECT pin_hash, data, COALESCE(rev,1) AS rev FROM accounts WHERE name = ?`).bind(name).first();
       if (url.pathname === '/api/account') {
         if (!row) {
           await env.DB.prepare(
             `INSERT INTO accounts (name, pin_hash, data) VALUES (?, ?, '{}')`)
             .bind(name, hash).run();
-          return Response.json({ ok: true, isNew: true, data: {} });
+          return Response.json({ ok: true, isNew: true, data: {}, rev: 1 });
         }
         if (row.pin_hash !== hash)
           return Response.json({ ok: false, error: 'wrong pin' }, { status: 401 });
         let data = {};
         try { data = JSON.parse(row.data || '{}'); } catch (e) {}
-        return Response.json({ ok: true, isNew: false, data });
+        return Response.json({ ok: true, isNew: false, data, rev: row.rev });
       }
       // save
       if (!row || row.pin_hash !== hash)
         return Response.json({ ok: false, error: 'wrong pin' }, { status: 401 });
+      try { await env.DB.prepare(`ALTER TABLE accounts ADD COLUMN rev INTEGER DEFAULT 1`).run(); } catch (e) {}
+      const clientRev = parseInt(body.rev, 10);
+      if (!isNaN(clientRev) && clientRev < row.rev) {
+        let cur = {};
+        try { cur = JSON.parse(row.data || '{}'); } catch (e) {}
+        return Response.json({ ok: false, error: 'conflict', data: cur, rev: row.rev }, { status: 409 });
+      }
       const data = JSON.stringify(body.data || {}).slice(0, 65536);
+      const newRev = row.rev + 1;
       await env.DB.prepare(
-        `UPDATE accounts SET data = ?, updated_at = datetime('now') WHERE name = ?`)
-        .bind(data, name).run();
-      return Response.json({ ok: true });
+        `UPDATE accounts SET data = ?, rev = ?, updated_at = datetime('now') WHERE name = ?`)
+        .bind(data, newRev, name).run();
+      return Response.json({ ok: true, rev: newRev });
     }
     if (url.pathname === '/api/leaderboard') {
       await env.DB.prepare(

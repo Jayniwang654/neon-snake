@@ -1503,11 +1503,18 @@ var achDone = {};
 /* ---------- 帳號長期記錄（ID + 自訂 4 位數密碼） ----------
    按開始時 POST /api/account {name,pin}：新 ID 自動註冊、舊 ID 驗證密碼；
    成功後以帳號資料（金幣/成就/已購皮膚主題/最高分/累計統計）覆蓋本機。
-   資料變更時 debounce POST /api/account/save {name,pin,data} 自動保存。
+   資料變更時 debounce POST /api/account/save {name,pin,data,rev} 自動保存。
+   防覆蓋：登入回應含 rev（伺服器資料版本號），本機記住 baseRev，保存時
+   帶上；若期間伺服器資料已被更新（例如另一台裝置遊玩或後台入帳），
+   伺服器回 409 拒絕舊版覆寫，前端重新載入最新資料並與本機合併
+   （金幣/最高分/統計取較大、成就/擁有商品取聯集）後以新 rev 再保存。
+   另外只有本機資料真的變更才保存：開著舊畫面閒置、切換分頁或關頁時
+   不會把舊資料無條件寫回伺服器。
    不填密碼＝訪客（只保留本次開啟期間）；API 不存在（artifact 版）或離線
    時優雅降級為本機模式並提示，不中斷遊戲。密碼只存在記憶體，不落地。 */
 var account = { mode:"none", name:"", pin:"", busy:false, guestWarned:false,
-                saveTimer:null, saveRetry:0, saveWarnedAt:0 };
+                saveTimer:null, saveRetry:0, saveWarnedAt:0,
+                baseRev:null, savedSnapshot:null, saving:null, savePending:false };
 function collectAccountData(){
   /* 涵蓋所有商店分類的擁有/裝備狀態與道具包數量 */
   var d = { coins: wallet.coins, best: best,
@@ -1519,6 +1526,84 @@ function collectAccountData(){
     if(cat.equipKey) d[cat.equipKey] = wallet[cat.equipKey];
   });
   return d;
+}
+/* 目前本機資料的快照字串：與上次成功保存/登入載入的快照比對，
+   相同＝無變更，不保存（防舊畫面閒置時覆寫伺服器新資料）。 */
+function accountSnapshot(){ return JSON.stringify(collectAccountData()); }
+function accountDirty(){
+  return account.savedSnapshot === null ||
+         accountSnapshot() !== account.savedSnapshot;
+}
+/* 從各種回應形狀取出 rev：{rev} / {account:{rev}} / {data:{rev}} */
+function extractRev(json, data){
+  var cands = [json && json.rev, json && json.account && json.account.rev,
+               data && data.rev, json && json.version];
+  for(var i=0;i<cands.length;i++){
+    if(cands[i] === null || cands[i] === undefined) continue;
+    var v = Number(cands[i]);
+    if(isFinite(v) && v >= 0) return v;
+  }
+  return null;
+}
+/* 把伺服器/本機資料正規化成 collectAccountData 的形狀（容忍 wallet 巢狀） */
+function normalizeAccountData(data){
+  var d = (data && typeof data === "object") ? data : {};
+  var w = (d.wallet && typeof d.wallet === "object") ? d.wallet : d;
+  var out = { coins: Math.max(0, Math.round(numOr(w.coins, 150))),
+              best: Math.max(0, Math.round(numOr(d.best, 0))),
+              achDone: {}, stats: {},
+              daily: (d.daily && typeof d.daily === "object")
+                ? { date:d.daily.date, done:!!d.daily.done }
+                : { date:daily.date, done:false } };
+  if(d.achDone) ACHIEVEMENTS.forEach(function(a){
+    if(d.achDone[a.id]) out.achDone[a.id] = true;
+  });
+  var st = (d.stats && typeof d.stats === "object") ? d.stats : {};
+  ["foods","golds","maxCombo","maxLevel","kills","games",
+   "bestScore","powers","maxLen"].forEach(function(k){
+    out.stats[k] = Math.max(0, numOr(st[k], 0));
+  });
+  out.stats.dailyDone = !!st.dailyDone;
+  SHOP_CATS.forEach(function(cat){
+    out[cat.ownKey] = (w[cat.ownKey] && typeof w[cat.ownKey] === "object")
+      ? Object.assign({}, w[cat.ownKey]) : {};
+    if(cat.equipKey) out[cat.equipKey] = w[cat.equipKey];
+  });
+  return out;
+}
+/* 版本衝突合併：金幣/最高分/統計取較大，成就/擁有商品取聯集
+   （道具包數量取較大），裝備優先保留本機選擇（須已擁有）。
+   兩邊的進度都不遺失，伺服器新入帳的金幣不會被舊畫面蓋掉。 */
+function mergeAccountData(localData, serverData){
+  var a = normalizeAccountData(localData), b = normalizeAccountData(serverData);
+  var m = { coins: Math.max(a.coins, b.coins),
+            best: Math.max(a.best, b.best),
+            achDone: Object.assign({}, b.achDone, a.achDone),
+            stats: {}, daily: a.daily };
+  Object.keys(a.stats).forEach(function(k){
+    m.stats[k] = (k === "dailyDone")
+      ? !!(a.stats[k] || b.stats[k])
+      : Math.max(numOr(a.stats[k],0), numOr(b.stats[k],0));
+  });
+  if(b.daily.date === daily.date && a.daily.date === daily.date)
+    m.daily = { date:daily.date, done: !!(a.daily.done || b.daily.done) };
+  else if(b.daily.date === daily.date) m.daily = b.daily;
+  SHOP_CATS.forEach(function(cat){
+    var owned = {};
+    [b[cat.ownKey], a[cat.ownKey]].forEach(function(src){
+      Object.keys(src).forEach(function(id){
+        if(cat.id === "pack")
+          owned[id] = Math.max(numOr(owned[id],0), numOr(src[id],0));
+        else if(src[id]) owned[id] = true;
+      });
+    });
+    if(cat.id === "pack")
+      Object.keys(owned).forEach(function(id){ if(!owned[id]) delete owned[id]; });
+    m[cat.ownKey] = owned;
+    if(cat.equipKey)
+      m[cat.equipKey] = owned[a[cat.equipKey]] ? a[cat.equipKey] : b[cat.equipKey];
+  });
+  return m;
 }
 function numOr(v, d){ v = Number(v); return isFinite(v) ? v : d; }
 function applyAccountData(data){
@@ -1610,12 +1695,18 @@ function loginAccount(name, pin){
     account.mode = "account"; account.name = name; account.pin = pin;
     account.saveRetry = 0;
     var data = j.data || (j.account && j.account.data) || null;
+    account.baseRev = extractRev(j, data);
     var isNew = !!(j.isNew || j.newUser || j.created || j.registered);
     if(data && Object.keys(data).length){
+      /* 以伺服器資料為準（含後台入帳的金幣），載入後記下快照與 rev：
+         之後無變更不保存，有變更才帶 baseRev 保存 */
       applyAccountData(data);
-      toast("✓ 已登入：" + name + "，帳號資料已載入", 2600);
+      account.savedSnapshot = accountSnapshot();
+      toast("✓ 已登入：" + name + "，帳號資料已載入（🪙 " +
+            fmtNum(wallet.coins) + "）", 3000);
     } else {
       /* 新註冊（或後端未回資料）：以目前本機進度作為帳號初始資料保存 */
+      account.savedSnapshot = null;
       toast(isNew ? "✓ 已註冊並登入：" + name + "，資料長期保存"
                   : "✓ 已登入：" + name, 2800);
       scheduleAccountSave(300);
@@ -1625,6 +1716,7 @@ function loginAccount(name, pin){
   }).catch(function(){
     /* API 不存在（artifact 版）/離線：降級本機模式，照常遊玩 */
     account.mode = "local"; account.name = name; account.pin = pin;
+    account.baseRev = null; account.savedSnapshot = null;
     syncAccountUI();
     toast("帳號服務未連上，本機模式：資料不長期保存", 3200);
     return done(true);
@@ -1632,19 +1724,43 @@ function loginAccount(name, pin){
 }
 function scheduleAccountSave(delay){
   if(account.mode !== "account") return;
+  /* 無變更不排保存：舊畫面閒置/切分頁/關頁都不會覆寫伺服器新資料 */
+  if(!accountDirty()) return;
   clearTimeout(account.saveTimer);
   account.saveTimer = setTimeout(function(){ saveAccountNow(false); },
     delay == null ? 1200 : delay);
 }
-function saveAccountNow(keepalive){
+/* 保存帳號資料（帶 baseRev 做版本檢查）。
+   - 無變更直接略過（force 例外：衝突合併後以新 rev 回寫）。
+   - 保存進行中又有新變更：等這次完成再補存，避免同 rev 並發互撞。
+   - 伺服器回 409（已有更新資料）：重新載入最新資料與本機合併後再保存，
+     金幣等進度取兩邊較大/聯集，不遺失；最多重試 3 輪防無限迴圈。 */
+function saveAccountNow(keepalive, force, conflictRound){
   if(account.mode !== "account") return Promise.resolve(false);
   clearTimeout(account.saveTimer);
+  if(account.saving){
+    account.savePending = true;
+    return account.saving;
+  }
+  if(!force && !accountDirty()) return Promise.resolve(true);
   var name = account.name, pin = account.pin;
-  return accountApi("/api/account/save",
-      { name:name, pin:pin, data:collectAccountData() }, keepalive)
+  var data = collectAccountData(), snapshot = JSON.stringify(data);
+  var payload = { name:name, pin:pin, data:data };
+  if(account.baseRev !== null) payload.rev = account.baseRev;
+  var p = accountApi("/api/account/save", payload, keepalive)
     .then(function(r){
+      if(r.status === 409 && (conflictRound || 0) < 3)
+        return resolveAccountConflict(r, keepalive, conflictRound || 0);
       if(!r.ok || (r.json && r.json.ok === false)) throw new Error("save-failed");
       account.saveRetry = 0;
+      /* 只更新仍是同一帳號的 rev/快照，避免登出切換後被舊保存污染 */
+      if(account.mode === "account" && account.name === name){
+        var rev = extractRev(r.json, r.json && r.json.data);
+        if(rev !== null) account.baseRev = rev;
+        else if(account.baseRev !== null) account.baseRev += 1;
+        /* 只記下這次送出的快照；保存期間若又有新變更，仍屬未保存 */
+        account.savedSnapshot = snapshot;
+      }
       return true;
     }).catch(function(){
       /* 保存失敗不中斷遊戲：提示（節流）並稍後自動重試 */
@@ -1659,12 +1775,54 @@ function saveAccountNow(keepalive){
       }
       return false;
     });
+  account.saving = p.then(function(v){
+    account.saving = null;
+    if(account.savePending){
+      account.savePending = false;
+      if(account.mode === "account" && account.name === name && accountDirty())
+        return saveAccountNow(keepalive, false, conflictRound);
+    }
+    return v;
+  });
+  return account.saving;
+}
+/* 409 版本衝突：伺服器已有更新的資料（另一裝置/後台入帳）。
+   優先用 409 回應夾帶的最新資料，否則重新登入載入；與本機合併後
+   以新 rev 回寫，提示玩家資料已同步最新。 */
+function resolveAccountConflict(r, keepalive, conflictRound){
+  var name = account.name, pin = account.pin;
+  var j = r.json || {};
+  var serverData = j.data || (j.account && j.account.data) || null;
+  var serverRev = extractRev(j, serverData);
+  var load = (serverData && Object.keys(serverData).length)
+    ? Promise.resolve({ data:serverData, rev:serverRev })
+    : accountApi("/api/account", { name:name, pin:pin }, keepalive)
+        .then(function(r2){
+          var j2 = r2.json || {};
+          if(!r2.ok || j2.ok === false) throw new Error("reload-failed");
+          var d2 = j2.data || (j2.account && j2.account.data) || null;
+          return { data:d2, rev:extractRev(j2, d2) };
+        });
+  return load.then(function(latest){
+    if(account.mode !== "account" || account.name !== name) return false;
+    if(!latest.data) throw new Error("reload-empty");
+    var merged = mergeAccountData(collectAccountData(), latest.data);
+    applyAccountData(merged);
+    if(latest.rev !== null) account.baseRev = latest.rev;
+    /* 合併結果視為未保存，強制以新 rev 回寫（即使與伺服器相同） */
+    account.savedSnapshot = null;
+    toast("資料已同步最新（🪙 " + fmtNum(wallet.coins) + "）", 3200);
+    account.saving = null; /* 讓下面的回寫不被「保存中」擋下 */
+    return saveAccountNow(keepalive, true, conflictRound + 1);
+  });
 }
 function logoutAccount(){
   var was = account.name;
   var finish = function(){
     account.mode = "none"; account.name = ""; account.pin = "";
     account.guestWarned = false; account.saveRetry = 0;
+    account.baseRev = null; account.savedSnapshot = null;
+    account.savePending = false;
     clearTimeout(account.saveTimer);
     $("pinInput").value = "";
     resetLocalData();
