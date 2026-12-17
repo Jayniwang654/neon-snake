@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v46" />
+<meta name="app-build" content="v48" />
 <link rel="icon" href="data:," />
 <title>霓虹貪食蛇</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -255,6 +255,18 @@
   .menu-daily-note{ color:var(--gold) !important; font-size:13px !important; font-weight:700; line-height:1.55 !important; }
   .menu-daily-note[hidden]{ display:none; }
   .menu-daily-note b{ color:#fde68a; }
+  /* 每日挑戰今日已完成：按鈕直接掛綠色「✓ 已完成」標籤＋提示行轉綠，
+     不用讀小字行尾才知道（實機回報：完成後主選單看不出差別） */
+  .menu-entries button .done-tag{
+    color:#04121a; background:linear-gradient(90deg,var(--green),#6ee7b7);
+    border-radius:999px; padding:1px 8px; font-size:12px; font-weight:900;
+    white-space:nowrap; vertical-align:1px;
+  }
+  .menu-entries button.done:not(.active){ border-color:rgba(52,211,153,.75); color:#6ee7b7; }
+  #dailyBtn.done:not(.active){ border-color:rgba(52,211,153,.75); }
+  #dailyBtn.done:not(.active) small{ color:#6ee7b7; font-weight:800; }
+  .menu-daily-note.done{ color:#6ee7b7 !important; }
+  .menu-daily-note.done b{ color:#a7f3d0; }
   .menu-entries{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
   .menu-entries button{
     border:1.5px solid var(--line); background:rgba(13,20,46,.85); color:var(--text);
@@ -1187,7 +1199,7 @@
           </div>
           <p class="menu-daily-note" id="menuDailyNote" hidden></p>
           <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）</p>
-          <p class="build-tag" id="buildTag" title="目前版本">v46</p>
+          <p class="build-tag" id="buildTag" title="目前版本">v48</p>
         </div>
 
         <div class="overlay" id="pauseOverlay" hidden>
@@ -1982,7 +1994,7 @@ function fetchTimeout(url, opts){
   }, function(e){ clearTimeout(timer); throw e; });
 }
 /* ---------- 排行榜送出佇列（localStorage 待送，下次開頁補送） ---------- */
-var APP_BUILD = "v46";
+var APP_BUILD = "v48";
 var buildCheckAt = 0, buildUpdateShown = false;
 /* 版本快取檢查：只抓頁面開頭（Range）比對 app-build，伺服器已有新版
    而本頁是舊快取時跳提示、按鈕帶 ?v= 重新整理繞過快取。抓不到/
@@ -2048,8 +2060,12 @@ function normalizeQueueForAccount(){
   var key = account.name.toLowerCase(), changed = false;
   rankQueue.forEach(function(e){
     if(rankNameKey(e.name) !== key) return;
-    if(e.guest) e.normalizedFromGuest = true;
-    if(e.guest || e.name !== account.name ||
+    /* 名稱帶「（訪客）」後綴就算訪客筆，哪怕 guest 旗標遺失/寫錯，
+       否則正名漏掉這一筆，榜上永遠掛著訪客後綴 */
+    var wasGuest = !!e.guest ||
+      String(e.name).slice(-GUEST_SUFFIX.length) === GUEST_SUFFIX;
+    if(wasGuest) e.normalizedFromGuest = true;
+    if(wasGuest || e.name !== account.name ||
        !/^\d{4}$/.test(String(e.pin || ""))){
       e.guest = false; e.name = account.name;
       e.pin = String(account.pin || e.pin || "");
@@ -2062,7 +2078,8 @@ function normalizeQueueForAccount(){
     }
   });
   leaderboard.forEach(function(e){
-    if(e.guest && rankNameKey(e.id) === key){
+    if(rankNameKey(e.id) !== key) return;
+    if(e.guest || e.id !== account.name){
       e.guest = false; e.id = account.name; e.baseId = account.name;
     }
   });
@@ -2082,9 +2099,8 @@ function loadRankQueue(){
          與 pin 並存（標記錯亂），一律正規化成帳號，不標訪客 */
       var pinOk = /^\d{4}$/.test(String(e.pin || ""));
       if(pinOk) e.guest = false;
-      else if(e.guest === undefined &&
-         String(e.name).slice(-GUEST_SUFFIX.length) === GUEST_SUFFIX)
-        e.guest = true;
+      else if(String(e.name).slice(-GUEST_SUFFIX.length) === GUEST_SUFFIX)
+        e.guest = true; /* 名稱帶後綴就是訪客筆，旗標寫錯也照後綴算 */
       e.name = rankBaseName(e.name);
       e.guest = !!e.guest;
       e.pin = (!e.guest && pinOk) ? String(e.pin) : "";
@@ -2248,6 +2264,7 @@ function fetchRankCat(cat, period){
       rankServerState[key] = "ok";
       normalizeQueueForAccount();
       pruneQueueAgainstServer(cat, list);
+      pruneLocalBoardAgainstServer(cat, list);
       return list;
     }).catch(function(err){
       rankServerState[key] = "error";
@@ -2292,6 +2309,37 @@ function pruneQueueAgainstServer(cat, list){
     saveRankQueue();
   }
   return removed.length;
+}
+/* 本機榜徹底清理（雲端抓回來就執行，不等顯示合併）：
+   本機 leaderboard 只是工作階段暫存，不是第二份排行榜。雲端已有
+   資料時，該分榜的本機歷史筆（已送出、或舊版留下的）一律移除——
+   雲端有的是同一局（重複列、訪客誤標都出在這裡），雲端沒有的
+   是已被每人 3 名上限擠掉或從未上雲的舊筆，混進雲端榜只會讓
+   名次與身分全錯（例：雲端只有 Jayni 676,151，本機舊筆卻讓
+   「Jayni（訪客）676,151」排第一、後面還跟著雲端不存在的筆）。
+   只保留還在待送佇列、尚未上雲的筆（顯示時標「待送」）。
+   最新一局的金框/擊殺資訊轉到雲端對應列，不因清理消失。 */
+function pruneLocalBoardAgainstServer(cat, list){
+  if(!list) return 0;
+  var queued = {};
+  rankQueue.forEach(function(e){ if(!e.provisional) queued[e.runId] = true; });
+  var before = leaderboard.length;
+  leaderboard = leaderboard.filter(function(e){
+    if(entryCat(e) !== cat) return true;
+    if(queued[e.runId]) return true; /* 待送未上雲：保留，標待送 */
+    var probe = { name:e.id, score:e.score, mode:e.modeKey,
+                  diff:e.diffKey || "" };
+    for(var i=0;i<list.length;i++){
+      if(!rankLooseSameEntry(probe, list[i])) continue;
+      if(e.latest) list[i].latest = true;
+      if(list[i].kills == null) list[i].kills = e.kills;
+      if(!list[i].aiCount) list[i].aiCount = e.aiCount;
+      if(!list[i].runId) list[i].runId = e.runId;
+      break;
+    }
+    return false; /* 歷史筆：雲端為準，本機不再另列 */
+  });
+  return before - leaderboard.length;
 }
 function rankSameEntry(a, b){
   /* 身分標記（guest）不參與比對：雲端已有同名（去後綴）同分同模式/
@@ -2438,38 +2486,54 @@ function flushRankQueue(keepalive){
   });
   });
 }
-/* 排行榜顯示：雲端前 20 為準，合併本機待送/最新一局（雲端已有
-   完全相同成績就不重複列，改把最新/擊殺等本機資訊標上去）。 */
+/* 排行榜顯示：雲端為準。
+   - 已抓到雲端榜（有快取）：只顯示雲端列 + 還在待送佇列未上雲的
+     本機筆（標「待送」）；本機歷史筆永遠不混進來——雲端有的會
+     重複/誤標訪客，雲端沒有的（被上限擠掉、舊版殘留）混充雲端
+     名次更是錯。同名同分同模式的待送筆視為雲端那一局，不另列。
+   - 還沒抓到雲端（載入中/連不上且無快取）：才顯示本機筆，且
+     歷史筆標「本機」、待送筆標「待送」，不假裝是雲端名次；
+     同名同分的訪客/帳號列先合併成帳號列，不同時出現兩列。 */
 function mergedEntriesFor(cat, period){
   normalizeQueueForAccount();
   var key = rankCacheKey(cat, period);
-  var server = (rankServer[key] && rankServer[key].list) || [];
+  var serverKnown = !!(rankServer[key] && rankServer[key].list);
+  var server = serverKnown ? rankServer[key].list : [];
   var out = server.map(function(e){ return Object.assign({}, e); });
-  /* 週榜只合併近 7 天的本機筆（待送/最新一局），舊本機紀錄不進週榜 */
+  var queued = {};
+  rankQueue.forEach(function(e){ if(!e.provisional) queued[e.runId] = true; });
+  /* 週榜只合併近 7 天的本機筆，舊本機紀錄不進週榜 */
   var weekAgo = Date.now() - 7 * 86400000;
   leaderboard.filter(function(e){
       return entryCat(e) === cat &&
         (period !== "week" || (e.at || 0) >= weekAgo);
     })
     .forEach(function(local){
+      var isQueued = !!queued[local.runId];
+      if(serverKnown && !isQueued) return; /* 歷史筆不混充雲端榜 */
       var probe = { name:local.id, guest:!!local.guest, score:local.score,
         mode:local.modeKey, diff:local.diffKey || "",
         level:local.level, length:local.length };
       var hit = null;
       for(var i=0;i<out.length;i++)
-        if(rankSameEntry(probe, out[i]) ||
-           (!!local.guest !== !!out[i].guest &&
-            rankLooseSameEntry(probe, out[i]))){ hit = out[i]; break; }
+        if(rankLooseSameEntry(probe, out[i])){ hit = out[i]; break; }
       if(hit){
-        /* 雲端已有這一局：併入雲端列，身分/後綴以雲端為準，
-           本機筆（哪怕誤標訪客、還在待送）不再另列一列 */
-        hit.latest = !!local.latest;
-        hit.kills = local.kills; hit.aiCount = local.aiCount;
-        hit.runId = local.runId;
-        hit.pending = false;
-      } else {
-        out.push(Object.assign({}, local));
+        /* 已有同一局（雲端列或先併入的本機列）：身分以後者為準的
+           規則是帳號列優先——訪客列併入帳號列，不另列一列 */
+        if(hit.guest && !local.guest){
+          hit.id = local.id; hit.baseId = local.baseId; hit.guest = false;
+        }
+        if(local.latest) hit.latest = true;
+        if(hit.kills == null) hit.kills = local.kills;
+        if(!hit.aiCount) hit.aiCount = local.aiCount;
+        if(!hit.runId) hit.runId = local.runId;
+        if(hit.server) hit.pending = false;
+        return;
       }
+      var row = Object.assign({}, local);
+      row.pending = isQueued;
+      row.localOnly = !serverKnown && !isQueued;
+      out.push(row);
     });
   return capRankPerPerson(out.sort(function(a,b){ return b.score - a.score; }))
     .slice(0, 10);
@@ -5325,14 +5389,25 @@ function refreshDailyNote(){
           : " 連續完成每天多 +" + "50 金幣（上限 +300）。")) +
     (pendingDaily && state === "menu"
       ? " <b>已選擇，按「" + nextStepText(true) + "」才開局。</b>" : "");
-  /* 主選單常駐顯示今日題目（精簡版），不用先點每日才看得到 */
+  /* 主選單常駐顯示今日題目（精簡版），不用先點每日才看得到。
+     已完成時開頭就講明＋整行轉綠，不把「已完成」埋在行尾 */
   var menuNote = $("menuDailyNote");
-  menuNote.innerHTML = "📅 今日「<b>" + c.name + "</b>」" + MODES[c.mode] +
-    "·" + DIFFS[c.diff].name + "｜" + c.goalText + "｜獎勵 " +
-    COIN_SVG + (c.reward + (daily.done ? 0 : bonus)) + "｜" +
-    (daily.done ? "已完成 ✓ 連續 " + (daily.streak || 1) + " 天"
-                : "未完成" + (nextStreak > 1 ? " · 連勝第 " + nextStreak + " 天" : ""));
+  menuNote.classList.toggle("done", !!daily.done);
+  menuNote.innerHTML = daily.done
+    ? "✅ <b>今日每日挑戰已完成</b>（連續 " + (daily.streak || 1) +
+      " 天）｜「<b>" + c.name + "</b>」" + c.goalText + "｜可再玩，不再發獎"
+    : "📅 今日「<b>" + c.name + "</b>」" + MODES[c.mode] +
+      "·" + DIFFS[c.diff].name + "｜" + c.goalText + "｜獎勵 " +
+      COIN_SVG + (c.reward + bonus) + "｜未完成" +
+      (nextStreak > 1 ? " · 連勝第 " + nextStreak + " 天" : "");
   menuNote.hidden = false;
+  /* 主選單按鈕本身掛「✓ 已完成」標籤，一眼看出今日做完了；
+     側欄選單的每日按鈕同步綠框（仍可點，再玩不發獎） */
+  var menuBtn = $("menuDailyBtn");
+  menuBtn.classList.toggle("done", !!daily.done);
+  menuBtn.innerHTML = "📅 每日挑戰" + (daily.done
+    ? " <span class=\"done-tag\">✓ 已完成</span>" : "");
+  $("dailyBtn").classList.toggle("done", !!daily.done);
 }
 
 function queueDir(x, y){
@@ -10955,7 +11030,8 @@ function renderRank(){
               ? "<span class='ai-tag'>對手×" + e.aiCount + "</span>" : "") +
             (e.dailyName ? "<span class='ai-tag'>" +
               escapeHtml(e.dailyName) + "</span>" : "") +
-            (e.pending ? "<span class='ai-tag'>待送</span>" : "") + "</td>" +
+            (e.pending ? "<span class='ai-tag'>待送</span>" : "") +
+            (e.localOnly ? "<span class='ai-tag'>本機</span>" : "") + "</td>" +
           "<td class='sc'>" + fmtNum(e.score) + "</td>" +
           "<td class='col-level'>" +
             (e.level == null ? "—" : "Lv." + e.level) + "</td>" +
