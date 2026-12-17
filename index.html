@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v50" />
+<meta name="app-build" content="v51" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <link rel="icon" href="data:," />
@@ -2000,7 +2000,7 @@ function fetchTimeout(url, opts){
   }, function(e){ clearTimeout(timer); throw e; });
 }
 /* ---------- 排行榜送出佇列（localStorage 待送，下次開頁補送） ---------- */
-var APP_BUILD = "v50";
+var APP_BUILD = "v51";
 var buildCheckAt = 0, buildUpdateShown = false;
 /* 版本快取檢查：只抓頁面開頭（Range）比對 app-build，伺服器已有新版
    而本頁是舊快取時跳提示、按鈕帶 ?v= 重新整理繞過快取。抓不到/
@@ -10796,8 +10796,23 @@ function openPanel(name){
   if(name === "rank"){ rankSel = null; normalizeQueueForAccount(); flushRankQueue(); checkBuildUpdate(true); } /* 預設顯示目前選的模式/難度，順便正名/清理/補送待送成績並檢查新版 */
   if(state === "playing" || state === "buffer"){ pauseGame(); panelWasPaused = true; }
   checkAchievements(); /* 開面板先全掃補發，進度滿格卻未解鎖的畫面不再出現 */
-  renderPanel(name);
+  /* 面板一定要打得開：渲染出錯也不能把 modalBack 留在 hidden
+     （v50 實機排行榜渲染遞迴爆棧、面板完全打不開）。先顯示面板，
+     渲染失敗時在面板內顯示錯誤＋重試，不吞掉也不假裝成功。 */
   $("modalBack").hidden = false;
+  try{
+    renderPanel(name);
+  }catch(err){
+    if(window.console) console.error("renderPanel failed:", name, err);
+    if(name === "rank"){
+      ensureRankSel();
+      $("modalTitle").textContent = "📊 排行榜";
+      $("modalSub").textContent = "⚠️ 排行榜開啟時發生錯誤，請按重試重新抓取雲端。";
+      $("modalBody").innerHTML = "<div class='empty-note'>⚠️ 排行榜載入失敗。" +
+        "<button class='rank-retry' data-rank-retry>🔄 重試抓取雲端</button></div>";
+      bindRankRetry($("modalBody"));
+    }
+  }
 }
 function closePanel(){
   stopShopPreview();
@@ -10880,13 +10895,22 @@ function bindRankTypeBtns(body){
     });
   });
 }
-/* ---------- 排行榜單一資料源（v50） ----------
+/* ---------- 排行榜單一資料源（v50）＋注入 patch 免疫（v51） ----------
    loadRank 開榜/切榜/重試都即時 fetch（no-store、無快取無節流），
-   把回傳陣列當參數交給 renderRank(view)；renderRank 只渲染
-   view.rows，禁止讀全域 leaderboard 本機陣列或任何快取——標籤
-   列數與 DOM 列數同源，必然相等。失敗顯示錯誤＋重試、0 列，
-   不顯示本機冒充。seq 守衛：舊請求晚回不覆蓋新榜。 */
+   把回傳陣列當參數交給 renderRankView(view)；只渲染 view.rows，
+   禁止讀全域 leaderboard 本機陣列或任何快取——標籤列數與 DOM
+   列數同源，必然相等。失敗顯示錯誤＋重試、0 列，不顯示本機
+   冒充。seq 守衛：舊請求晚回不覆蓋新榜。面板開著時每 15 秒
+   靜默重抓雲端（silent 不清畫面），即時更新不閃爍。
+   v51 根因：正式站檔案尾端被注入舊 patch，包住全域 renderRank
+   且不帶參數呼叫原函式，再以中文模式名（經典/普通）查舊榜
+   覆寫表格——v49 前的 7 列訪客舊筆、v50 的無限遞迴爆棧面板
+   打不開，都是它。內部渲染因此改名 renderRankView/
+   renderRankTypeView 且 loadRank 直接呼叫內部名，全域
+   renderRank/renderRankType 只留防遞迴的相容別名，注入 patch
+   包到別名也影響不到實際渲染路徑。 */
 var rankViewSeq = 0;
+var rankLoadInFlight = false; /* 同步渲染期間防無參數別名遞迴 */
 function rankPanelOpen(){
   return panelName === "rank" && !$("modalBack").hidden;
 }
@@ -10897,43 +10921,63 @@ function ensureRankSel(){
   if(!rankSel.type) rankSel.type = "score";
   if(!rankSel.period) rankSel.period = "all";
 }
-function loadRank(){
+function loadRank(silent){
   ensureRankSel();
-  if(rankSel.type !== "score"){ loadRankType(rankSel.type); return; }
+  if(rankSel.type !== "score"){ loadRankType(rankSel.type, silent); return; }
   var period = rankSel.period;
   var cat = rankSel.mode === "daily" ? "daily" : rankSel.mode + "|" + rankSel.diff;
   var seq = ++rankViewSeq;
   var pendingN = rankQueue.filter(function(e){
     return rankCatOf(e) === cat && !e.provisional;
   }).length;
-  renderRank({ status:"loading", rows:[], cat:cat, period:period, pendingN:pendingN });
+  if(!silent){
+    rankLoadInFlight = true;
+    try{ renderRankView({ status:"loading", rows:[], cat:cat, period:period, pendingN:pendingN }); }
+    finally{ rankLoadInFlight = false; }
+  }
   fetchRankCat(cat, period).then(function(rows){
     if(seq !== rankViewSeq || !rankPanelOpen()) return;
-    renderRank({ status:"ok", rows:rows, cat:cat, period:period, pendingN:pendingN });
+    renderRankView({ status:"ok", rows:rows, cat:cat, period:period, pendingN:pendingN });
   }).catch(function(){
-    if(seq !== rankViewSeq || !rankPanelOpen()) return;
-    renderRank({ status:"error", rows:[], cat:cat, period:period, pendingN:pendingN });
+    if(seq !== rankViewSeq || !rankPanelOpen() || silent) return;
+    renderRankView({ status:"error", rows:[], cat:cat, period:period, pendingN:pendingN });
   });
 }
-function loadRankType(type){
+function loadRankType(type, silent){
   var seq = ++rankViewSeq;
-  renderRankType({ status:"loading", rows:[], type:type });
+  if(!silent){
+    rankLoadInFlight = true;
+    try{ renderRankTypeView({ status:"loading", rows:[], type:type }); }
+    finally{ rankLoadInFlight = false; }
+  }
   fetchRankType(type).then(function(rows){
     if(seq !== rankViewSeq || !rankPanelOpen()) return;
-    renderRankType({ status:"ok", rows:rows, type:type });
+    renderRankTypeView({ status:"ok", rows:rows, type:type });
   }).catch(function(){
-    if(seq !== rankViewSeq || !rankPanelOpen()) return;
-    renderRankType({ status:"error", rows:[], type:type });
+    if(seq !== rankViewSeq || !rankPanelOpen() || silent) return;
+    renderRankTypeView({ status:"error", rows:[], type:type });
   });
 }
+/* 全域相容別名：外部注入 patch 若包住 renderRank 並不帶參數呼叫，
+   載入中直接返回、不遞迴；非載入中才觸發一次即時抓雲端。 */
+function renderRank(view){
+  if(view && Array.isArray(view.rows)){ renderRankView(view); return; }
+  if(!rankLoadInFlight && rankPanelOpen()) loadRank();
+}
+function renderRankType(view){
+  if(view && Array.isArray(view.rows)){ renderRankTypeView(view); return; }
+  if(!rankLoadInFlight && rankPanelOpen()) loadRank();
+}
+/* 面板開著即時更新：每 15 秒靜默重抓雲端，別人新成績自動出現 */
+setInterval(function(){ if(rankPanelOpen()) loadRank(true); }, 15000);
 function reloadRankIfOpen(){ if(rankPanelOpen()) loadRank(); }
 function bindRankRetry(body){
   body.querySelectorAll("[data-rank-retry]").forEach(function(b){
     b.addEventListener("click", function(){ SFX.click(); loadRank(); });
   });
 }
-function renderRank(view){
-  if(!view || !Array.isArray(view.rows)){ loadRank(); return; }
+function renderRankView(view){
+  if(!view || !Array.isArray(view.rows)) return; /* 無資料不遞迴，loadRank 負責抓 */
   ensureRankSel();
   var cat = view.cat, period = view.period || "all";
   var rankLoading = view.status === "loading";
@@ -11052,9 +11096,9 @@ function renderRank(view){
 }
 /* 成就/金幣/最高分/累計/收藏榜：全服前 20，每人一筆；
    自己那列高亮，榜外也在下方顯示目前數值與差距。 */
-function renderRankType(view){
+function renderRankTypeView(view){
   ensureRankSel();
-  if(!view || !Array.isArray(view.rows)){ loadRankType(rankSel.type); return; }
+  if(!view || !Array.isArray(view.rows)) return;
   var type = view.type, def = rankTypeDef(type);
   var typeLoading = view.status === "loading";
   var typeError = view.status === "error";
@@ -11925,57 +11969,6 @@ window.addEventListener("orientationchange", function(){ setTimeout(refitHud, 60
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(refitHud);
 resize();
 requestAnimationFrame(function(ts){ resize(); frame(ts); });
-</script>
-
-<script>
-(function(){
-  function esc(t){return String(t).replace(/[<>&"]/g,'');}
-  var origGameOver=window.gameOver;
-  if(typeof origGameOver==='function'){
-    window.gameOver=function(){
-      origGameOver();
-      var daily=!!(window.G&&G.daily);
-      fetch('/api/leaderboard',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({name:(typeof playerId!=='undefined'&&playerId)||'玩家',score:G.score,
-          mode:modeLabel(),diff:daily?'':diffLabel(),level:G.level,
-          length:(G.snake?G.snake.length:0)})})
-      .then(function(r){return r.json()})
-      .then(function(d){if(d&&d.rank&&typeof banner==='function')
-        banner('本榜第 '+d.rank+' 名','成績已保存到雲端（'+modeLabel()+(daily?'':'・'+diffLabel())+'）');})
-      .catch(function(){});
-    };
-  }
-  var origRenderRank=window.renderRank;
-  if(typeof origRenderRank==='function'){
-    window.renderRank=function(){
-      origRenderRank();
-      var sel=(typeof rankSel!=='undefined'&&rankSel)||{mode:settings.mode,diff:settings.diff};
-      var mode=sel.mode==='daily'?'每日挑戰':MODES[sel.mode];
-      var diff=sel.mode==='daily'?'':DIFFS[sel.diff].name;
-      fetch('/api/leaderboard?mode='+encodeURIComponent(mode)+'&diff='+encodeURIComponent(diff))
-      .then(function(r){return r.json()}).then(function(rows){
-        var body=document.getElementById('modalBody');if(!body)return;
-        var sub=document.getElementById('modalSub');
-        if(sub)sub.textContent='雲端排行榜（依模式＋難度分榜）· 目前：'+mode+(diff?'・'+diff:'');
-        var old=body.querySelector('table.rank-table,.empty-note');
-        var medals=['🥇','🥈','🥉'],html;
-        if(!rows||!rows.length){
-          html="<div class='empty-note'>「"+esc(mode)+(diff?'・'+esc(diff):'')+"」還沒有雲端成績。<br>完成一局後，分數會登上這一榜！</div>";
-        }else{
-          html="<table class='rank-table'><thead><tr><th>名次</th><th>玩家 ID</th><th>分數</th><th class='col-level'>等級</th><th class='col-kills'>長度</th></tr></thead><tbody>"+
-          rows.map(function(e,i){
-            var mine=(typeof playerId!=='undefined'&&playerId&&e.name===playerId);
-            return "<tr"+(mine?" class='me'":"")+"><td><span class='rank-medal'>"+(medals[i]||(i+1))+"</span></td>"+
-            "<td class='pid'>"+esc(e.name)+(mine?"<span class='you'>你</span>":"")+"</td>"+
-            "<td class='sc'>"+Number(e.score).toLocaleString('en-US')+"</td>"+
-            "<td class='col-level'>Lv."+(e.level||1)+"</td><td class='col-kills'>"+(e.length||0)+"</td></tr>";
-          }).join('')+"</tbody></table>";
-        }
-        if(old){var d=document.createElement('div');d.innerHTML=html;old.replaceWith(d.firstChild);}
-      }).catch(function(){});
-    };
-  }
-})();
 </script>
 </body>
 </html>
