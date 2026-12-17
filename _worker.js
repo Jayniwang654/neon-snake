@@ -8,6 +8,11 @@ async function hashPin(name, pin) {
     new TextEncoder().encode('neon-snake:' + name + ':' + pin));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
+const MODE_ALIAS={'經典':'classic','街機':'arcade','迷宮':'maze','禪模式':'zen','縮圈':'shrink','AI 對戰':'ai','每日挑戰':'daily','每日':'daily'};
+const DIFF_ALIAS={'簡單':'easy','普通':'normal','困難':'hard','地獄':'hell'};
+const normMode=m=>MODE_ALIAS[m]||m, normDiff=d=>DIFF_ALIAS[d]||d;
+const modeVariants=m=>[...new Set([m,...Object.keys(MODE_ALIAS).filter(k=>MODE_ALIAS[k]===m)])];
+const diffVariants=d=>[...new Set([d,...Object.keys(DIFF_ALIAS).filter(k=>DIFF_ALIAS[k]===d)])];
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -149,17 +154,18 @@ export default {
       try { await env.DB.prepare(`ALTER TABLE leaderboard ADD COLUMN diff TEXT DEFAULT ''`).run(); } catch (e) {}
 
       if (request.method === 'GET') {
-        const mode = url.searchParams.get('mode') || '';
+        const mode = normMode(url.searchParams.get('mode') || '');
         const period = url.searchParams.get('period') || '';
-        const diff = url.searchParams.get('diff') || '';
+        const diff = normDiff(url.searchParams.get('diff') || '');
         const since = period === 'week' ? " AND created_at >= datetime('now','-7 days')" : '';
         let stmt;
         if (mode) {
+          const mv=modeVariants(mode), dv=diffVariants(diff);
           stmt = env.DB.prepare(
             `SELECT name, score, mode, diff, level, length, created_at AS at
-             FROM leaderboard WHERE mode = ? AND COALESCE(diff,'') = ?` + since + `
-             ORDER BY score DESC, id ASC LIMIT 200`
-          ).bind(mode, diff);
+             FROM leaderboard WHERE mode IN (${mv.map(()=>'?').join(',')}) AND COALESCE(diff,'') IN (${dv.map(()=>'?').join(',')})` + since + `
+             ORDER BY score DESC, id ASC LIMIT 400`
+          ).bind(...mv, ...dv);
         } else {
           stmt = env.DB.prepare(
             `SELECT name, score, mode, diff, level, length, created_at AS at
@@ -167,9 +173,18 @@ export default {
           );
         }
         const { results } = await stmt.all();
+        const dedup = new Map();
+        for (const r of results) {
+          r.mode = normMode(r.mode); r.diff = normDiff(r.diff||'');
+          const base = r.name.replace(/（訪客）$/,'');
+          const key = [base,r.score,r.level,r.length].join('|');
+          const prev = dedup.get(key);
+          if (!prev || (prev.name.endsWith('（訪客）') && !r.name.endsWith('（訪客）'))) dedup.set(key,r);
+        }
+        const merged=[...dedup.values()].sort((a,b)=>b.score-a.score);
         const seen = {};
         const top = [];
-        for (const r of results) {
+        for (const r of merged) {
           seen[r.name] = (seen[r.name] || 0) + 1;
           if (seen[r.name] <= 3) top.push(r);
           if (top.length >= 20) break;
@@ -196,8 +211,8 @@ export default {
         }
         if (isGuest && !name.endsWith('（訪客）')) name = (name + '（訪客）').slice(0, 16);
         const score = Math.max(0, Math.min(99999999, parseInt(body.score, 10) || 0));
-        const mode = String(body.mode || '').slice(0, 16);
-        const diff = String(body.diff || '').slice(0, 16);
+        const mode = normMode(String(body.mode || '').slice(0, 16));
+        const diff = normDiff(String(body.diff || '').slice(0, 16));
         const level = parseInt(body.level, 10) || 1;
         const length = parseInt(body.length, 10) || 0;
         await env.DB.prepare(
