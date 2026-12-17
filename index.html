@@ -8832,8 +8832,10 @@ function frame(ts){
    寫遊戲狀態、客人輪詢 GET 渲染；客人方向/施放/加速寫
    {action:"input"}、房主輪詢讀取。後端不支援中繼（state 回
    ok:false）時自動切 WebRTC 直連：信令同走 /api/room，但
-   offer/answer 必須送 JSON 字串——後端以字串存欄位，送物件會被
-   存成 "[object Object]"，客人永遠解析不到，這是舊版連不上的主因。
+   offer/answer/state/input 全部必須送 JSON 字串——後端以字串存
+   欄位，送物件會被存成 "[object Object]"：state 送物件時房主照常
+   進遊戲、客人卻永遠解析不到狀態而卡在加入畫面（2026-12-17 實測
+   正式站 API 確認），input 送物件則客人操作永遠到不了房主。
    API 完全連不上時（例如 artifact 預覽）改用 BroadcastChannel：
    同一台裝置開兩個分頁也能對戰，介面會標明本機模式。 */
 /* VS-CORE-START（純邏輯，可抽出做模擬測試） */
@@ -9341,7 +9343,12 @@ function vsSetupChannel(dc){
       VS.timer = setInterval(vsHostTick, VS_TICK_MS);
       vsHostTick();
     }
+    var wasWaiting = VS.uiEntered && VS.role === "guest" && !VS.view;
     vsStartMatchUI();
+    if(wasWaiting){
+      banner("⚔️ 連線對戰開始！", "吃道具儲存，按 Q 或「施放」攻擊對手");
+      SFX.level();
+    }
   };
   dc.onmessage = function(e){
     var msg = null;
@@ -9379,6 +9386,7 @@ function vsRelayInit(vs){
   vs.evBuf = []; vs.evSeq = 0; vs.lastEid = 0;
   vs.inputSeq = 0; vs.pending = []; vs.lastInputId = 0;
   vs.boostOn = false; vs.bye = false; vs.started = false;
+  vs.uiEntered = false; vs.gotState = false;
   vs.stateBusy = false; vs.stateDirty = null; vs.stateFails = 0;
   vs.inputBusy = false; vs.inputDirty = false;
   vs.pollBusy = false; vs.lastGuestAt = 0; vs.lastGuestHb = 0;
@@ -9451,7 +9459,8 @@ function vsRelayPostState(payload){
   if(!vs) return;
   if(vs.stateBusy){ vs.stateDirty = payload; return; }
   vs.stateBusy = true;
-  roomApi({ action:"state", code:vs.code, state:payload })
+  roomApi({ action:"state", code:vs.code,
+              state:JSON.stringify(payload) }) /* 必須送字串，送物件後端存 "[object Object]" */
     .then(function(){
       vs.stateBusy = false;
       vs.stateFails = 0;
@@ -9607,35 +9616,58 @@ function vsJoinRoom(code){
   renderRoom($("modalBody"));
   vsSetStatus("尋找房間 <b>" + code + "</b>…");
   var vs = VS;
-  roomApiGet(code).then(function(){
-    if(VS !== vs) return null;
-    vs.lastJoinAt = now();
-    return roomApi({ action:"join", code:code, guest:vsMyName(),
-                     answer:"" });
-  }).then(function(){
+  var onJoined = function(){
     if(VS !== vs || vs.via !== "relay") return;
     vsSetStatus("已加入房間，等待房主開始（<b>中繼模式</b>）…");
     vsRelaySendInput(); /* hello：名字/造型先送到，房主據此開局 */
+    /* join 成功立刻進對戰畫面顯示等待同步，不等第一份 state
+       才切畫面（state 延遲/解析失敗時客人至少看得到自己已進場） */
+    vsStartMatchUI();
     vs.pollTimer = setInterval(vsGuestWaitPoll, 300);
     vsGuestWaitPoll();
+  };
+  roomApiGet(code).then(function(json){
+    if(VS !== vs) return null;
+    var hostName = roomField(json, "host");
+    if(hostName && typeof hostName === "string")
+      vs.names[0] = hostName.slice(0, 12);
+    vs.lastJoinAt = now();
+    return roomApi({ action:"join", code:code, guest:vsMyName(),
+                     answer:"" }).then(onJoined, function(){
+      /* 後端 join 要求 answer IS NULL：自己先前加入過（取消後重加、
+         逾時重試）會被拒，但房間還在、客人欄位就是自己——
+         這種情況視同加入成功繼續中繼，不要誤切本機模式卡住。 */
+      return roomApiGet(code).then(function(json2){
+        if(VS !== vs) return;
+        var g = roomField(json2, "guest");
+        if(g && g !== vsMyName()){
+          vsSetStatus("房間已有其他玩家對戰中，請換一間房");
+          toast("房間已有其他玩家，請換一間房", 3000);
+          return;
+        }
+        onJoined();
+      });
+    });
   }).catch(function(){
-    if(VS !== vs) return;
+    if(VS !== vs || vs.uiEntered) return;
     vsLocalGuest(code); /* 雲端找不到房間：可能是本機分頁房 */
   });
 }
 function vsGuestWaitPoll(){
-  if(!VS || VS.role !== "guest" || VS.via !== "relay" || VS.started ||
+  if(!VS || VS.role !== "guest" || VS.via !== "relay" || VS.gotState ||
      VS.pollBusy) return;
   var vs = VS;
   if(now() - vs.joinedAt > 90000){
     clearInterval(vs.pollTimer); vs.pollTimer = null;
     vsSetStatus("等待逾時：請確認房主還在房間裡，或重新加入");
+    banner("⏳ 等待逾時", "房主沒有開始對戰，已回到主選單");
+    vsLeave();
     return;
   }
   vs.pollBusy = true;
   roomApiGet(vs.code).then(function(json){
     vs.pollBusy = false;
-    if(VS !== vs || vs.via !== "relay" || vs.started) return;
+    if(VS !== vs || vs.via !== "relay" || vs.gotState) return;
     var st = roomJsonField(json, "state");
     if(st && st.seq){ vsGuestStartRelay(st); return; }
     var offer = roomSdpOf(json, "offer");
@@ -9661,19 +9693,26 @@ function vsGuestWaitPoll(){
     }
   }).catch(function(err){
     vs.pollBusy = false;
-    if(VS !== vs || vs.started) return;
+    if(VS !== vs || vs.gotState) return;
     if(err.api){
       clearInterval(vs.pollTimer); vs.pollTimer = null;
       vsSetStatus("房間已關閉或不存在，請確認房號再試");
+      if(vs.uiEntered){
+        banner("🔌 房間已關閉", "房主已離開，已回到主選單");
+        vsLeave();
+      }
     }
   });
 }
 function vsGuestStartRelay(firstState){
   var vs = VS;
   clearInterval(vs.pollTimer); vs.pollTimer = null;
+  vs.gotState = true;
   vsSetStatus("已連線（<b>中繼模式</b>）");
   vsApplySync(firstState);
-  vsStartMatchUI();
+  vsStartMatchUI(); /* join 時已進畫面；這裡只補同步與開始提示 */
+  banner("⚔️ 連線對戰開始！", "吃道具儲存，按 Q 或「施放」攻擊對手");
+  SFX.level();
   vs.pollTimer = setInterval(vsGuestStatePoll, 150);
   vs.hbTimer = setInterval(function(){ vsRelaySendInput(); }, 1000);
   vsRelaySendInput();
@@ -9708,7 +9747,8 @@ function vsRelaySendInput(keepalive){
   var input = { seq:vs.inputSeq, hb:Date.now(), name:vsMyName(),
                 stops:vsMyStops(), boost:!!vs.boostOn, bye:!!vs.bye,
                 actions:vs.pending.slice() };
-  roomApi({ action:"input", code:vs.code, input:input }, keepalive)
+  roomApi({ action:"input", code:vs.code,
+            input:JSON.stringify(input) }, keepalive) /* 同 state：必須送字串 */
     .then(function(){
       vs.inputBusy = false;
       if(vs.inputDirty && VS === vs){
@@ -9719,7 +9759,7 @@ function vsRelaySendInput(keepalive){
       vs.inputBusy = false;
       vs.inputDirty = false;
       /* 中繼 input 被拒＝後端未支援：房主會切直連，這邊等 offer */
-      if(err.api && VS === vs && !vs.started)
+      if(err.api && VS === vs && !vs.gotState)
         vsSetStatus("等待房主切換<b>直連模式</b>…");
     });
 }
@@ -9754,6 +9794,8 @@ function vsGuestConnect(code, offer, via){
     vsSetStatus("已加入房間（本機分頁模式），連線中…");
   }).catch(function(){
     vsSetStatus("加入失敗：房號不存在、房間已關閉，或對方已離開。請確認房號再試");
+    if(VS && VS.uiEntered)
+      banner("🔌 加入失敗", "按「離開對戰」回主選單重新加入");
   });
 }
 function vsBcGuest(code){
@@ -9791,7 +9833,10 @@ function vsCloseRoomApi(keepalive){
       .catch(function(){});
 }
 function vsStartMatchUI(){
-  if(VS) VS.started = true;
+  if(!VS) return;
+  if(VS.uiEntered){ vsUpdateBar(); return; } /* 已在對戰畫面，不重複結算/提示 */
+  VS.uiEntered = true;
+  VS.started = true;
   finalizeRun("close"); /* 單人局先結算，不與對戰混在一起 */
   closePanel();
   state = "versus";
@@ -9799,8 +9844,12 @@ function vsStartMatchUI(){
   $("versusBar").hidden = false;
   document.body.classList.add("in-game");
   syncMainBtn(); syncSegs();
-  banner("⚔️ 連線對戰開始！", "吃道具儲存，按 Q 或「施放」攻擊對手");
-  SFX.level();
+  if(VS.role === "guest" && !VS.view)
+    banner("⚔️ 已加入房間！", "等待房主同步，馬上開始…");
+  else{
+    banner("⚔️ 連線對戰開始！", "吃道具儲存，按 Q 或「施放」攻擊對手");
+    SFX.level();
+  }
   vsUpdateBar();
   if(VS.watchTimer) clearInterval(VS.watchTimer);
   VS.watchTimer = setInterval(function(){
@@ -10009,6 +10058,8 @@ function vsOnDisconnect(){
     if(VS.inputTimer){ clearInterval(VS.inputTimer); VS.inputTimer = null; }
     if(VS.hbTimer){ clearInterval(VS.hbTimer); VS.hbTimer = null; }
     vsUpdateBar();
+  } else if(state === "versus" && !VS.view){
+    banner("🔌 連線已中斷", "按「離開對戰」回主選單重新加入");
   } else if(state !== "versus"){
     vsSetStatus("連線已中斷，請重新開房或加入");
   }
@@ -10068,6 +10119,15 @@ function vsUpdateBar(){
   var view = VS.view;
   $("vsName0").textContent = (VS.myIdx === 0 ? "⭐" : "") + VS.names[0];
   $("vsName1").textContent = (VS.myIdx === 1 ? "⭐" : "") + VS.names[1];
+  if(!view){
+    $("vsScore0").textContent = "0"; $("vsScore1").textContent = "0";
+    $("vsLives0").textContent = "♥♥♥"; $("vsLives1").textContent = "♥♥♥";
+    $("vsMid").textContent = "⏳ 等待房主同步…";
+    $("vsFx").innerHTML = "";
+    var wbtn = $("vsCastBtn");
+    wbtn.disabled = true; wbtn.classList.remove("ready");
+    wbtn.textContent = "🎒 吃道具後可施放（Q）";
+  }
   if(view){
     $("vsScore0").textContent = fmtNum(view.players[0].score);
     $("vsScore1").textContent = fmtNum(view.players[1].score);
@@ -10116,7 +10176,8 @@ function vsDraw(ts){
     c.fillStyle = "#8b96c4";
     c.font = "800 " + Math.round(cell * .9) + "px 'Noto Sans TC', sans-serif";
     c.textAlign = "center";
-    c.fillText("連線中，等待對手…", W / 2, H / 2);
+    c.fillText(VS && VS.role === "guest"
+      ? "已加入房間，等待房主同步…" : "連線中，等待對手…", W / 2, H / 2);
     return;
   }
   /* 毒圈 */
