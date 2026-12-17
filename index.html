@@ -7721,22 +7721,29 @@ function drawThemeAmbient(c, W, H, theme, t){
 var TRAIL_ALIVE = [8, 11, 13, 16];
 function emitTrail(cell){
   if(state !== "playing" || !G || G.snake.length < 2 || G.grace) return;
-  var def = shopItem("trail", wallet.trail);
-  if(def.id === "none"){ trailAcc = 0; return; }
+  trailAcc = emitTrailFor(shopItem("trail", wallet.trail),
+    playerPtsPool[0], playerPtsPool[1], cell, trailAcc, G.dir);
+}
+/* 拖尾發射共用核心：一般模式與連線對戰（雙方各自裝備）同一套，
+   acc 為呼叫端各自維護的發射累加器，回傳更新後的值。 */
+function emitTrailFor(def, tail, neck, cell, acc, dirFallback){
+  if(!def || def.id === "none") return 0;
   var tTier = def.rarity === "legend" ? 3 : def.rarity === "epic" ? 2
             : def.rarity === "rare" ? 1 : 0;
   var rate = TRAIL_ALIVE[tTier] / 0.45;
-  trailAcc += rate * Math.min(50, PERF.drawDt) / 1000;
-  var tail = playerPtsPool[0], neck = playerPtsPool[1];
-  if(!tail || !neck){ trailAcc = Math.min(trailAcc, 1); return; }
+  acc += rate * Math.min(50, PERF.drawDt) / 1000;
+  if(!tail || !neck) return Math.min(acc, 1);
   /* 蛇尾朝向（尾→身體）：粒子往反方向噴出 */
   var dx = neck.x - tail.x, dy = neck.y - tail.y;
   var dl = Math.hypot(dx, dy);
-  if(dl < cell * .08){ dx = G.dir.x; dy = G.dir.y; dl = 1; }
+  if(dl < cell * .08){
+    dx = dirFallback ? dirFallback.x : 1;
+    dy = dirFallback ? dirFallback.y : 0; dl = 1;
+  }
   dx /= dl; dy /= dl;
   var t = now();
-  while(trailAcc >= 1){
-    trailAcc -= 1;
+  while(acc >= 1){
+    acc -= 1;
     var side = (Math.random() - .5) * .56;      /* 垂直散布（格） */
     var back = .3 + Math.random() * .25;        /* 出生點在尾後距離（格） */
     var tColor = def.color ||
@@ -7755,6 +7762,7 @@ function emitTrail(cell){
       rot: Math.random() * Math.PI * 2, vr: (Math.random() - .5) * .16,
       r: cell * (.17 + tTier * .024 + Math.random() * .075) });
   }
+  return acc;
 }
 /* 拖尾粒子形狀（scale：拖尾粒子隨年齡縮小，出生 1.2 → 消散 .75） */
 function drawParticleShape(c, p, cell, scale){
@@ -9202,6 +9210,23 @@ function vsMyStops(){
   var s = skinDef(wallet.skin);
   return s.stops || ["#f87171","#fbbf24","#34d399","#38bdf8","#a78bfa"];
 }
+/* 連線外觀與一般模式一致：雙方各自裝備的皮膚/頭飾/拖尾 id 隨
+   hello/input/state 同步，渲染走同一套 drawSnakeBody＋拖尾發射，
+   不再是簡化圓圈蛇。id 一律過商店清單驗證，未知 id 回預設。 */
+function vsMyEquip(){
+  return { skin:wallet.skin, head:wallet.head, trail:wallet.trail };
+}
+function vsDefaultEquip(){ return { skin:"emerald", head:"none", trail:"none" }; }
+function vsSanitizeEquip(e){
+  if(!e || typeof e !== "object") return vsDefaultEquip();
+  return { skin:skinDef(e.skin).id,
+           head:shopItem("head", e.head).id,
+           trail:shopItem("trail", e.trail).id };
+}
+function vsEquipStops(equip){
+  var sk = skinDef(equip && equip.skin);
+  return sk.stops || ["#f87171","#fbbf24","#34d399","#38bdf8","#a78bfa"];
+}
 function roomCodeGen(){
   var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
   for(var i = 0; i < 6; i++)
@@ -9335,10 +9360,12 @@ function roomSdpOf(json, kind){
 function vsSetupChannel(dc){
   VS.dc = dc;
   dc.onopen = function(){
-    vsSend({ t:"hello", name:vsMyName(), stops:vsMyStops() });
+    vsSend({ t:"hello", name:vsMyName(), stops:vsMyStops(),
+             equip:vsMyEquip() });
     if(VS.role === "host"){
       VS.names[0] = vsMyName();
       VS.stops[0] = vsMyStops();
+      VS.equip[0] = vsMyEquip();
       VS.sim = vsNewSim(VS.names, now());
       VS.timer = setInterval(vsHostTick, VS_TICK_MS);
       vsHostTick();
@@ -9391,6 +9418,12 @@ function vsRelayInit(vs){
   vs.inputBusy = false; vs.inputDirty = false;
   vs.pollBusy = false; vs.lastGuestAt = 0; vs.lastGuestHb = 0;
   vs.sawOfferAt = 0; vs.joinedAt = 0; vs.lastJoinAt = 0;
+  vs.equip = [vsDefaultEquip(), vsDefaultEquip()];
+  vs.equip[vs.myIdx] = vsMyEquip();
+  vs.rematchReqAt = 0; vs.opponentLeft = false; vs.overPostAt = 0;
+  vs.session = Math.random().toString(36).slice(2, 10);
+  vs.guestSession = null;
+  vs.ptsPools = [[], []]; vs.trailAccs = [0, 0]; vs.lastDrawT = 0;
   return vs;
 }
 /* ---------- 中繼：房主 ---------- */
@@ -9429,6 +9462,13 @@ function vsHostWaitPoll(){
       if(input.name) vs.names[1] = String(input.name).slice(0, 12);
       if(Array.isArray(input.stops) && input.stops.length)
         vs.stops[1] = input.stops;
+      if(input.equip){
+        vs.equip[1] = vsSanitizeEquip(input.equip);
+        vs.stops[1] = vsEquipStops(vs.equip[1]);
+      }
+      if(input.session && input.session !== vs.guestSession){
+        vs.guestSession = input.session; vs.lastInputId = 0;
+      }
     }
     if(guest && typeof guest === "string")
       vs.names[1] = guest.slice(0, 12);
@@ -9503,18 +9543,32 @@ function vsHostInputPoll(){
     if(input.name) vs.names[1] = String(input.name).slice(0, 12);
     if(Array.isArray(input.stops) && input.stops.length)
       vs.stops[1] = input.stops;
+    if(input.equip){
+      vs.equip[1] = vsSanitizeEquip(input.equip);
+      vs.stops[1] = vsEquipStops(vs.equip[1]);
+    }
+    /* 客人重連/重加房間 inputSeq 從 0 重來：session 換了就重置
+       lastInputId，否則新 session 的操作（含再來一局）全被當舊
+       動作丟掉，永遠卡住。 */
+    if(input.session && input.session !== vs.guestSession){
+      vs.guestSession = input.session; vs.lastInputId = 0;
+    }
     if(input.bye){ vsOnDisconnect(); return; }
     if(!vs.sim) return;
     vs.sim.players[1].boost = !!input.boost;
     var actions = Array.isArray(input.actions) ? input.actions : [];
+    var restarted = false;
     actions.slice().sort(function(a, b){ return a.id - b.id; })
       .forEach(function(a){
         if(!a || a.id <= vs.lastInputId) return;
         vs.lastInputId = a.id;
+        /* 再來一局之後同批剩下的都是上一局/結算畫面的殘留輸入，
+           不可套進新局（蛇一開局就亂轉）；直接丟棄。 */
+        if(restarted) return;
         var t = now();
         if(a.k === "dir") vsQueueDir(vs.sim, 1, a.x, a.y, t);
         else if(a.k === "cast") vsCast(vs.sim, 1, t);
-        else if(a.k === "rematch") vsRestartMatch();
+        else if(a.k === "rematch") restarted = vsRestartMatch();
       });
   }).catch(function(){ vs.pollBusy = false; });
 }
@@ -9745,7 +9799,8 @@ function vsRelaySendInput(keepalive){
   if(vs.inputBusy){ vs.inputDirty = true; return; }
   vs.inputBusy = true;
   var input = { seq:vs.inputSeq, hb:Date.now(), name:vsMyName(),
-                stops:vsMyStops(), boost:!!vs.boostOn, bye:!!vs.bye,
+                stops:vsMyStops(), equip:vsMyEquip(), session:vs.session,
+                boost:!!vs.boostOn, bye:!!vs.bye,
                 actions:vs.pending.slice() };
   roomApi({ action:"input", code:vs.code,
             input:JSON.stringify(input) }, keepalive) /* 同 state：必須送字串 */
@@ -9837,6 +9892,7 @@ function vsStartMatchUI(){
   if(VS.uiEntered){ vsUpdateBar(); return; } /* 已在對戰畫面，不重複結算/提示 */
   VS.uiEntered = true;
   VS.started = true;
+  particles = []; floaters = [];
   finalizeRun("close"); /* 單人局先結算，不與對戰混在一起 */
   closePanel();
   state = "versus";
@@ -9868,8 +9924,15 @@ function vsStartMatchUI(){
 function vsHostTick(){
   if(!VS || !VS.sim) return;
   var t = now();
+  /* 結算狀態要重送：只送一次時那份 state 遺失/失敗，客人永遠
+     看不到結算畫面、按不到再來一局＝卡住。結束後每約 0.9 秒
+     重送一份（含 ack），直到再來一局或離開。 */
+  if(VS.sim.over && VS.view && VS.view.over &&
+     t - (VS.overPostAt || 0) < 900){ vsUpdateBar(); return; }
   VS.sim.players[0].boost = !!boosting;
   vsStep(VS.sim, t);
+  VS.equip[0] = vsMyEquip();
+  VS.stops[0] = vsMyStops();
   var payload = vsSerialize(VS.sim, t);
   /* 事件編號＋保留最近 16 筆：中繼輪詢可能跳過某一 tick，
      客人靠 eid 去重補看，不漏施放/擊敗提示，房主也不重播舊事件。 */
@@ -9885,18 +9948,17 @@ function vsHostTick(){
   VS.lastSyncAt = t;
   if(VS.via === "relay") vsRelayPostState(payload);
   else vsSend({ t:"sync", s:payload });
+  VS.overPostAt = VS.sim.over ? t : 0;
   vsHandleEvents(payload.events);
   VS.sim.events = [];
   vsUpdateBar();
-  if(VS.sim.over && VS.timer){
-    clearInterval(VS.timer); VS.timer = null;
-    vsOnMatchOver();
-  }
+  if(VS.sim.over) vsOnMatchOver(); /* timer 不停：靠上面節流重送結算 */
 }
 function vsSerialize(sim, t){
   return {
     tick:sim.tick, startIn:Math.max(0, sim.startAt - t),
     over:sim.over, winner:sim.winner, names:VS.names, stops:VS.stops,
+    equip:[VS.equip[0], VS.equip[1]],
     players:sim.players.map(function(p){
       return { segs:p.segs.map(function(s){ return [s.x, s.y]; }),
         prev:p.prev.map(function(s){ return [s.x, s.y]; }),
@@ -9930,6 +9992,11 @@ function vsApplySync(s){
   if(s.matchId != null){
     if(VS.matchIdSeen != null && s.matchId !== VS.matchIdSeen){
       VS.rewarded = false;
+      /* 新局清殘留：上一局未 ack 的方向/施放、加速、再來一局
+         請求鎖全部清掉，不帶進新局。seq/matchId/eid 維持單調
+         遞增不重置，舊 state 才不會被誤收。 */
+      VS.pending = []; VS.boostOn = false; boosting = false;
+      VS.rematchReqAt = 0; particles = [];
       if(VS.started) banner("⚔️ 再來一局！", "準備開始");
     }
     VS.matchIdSeen = s.matchId;
@@ -9937,6 +10004,10 @@ function vsApplySync(s){
   VS.view = s;
   VS.names = s.names || VS.names;
   VS.stops = s.stops || VS.stops;
+  if(Array.isArray(s.equip) && s.equip.length === 2){
+    VS.equip = [vsSanitizeEquip(s.equip[0]), vsSanitizeEquip(s.equip[1])];
+    VS.equip[VS.myIdx] = vsMyEquip(); /* 自己那條永遠用本機裝備 */
+  }
   VS.lastSyncAt = now();
   if(s.ack)
     VS.pending = VS.pending.filter(function(a){ return a.id > s.ack; });
@@ -9951,6 +10022,10 @@ function vsOnMessage(msg){
     var other = 1 - VS.myIdx;
     if(msg.name) VS.names[other] = String(msg.name).slice(0, 12);
     if(Array.isArray(msg.stops) && msg.stops.length) VS.stops[other] = msg.stops;
+    if(msg.equip){
+      VS.equip[other] = vsSanitizeEquip(msg.equip);
+      VS.stops[other] = vsEquipStops(VS.equip[other]);
+    }
     if(VS.sim) VS.sim.players[other].name = VS.names[other];
     toast("⚔️ " + VS.names[other] + " 已加入對戰！", 2600);
     vsUpdateBar();
@@ -9966,21 +10041,31 @@ function vsOnMessage(msg){
     vsRestartMatch();
   } else if(msg.t === "restart" && VS.role === "guest"){
     VS.rewarded = false;
+    VS.pending = []; VS.boostOn = false; boosting = false;
+    VS.rematchReqAt = 0; particles = [];
     banner("⚔️ 再來一局！", "準備開始");
   } else if(msg.t === "bye"){
     vsOnDisconnect();
   }
 }
 function vsRestartMatch(){
-  if(!VS || VS.role !== "host") return;
+  if(!VS || VS.role !== "host") return false;
+  /* 只准從結算狀態重開：雙方同時按再來一局、客人連按、或殘留
+     的 rematch 動作在新局開始後才送達時，舊版會一再重開新局、
+     倒數一直重置＝「再來一局一直卡」。新局 sim.over=false，
+     重複請求直接忽略。 */
+  if(!VS.sim || !VS.sim.over || VS.opponentLeft) return false;
   VS.rewarded = false;
   VS.matchId++; /* 中繼客人靠 matchId 變化知道開新局 */
+  VS.evBuf = []; VS.overPostAt = 0; VS.rematchReqAt = 0;
+  boosting = false; particles = [];
   VS.sim = vsNewSim(VS.names, now());
   if(VS.timer) clearInterval(VS.timer);
   VS.timer = setInterval(vsHostTick, VS_TICK_MS);
   vsSend({ t:"restart" });
   banner("⚔️ 再來一局！", "準備開始");
   vsHostTick();
+  return true;
 }
 function vsHandleEvents(events){
   if(!VS || !events) return;
@@ -10047,7 +10132,11 @@ function vsOnMatchOver(){
 }
 function vsOnDisconnect(){
   if(!VS) return;
-  if(state === "versus" && VS.view && !VS.view.over){
+  if(state === "versus" && VS.view && VS.view.over){
+    VS.opponentLeft = true;
+    banner("🔌 對手已離開", "按「離開對戰」回主選單重新開房");
+    vsUpdateBar();
+  } else if(state === "versus" && VS.view && !VS.view.over){
     /* 對戰中斷線：判留守方獲勝 */
     VS.view.over = true;
     VS.view.winner = VS.myIdx;
@@ -10077,14 +10166,24 @@ function vsLeave(){
 }
 function vsInputDir(x, y){
   if(!VS) return;
+  if(VS.view && VS.view.over) return; /* 結算畫面方向不排隊進新局 */
   if(VS.role === "host" && VS.sim) vsQueueDir(VS.sim, 0, x, y, now());
   else vsSend({ t:"dir", x:x, y:y });
 }
 function vsCastInput(){
   if(!VS || !VS.view) return;
   if(VS.view.over){
+    if(VS.opponentLeft){ toast("對手已離開，請離開對戰重新開房", 2600); return; }
     if(VS.role === "host") vsRestartMatch();
-    else { vsSend({ t:"rematch" }); toast("已請求再來一局，等待房主開始…"); }
+    else {
+      /* 請求鎖：新局 state 還沒同步回來前連按只送一次，避免排入
+         多個 rematch 讓房主逐一重開；8 秒沒開新局才准重送。 */
+      if(VS.rematchReqAt && now() - VS.rematchReqAt < 8000) return;
+      VS.rematchReqAt = now();
+      vsSend({ t:"rematch" });
+      toast("已請求再來一局，等待房主開始…");
+      vsUpdateBar();
+    }
     return;
   }
   if(VS.role === "host" && VS.sim) vsCast(VS.sim, 0, now());
@@ -10142,9 +10241,20 @@ function vsUpdateBar(){
     $("vsFx").innerHTML = vsFxChips(view);
     var me = view.players[VS.myIdx], btn = $("vsCastBtn");
     if(view.over){
-      btn.disabled = false;
-      btn.classList.add("ready");
-      btn.textContent = VS.role === "host" ? "🔁 再來一局" : "🔁 請求再來一局";
+      if(VS.opponentLeft){
+        btn.disabled = true;
+        btn.classList.remove("ready");
+        btn.textContent = "🔌 對手已離開";
+      } else if(VS.role === "guest" && VS.rematchReqAt &&
+                now() - VS.rematchReqAt < 8000){
+        btn.disabled = true;
+        btn.classList.remove("ready");
+        btn.textContent = "⏳ 已請求再來一局，等待房主…";
+      } else {
+        btn.disabled = false;
+        btn.classList.add("ready");
+        btn.textContent = VS.role === "host" ? "🔁 再來一局" : "🔁 請求再來一局";
+      }
     } else if(me.slot && me.castCd <= 0){
       btn.disabled = false;
       btn.classList.add("ready");
@@ -10171,6 +10281,16 @@ function vsDraw(ts){
   for(var gx = 0; gx < COLS; gx++)
     for(var gy = gx % 2; gy < ROWS; gy += 2)
       c.fillRect(gx * cell, gy * cell, cell, cell);
+  drawThemeAmbient(c, W, H, theme, ts);
+  c.strokeStyle = theme.grid; c.lineWidth = 1;
+  c.beginPath();
+  for(var glx = 1; glx < COLS; glx++){ c.moveTo(glx*cell,0); c.lineTo(glx*cell,H); }
+  for(var gly = 1; gly < ROWS; gly++){ c.moveTo(0,gly*cell); c.lineTo(W,gly*cell); }
+  c.stroke();
+  curFruitPack = shopItem("fruit", wallet.fruitPack);
+  PERF.drawDt = VS && VS.lastDrawT
+    ? Math.max(8, Math.min(50, ts - VS.lastDrawT)) : 16.7;
+  if(VS) VS.lastDrawT = ts;
   var v = VS && VS.view;
   if(!v){
     c.fillStyle = "#8b96c4";
@@ -10218,64 +10338,72 @@ function vsDraw(ts){
     c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(VS_ITEMS[it.type].icon, cx, cy + 1);
   });
-  /* 雙蛇（插值） */
+  /* 雙蛇：與一般模式同一套繪製（drawSnakeBody＋皮膚紋理/特效＋
+     頭飾＋裝備拖尾），雙方各用自己同步過來的裝備 id。 */
   var alpha = Math.max(0, Math.min(1,
     (now() - (VS.lastSyncAt || now())) / VS_TICK_MS));
+  var headPosList = [null, null];
   v.players.forEach(function(p, idx){
     if(!p.alive || !p.segs.length) return;
-    var stops = VS.stops[idx] || AI_DEFS[idx].stops;
-    for(var i = p.segs.length - 1; i >= 0; i--){
-      var cur = p.segs[i], prev = p.prev[Math.min(i, p.prev.length - 1)] || cur;
-      var ix = prev[0] + (cur[0] - prev[0]) * alpha;
-      var iy = prev[1] + (cur[1] - prev[1]) * alpha;
-      if(Math.abs(cur[0] - prev[0]) > 1 || Math.abs(cur[1] - prev[1]) > 1){
-        ix = cur[0]; iy = cur[1];
-      }
-      var f = p.segs.length <= 1 ? 0 : i / (p.segs.length - 1);
-      var col = stops[Math.min(stops.length - 1,
-        Math.floor(f * stops.length))];
-      var r = cell * (i === 0 ? .46 : .42 - f * .14);
-      c.globalAlpha = p.invuln && Math.floor(ts / 160) % 2 ? .45 : 1;
-      c.fillStyle = col;
-      c.shadowColor = col; c.shadowBlur = PERF.tier >= 1 ? 0 : 12;
-      c.beginPath();
-      c.arc((ix + .5) * cell, (iy + .5) * cell, r, 0, Math.PI * 2);
-      c.fill();
-      if(i === 0){
-        c.shadowBlur = 0;
-        var dx = p.dir[0], dy = p.dir[1];
-        var ex = (ix + .5 + dx * .16) * cell, ey = (iy + .5 + dy * .16) * cell;
-        var px = -dy * cell * .17, py = dx * cell * .17;
-        c.fillStyle = "#fff";
-        c.beginPath(); c.arc(ex + px, ey + py, cell * .13, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(ex - px, ey - py, cell * .13, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#0b1020";
-        c.beginPath(); c.arc(ex + px + dx * 2, ey + py + dy * 2, cell * .065, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(ex - px + dx * 2, ey - py + dy * 2, cell * .065, 0, Math.PI * 2); c.fill();
-        if(p.shield > 0){
-          c.strokeStyle = "rgba(56,189,248,.95)"; c.lineWidth = 2.5;
-          c.beginPath();
-          c.arc((ix + .5) * cell, (iy + .5) * cell, cell * .62, 0, Math.PI * 2);
-          c.stroke();
-        }
-        if(p.fx.freeze > 0){
-          c.font = Math.round(cell * .8) + "px sans-serif";
-          c.textAlign = "center"; c.textBaseline = "middle";
-          c.fillText("❄️", (ix + .5) * cell, (iy + .5) * cell);
-        }
-        /* 名字 */
-        c.globalAlpha = 1;
-        c.font = "800 " + Math.max(11, Math.round(cell * .42)) +
-          "px 'Noto Sans TC', sans-serif";
-        c.textAlign = "center"; c.textBaseline = "bottom";
-        c.fillStyle = idx === VS.myIdx ? "#22d3ee" : "#f472b6";
-        c.shadowColor = "rgba(0,0,0,.8)"; c.shadowBlur = 4;
-        c.fillText((idx === VS.myIdx ? "⭐" : "") + VS.names[idx],
-          (ix + .5) * cell, iy * cell - 2);
-        c.shadowBlur = 0;
-      }
+    var equip = (VS.equip && VS.equip[idx]) || vsDefaultEquip();
+    var skin = skinDef(equip.skin);
+    var segs = p.segs.map(function(a){ return { x:a[0], y:a[1] }; });
+    var prev = (p.prev && p.prev.length ? p.prev : p.segs)
+      .map(function(a){ return { x:a[0], y:a[1] }; });
+    var blinkA = p.invuln && Math.floor(ts / 160) % 2 ? .45 : 1;
+    headPosList[idx] = drawSnakeBody(segs, prev, skin.stops, alpha, ts,
+      { dir:{ x:p.dir[0], y:p.dir[1] }, alpha:blinkA, skin:skin,
+        headStyle:equip.head, pool:VS.ptsPools[idx] });
+    /* 裝備拖尾：與一般模式相同顆數/壽命，倒數與結算時不發射 */
+    if(!v.over && v.startIn <= 0 && segs.length >= 2){
+      var pool = VS.ptsPools[idx];
+      VS.trailAccs[idx] = emitTrailFor(shopItem("trail", equip.trail),
+        pool[0], pool[1], cell, VS.trailAccs[idx],
+        { x:p.dir[0], y:p.dir[1] });
     }
-    c.globalAlpha = 1;
+  });
+  /* 拖尾粒子更新/繪製（與一般模式同一套壽命與形狀） */
+  var dtF = Math.max(.5, Math.min(2, PERF.drawDt / 16.667));
+  particles = particles.filter(function(pt){ return pt.life > 0; });
+  particles.forEach(function(pt){
+    pt.x += pt.vx*.045*dtF; pt.y += pt.vy*.045*dtF;
+    var damp = Math.pow(.94, dtF);
+    pt.vx *= damp; pt.vy *= damp; pt.life -= pt.decay*dtF;
+    if(pt.vr) pt.rot = (pt.rot || 0) + pt.vr*dtF;
+    c.save();
+    c.globalAlpha = pt.trail ? Math.min(1, Math.max(0, pt.life) * 1.7)
+                             : Math.max(0, pt.life);
+    drawParticleShape(c, pt, cell,
+      pt.trail ? .75 + .45 * Math.max(0, pt.life) : 1);
+    c.restore();
+  });
+  /* 護盾環 / 冰凍 / 名字（疊在蛇頭之上） */
+  v.players.forEach(function(p, idx){
+    var hp = headPosList[idx];
+    if(!hp) return;
+    if(p.shield > 0){
+      c.save();
+      c.shadowColor = "#38bdf8"; c.shadowBlur = perfShadow(14);
+      c.strokeStyle = "rgba(56,189,248," +
+        (.65 + .35*Math.sin(ts/160)) + ")";
+      c.lineWidth = 2.4;
+      c.beginPath(); c.arc(hp.hx, hp.hy, cell * .72, 0, Math.PI*2);
+      c.stroke();
+      c.restore();
+    }
+    if(p.fx.freeze > 0){
+      c.font = Math.round(cell * .8) + "px sans-serif";
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("❄️", hp.hx, hp.hy);
+    }
+    c.font = "800 " + Math.max(11, Math.round(cell * .42)) +
+      "px 'Noto Sans TC', sans-serif";
+    c.textAlign = "center"; c.textBaseline = "bottom";
+    c.fillStyle = idx === VS.myIdx ? "#22d3ee" : "#f472b6";
+    c.shadowColor = "rgba(0,0,0,.8)"; c.shadowBlur = 4;
+    c.fillText((idx === VS.myIdx ? "⭐" : "") + VS.names[idx],
+      hp.hx, hp.hy - cell * .78);
+    c.shadowBlur = 0;
   });
   /* 迷霧：自己被迷霧時視野變暗，只看得到蛇頭周圍 */
   var me = v.players[VS.myIdx];
