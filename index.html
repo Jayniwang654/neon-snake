@@ -8825,13 +8825,17 @@ function frame(ts){
   draw(alpha, ts, aiAlpha);
 }
 
-/* ---------- 連線雙人對戰（WebRTC DataChannel，房主權威） ----------
+/* ---------- 連線雙人對戰（房主權威，中繼為主、直連備援） ----------
    開房間產生房號，朋友輸入房號（或開 ?room=房號 連結）加入。
-   信令走部署站 /api/room（create offer / join answer / close），
-   ICE 收集完才送出完整 SDP（非 trickle），STUN 用免費公開伺服器。
-   API 連不上時（例如 artifact 預覽）自動改用 BroadcastChannel
-   信令：同一台裝置開兩個分頁也能連線對戰，介面會標明本機模式。
-   遊戲狀態由房主模擬並每 tick 同步，客人只送方向/施放/加速。 */
+   主路徑是伺服器中繼（手機網路 NAT 常讓 WebRTC P2P 穿不過去，
+   一直卡「未連上」）：房主每 tick POST /api/room {action:"state"}
+   寫遊戲狀態、客人輪詢 GET 渲染；客人方向/施放/加速寫
+   {action:"input"}、房主輪詢讀取。後端不支援中繼（state 回
+   ok:false）時自動切 WebRTC 直連：信令同走 /api/room，但
+   offer/answer 必須送 JSON 字串——後端以字串存欄位，送物件會被
+   存成 "[object Object]"，客人永遠解析不到，這是舊版連不上的主因。
+   API 完全連不上時（例如 artifact 預覽）改用 BroadcastChannel：
+   同一台裝置開兩個分頁也能對戰，介面會標明本機模式。 */
 /* VS-CORE-START（純邏輯，可抽出做模擬測試） */
 var VS_TICK_MS = 140, VS_CAST_CD_MS = 4000, VS_ITEM_EVERY_MS = 7000;
 var VS_ITEMS = {
@@ -9181,11 +9185,16 @@ function vsStep(sim, t){
 var VS = null; /* {role, code, pc, dc, bc, sim, view, myIdx, names, stops,
                    status, timer, pollTimer, lastSyncAt, rewarded, via} */
 var pendingRoomCode = "";
+var vsGuestNameCache = "";
 function vsMyName(){
   if(account.name) return account.name;
   var v = $("playerIdInput").value.trim();
   if(v) return v.slice(0, 12);
-  return "玩家" + Math.floor(1000 + Math.random() * 9000);
+  /* 訪客隨機名要固定，否則每次呼叫都變一個名字，
+     房主/客人兩邊看到的名字對不起來 */
+  if(!vsGuestNameCache)
+    vsGuestNameCache = "玩家" + Math.floor(1000 + Math.random() * 9000);
+  return vsGuestNameCache;
 }
 function vsMyStops(){
   var s = skinDef(wallet.skin);
@@ -9206,6 +9215,8 @@ function vsCleanup(){
   if(!VS) return;
   if(VS.timer) clearInterval(VS.timer);
   if(VS.pollTimer) clearInterval(VS.pollTimer);
+  if(VS.inputTimer) clearInterval(VS.inputTimer);
+  if(VS.hbTimer) clearInterval(VS.hbTimer);
   if(VS.watchTimer) clearInterval(VS.watchTimer);
   try{ if(VS.dc) VS.dc.close(); }catch(e){}
   try{ if(VS.pc) VS.pc.close(); }catch(e){}
@@ -9234,13 +9245,26 @@ function vsWaitIce(pc){
     pc.onicegatheringstatechange = function(){
       if(pc.iceGatheringState === "complete") finish();
     };
-    setTimeout(finish, 5000); /* 等不到完整 ICE 也先送，已收集的候選通常夠用 */
+    setTimeout(finish, 3000); /* 等不到完整 ICE 也先送，已收集的候選通常夠用 */
   });
 }
-/* 房間信令逾時 4 秒就切本機分頁模式，不讓玩家乾等 12 秒 */
+/* 房間 API 逾時 4 秒，不讓玩家乾等。先打同源 /api/room（正式站）；
+   不在正式站（例如 Muse artifact 預覽）同源沒有後端時，再試正式站
+   絕對網址——後端若加上 CORS 就能直接連，沒加就快速失敗切本機模式。
+   一旦某個 base 回了正式後端格式（ok:true / 房間物件 / ok:false），
+   就鎖定它；ok:false 是後端明確拒絕（房間不存在、中繼未支援），
+   以 err.api 標記，呼叫端據此切直連而不是誤判成斷線。 */
+var ROOM_BASES = [""], roomBaseIdx = 0, roomBaseLocked = false;
+try{
+  var roomHost = location.hostname || "";
+  if(roomHost && roomHost !== "localhost" && roomHost !== "127.0.0.1" &&
+     !/\.pages\.dev$/.test(roomHost))
+    ROOM_BASES.push("https://neon-snake-cdg.pages.dev");
+}catch(e){}
 function roomFetch(url, opts){
   opts = opts || {};
-  if(typeof AbortController === "undefined") return fetch(url, opts);
+  if(typeof AbortController === "undefined" || opts.keepalive)
+    return fetch(url, opts);
   var ctl = new AbortController();
   opts.signal = ctl.signal;
   var timer = setTimeout(function(){ ctl.abort(); }, 4000);
@@ -9248,38 +9272,62 @@ function roomFetch(url, opts){
     clearTimeout(timer); return r;
   }, function(e){ clearTimeout(timer); throw e; });
 }
-function roomApi(payload){
-  return roomFetch("/api/room", { method:"POST",
-    headers:{ "Content-Type":"application/json" },
-    body:JSON.stringify(payload) }).then(function(res){
-    return res.text().then(function(txt){
-      var json = null;
-      try{ json = txt ? JSON.parse(txt) : null; }catch(e){}
-      if(!res.ok || !json || json.ok === false)
-        throw new Error("room-api-" + res.status);
-      return json;
-    });
-  });
-}
-function roomApiGet(code){
-  return roomFetch("/api/room?code=" + encodeURIComponent(code))
+function roomReq(path, opts){
+  return roomFetch(ROOM_BASES[roomBaseIdx] + path, opts)
     .then(function(res){
       return res.text().then(function(txt){
         var json = null;
         try{ json = txt ? JSON.parse(txt) : null; }catch(e){}
-        if(!res.ok || !json || json.ok === false)
-          throw new Error("room-get-" + res.status);
-        return json;
+        if(json && (json.ok === true || json.code)){
+          roomBaseLocked = true;
+          return json;
+        }
+        if(json && json.ok === false){
+          roomBaseLocked = true;
+          var err = new Error("room-api-rejected");
+          err.api = true; err.json = json;
+          throw err;
+        }
+        throw new Error("room-not-backend-" + res.status);
       });
+    }).catch(function(err){
+      if(!err.api && !roomBaseLocked &&
+         roomBaseIdx < ROOM_BASES.length - 1){
+        roomBaseIdx++;
+        return roomReq(path, opts);
+      }
+      throw err;
     });
 }
-function roomSdpOf(json, kind){
-  var src = json && (json[kind] || (json.room && json.room[kind]) ||
-                     (json.data && json.data[kind]));
+function roomApi(payload, keepalive){
+  var opts = { method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(payload) };
+  if(keepalive) opts.keepalive = true;
+  return roomReq("/api/room", opts);
+}
+function roomApiGet(code){
+  return roomReq("/api/room?code=" + encodeURIComponent(code), {});
+}
+/* GET 回傳欄位可能在頂層或 room/data 裡；state/input/offer/answer
+   後端可能存物件也可能存 JSON 字串，兩種都解析。 */
+function roomField(json, kind){
+  if(!json) return null;
+  if(json[kind] != null) return json[kind];
+  if(json.room && json.room[kind] != null) return json.room[kind];
+  if(json.data && json.data[kind] != null) return json.data[kind];
+  return null;
+}
+function roomJsonField(json, kind){
+  var src = roomField(json, kind);
   if(!src) return null;
   if(typeof src === "string"){
-    try{ src = JSON.parse(src); }catch(e){ return null; }
+    try{ return JSON.parse(src); }catch(e){ return null; }
   }
+  return src;
+}
+function roomSdpOf(json, kind){
+  var src = roomJsonField(json, kind);
   return (src && src.sdp) ? { type:src.type || kind, sdp:src.sdp } : null;
 }
 function vsSetupChannel(dc){
@@ -9303,20 +9351,180 @@ function vsSetupChannel(dc){
   dc.onclose = function(){ vsOnDisconnect(); };
 }
 function vsSend(msg){
-  if(VS && VS.dc && VS.dc.readyState === "open"){
+  if(!VS) return;
+  if(VS.via === "relay"){
+    /* 中繼模式：客人輸入寫進 input 欄位；房主狀態由 vsHostTick 寫
+       state、再來一局由 state.matchId 通知，sync/restart 不另送。 */
+    if(VS.role === "guest"){
+      if(msg.t === "dir")
+        vsRelayQueue({ k:"dir", x:msg.x, y:msg.y });
+      else if(msg.t === "cast") vsRelayQueue({ k:"cast" });
+      else if(msg.t === "rematch") vsRelayQueue({ k:"rematch" });
+      else if(msg.t === "boost"){
+        VS.boostOn = !!msg.on;
+        vsRelaySendInput();
+      } else if(msg.t === "bye"){
+        VS.bye = true;
+        vsRelaySendInput(true);
+      } else if(msg.t === "hello") vsRelaySendInput();
+    }
+    return;
+  }
+  if(VS.dc && VS.dc.readyState === "open"){
     try{ VS.dc.send(JSON.stringify(msg)); }catch(e){}
   }
 }
+function vsRelayInit(vs){
+  vs.seq = 0; vs.lastStateSeq = 0; vs.matchId = 0; vs.matchIdSeen = null;
+  vs.evBuf = []; vs.evSeq = 0; vs.lastEid = 0;
+  vs.inputSeq = 0; vs.pending = []; vs.lastInputId = 0;
+  vs.boostOn = false; vs.bye = false; vs.started = false;
+  vs.stateBusy = false; vs.stateDirty = null; vs.stateFails = 0;
+  vs.inputBusy = false; vs.inputDirty = false;
+  vs.pollBusy = false; vs.lastGuestAt = 0; vs.lastGuestHb = 0;
+  vs.sawOfferAt = 0; vs.joinedAt = 0; vs.lastJoinAt = 0;
+  return vs;
+}
+/* ---------- 中繼：房主 ---------- */
 function vsCreateRoom(){
   if(VS) vsCleanup();
   var code = roomCodeGen();
-  VS = { role:"host", code:code, myIdx:0, names:[vsMyName(), "等待對手…"],
-         stops:[vsMyStops(), AI_DEFS[1].stops], status:"", via:"api",
-         sim:null, view:null, rewarded:false, lastSyncAt:0 };
+  VS = vsRelayInit({ role:"host", code:code, myIdx:0,
+         names:[vsMyName(), "等待對手…"],
+         stops:[vsMyStops(), AI_DEFS[1].stops], status:"", via:"relay",
+         sim:null, view:null, rewarded:false, lastSyncAt:0 });
   renderRoom($("modalBody"));
   vsSetStatus("建立房間中…");
+  roomApi({ action:"create", code:code, host:vsMyName(), offer:"" })
+    .then(function(){
+      if(!VS || VS.code !== code) return;
+      vsSetStatus("房間已建立（<b>中繼模式</b>），等待朋友加入…房號 <b>" +
+        code + "</b>");
+      VS.pollTimer = setInterval(vsHostWaitPoll, 800);
+      vsHostWaitPoll();
+    }).catch(function(){
+      if(!VS || VS.code !== code) return;
+      vsLocalHost(code); /* API 連不上：同裝置分頁模式 */
+    });
+}
+function vsHostWaitPoll(){
+  if(!VS || VS.role !== "host" || VS.via !== "relay" || VS.started ||
+     VS.sim || VS.pollBusy) return;
+  var vs = VS;
+  vs.pollBusy = true;
+  roomApiGet(vs.code).then(function(json){
+    vs.pollBusy = false;
+    if(VS !== vs || vs.sim) return;
+    var guest = roomField(json, "guest");
+    var input = roomJsonField(json, "input");
+    if(input && !input.bye){
+      if(input.name) vs.names[1] = String(input.name).slice(0, 12);
+      if(Array.isArray(input.stops) && input.stops.length)
+        vs.stops[1] = input.stops;
+    }
+    if(guest && typeof guest === "string")
+      vs.names[1] = guest.slice(0, 12);
+    if((guest && typeof guest === "string") ||
+       (input && !input.bye && input.name))
+      vsHostStartRelay();
+  }).catch(function(err){
+    vs.pollBusy = false;
+    if(VS !== vs || vs.sim) return;
+    if(err.api){
+      clearInterval(vs.pollTimer); vs.pollTimer = null;
+      vsSetStatus("房間已失效，請重新開房");
+    }
+  });
+}
+function vsHostStartRelay(){
+  if(!VS || VS.sim) return;
+  clearInterval(VS.pollTimer); VS.pollTimer = null;
+  VS.lastGuestAt = now();
+  VS.sim = vsNewSim(VS.names, now());
+  vsSetStatus("朋友已加入，連線中（<b>中繼模式</b>）…");
+  VS.timer = setInterval(vsHostTick, VS_TICK_MS);
+  VS.inputTimer = setInterval(vsHostInputPoll, 150);
+  vsHostTick(); /* 第一份 state 寫成功才進對戰畫面（見 vsRelayPostState） */
+}
+function vsRelayPostState(payload){
+  var vs = VS;
+  if(!vs) return;
+  if(vs.stateBusy){ vs.stateDirty = payload; return; }
+  vs.stateBusy = true;
+  roomApi({ action:"state", code:vs.code, state:payload })
+    .then(function(){
+      vs.stateBusy = false;
+      vs.stateFails = 0;
+      if(vs.stateDirty){
+        var next = vs.stateDirty;
+        vs.stateDirty = null;
+        if(VS === vs) vsRelayPostState(next);
+      }
+      if(VS === vs && !vs.started && vs.via === "relay"){
+        vsSetStatus("已連線（<b>中繼模式</b>）");
+        vsStartMatchUI();
+      }
+    }).catch(function(err){
+      vs.stateBusy = false;
+      vs.stateDirty = null;
+      if(VS !== vs) return;
+      vs.stateFails++;
+      /* 後端明確拒絕 state＝中繼未支援，立刻切直連，不讓玩家乾等；
+         純網路失敗先重試（下一 tick 會再寫），不誤切。 */
+      if(err.api && !vs.started && vs.stateFails >= 2)
+        vsHostFallbackWebrtc();
+      else if(!vs.started && vs.stateFails === 6)
+        vsSetStatus("連線不穩，重試中…（中繼模式）");
+    });
+}
+function vsHostInputPoll(){
+  if(!VS || VS.role !== "host" || VS.via !== "relay" || VS.pollBusy)
+    return;
+  var vs = VS;
+  vs.pollBusy = true;
+  roomApiGet(vs.code).then(function(json){
+    vs.pollBusy = false;
+    if(VS !== vs) return;
+    var input = roomJsonField(json, "input");
+    if(!input) return;
+    if(input.hb && input.hb !== vs.lastGuestHb){
+      vs.lastGuestHb = input.hb;
+      vs.lastGuestAt = now();
+    }
+    if(input.name) vs.names[1] = String(input.name).slice(0, 12);
+    if(Array.isArray(input.stops) && input.stops.length)
+      vs.stops[1] = input.stops;
+    if(input.bye){ vsOnDisconnect(); return; }
+    if(!vs.sim) return;
+    vs.sim.players[1].boost = !!input.boost;
+    var actions = Array.isArray(input.actions) ? input.actions : [];
+    actions.slice().sort(function(a, b){ return a.id - b.id; })
+      .forEach(function(a){
+        if(!a || a.id <= vs.lastInputId) return;
+        vs.lastInputId = a.id;
+        var t = now();
+        if(a.k === "dir") vsQueueDir(vs.sim, 1, a.x, a.y, t);
+        else if(a.k === "cast") vsCast(vs.sim, 1, t);
+        else if(a.k === "rematch") vsRestartMatch();
+      });
+  }).catch(function(){ vs.pollBusy = false; });
+}
+/* 中繼不可用（後端未支援）→ WebRTC 直連：offer 送 JSON 字串，
+   輪詢客人 answer（同樣是字串）完成連線。 */
+function vsHostFallbackWebrtc(){
+  if(!VS || VS.role !== "host" || VS.via !== "relay") return;
+  var vs = VS, code = vs.code;
+  vs.via = "api";
+  if(vs.timer) clearInterval(vs.timer);
+  if(vs.inputTimer) clearInterval(vs.inputTimer);
+  if(vs.pollTimer) clearInterval(vs.pollTimer);
+  vs.timer = vs.inputTimer = vs.pollTimer = null;
+  vs.sim = null; vs.view = null; vs.stateFails = 0;
+  vsSetStatus("中繼模式不可用，改用<b>直連模式</b>，等待朋友加入…" +
+    "（房號 <b>" + code + "</b>）");
+  renderRoom($("modalBody"));
   var pc = vsNewPeer();
-  VS.pc = pc;
+  vs.pc = pc;
   vsSetupChannel(pc.createDataChannel("game"));
   pc.createOffer().then(function(offer){
     return pc.setLocalDescription(offer);
@@ -9324,29 +9532,45 @@ function vsCreateRoom(){
     return vsWaitIce(pc);
   }).then(function(){
     var offer = { type:"offer", sdp:pc.localDescription.sdp };
-    VS.offer = offer;
-    return roomApi({ action:"create", code:code, offer:offer,
-                     name:vsMyName() }).then(function(){
-      vsSetStatus("房間已建立，等待朋友加入…（房號 <b>" + code + "</b>）");
-      VS.pollTimer = setInterval(function(){
-        roomApiGet(code).then(function(json){
-          var answer = roomSdpOf(json, "answer");
-          if(answer && pc.signalingState === "have-local-offer"){
-            clearInterval(VS.pollTimer); VS.pollTimer = null;
-            pc.setRemoteDescription(answer).then(function(){
-              vsSetStatus("朋友已加入，連線中…");
-            }).catch(function(){ vsSetStatus("連線失敗，請重新開房"); });
-          }
-        }).catch(function(){});
-      }, 1500);
-    }).catch(function(){
-      /* API 連不上：改用同裝置分頁信令 */
-      VS.via = "local";
-      vsBcHost(code, offer);
-      vsSetStatus("連線服務未連上，已切換<b>本機分頁模式</b>：" +
-        "在同一台裝置開另一個分頁，輸入房號 <b>" + code + "</b> 加入");
-      renderRoom($("modalBody"));
-    });
+    vs.offer = offer;
+    return roomApi({ action:"create", code:code, host:vsMyName(),
+                     offer:JSON.stringify(offer) });
+  }).then(function(){
+    if(VS !== vs) return;
+    vs.pollTimer = setInterval(function(){
+      roomApiGet(code).then(function(json){
+        var answer = roomSdpOf(json, "answer");
+        if(answer && pc.signalingState === "have-local-offer"){
+          clearInterval(vs.pollTimer); vs.pollTimer = null;
+          pc.setRemoteDescription(answer).then(function(){
+            vsSetStatus("朋友已加入，連線中（<b>直連模式</b>）…");
+          }).catch(function(){
+            vsSetStatus("直連失敗，請重新開房或換網路再試");
+          });
+        }
+      }).catch(function(){});
+    }, 1200);
+  }).catch(function(){
+    if(VS === vs) vsSetStatus("直連建立失敗，請重新開房");
+  });
+}
+function vsLocalHost(code){
+  var vs = VS;
+  vs.via = "local";
+  var pc = vsNewPeer();
+  vs.pc = pc;
+  vsSetupChannel(pc.createDataChannel("game"));
+  pc.createOffer().then(function(offer){
+    return pc.setLocalDescription(offer);
+  }).then(function(){
+    return vsWaitIce(pc);
+  }).then(function(){
+    var offer = { type:"offer", sdp:pc.localDescription.sdp };
+    vs.offer = offer;
+    vsBcHost(code, offer);
+    vsSetStatus("雲端連線服務連不上，已切換<b>本機分頁模式</b>：" +
+      "在同一台裝置開另一個分頁，輸入房號 <b>" + code + "</b> 加入");
+    renderRoom($("modalBody"));
   }).catch(function(){
     vsSetStatus("建立房間失敗（瀏覽器不支援 WebRTC？），請換瀏覽器再試");
   });
@@ -9367,6 +9591,7 @@ function vsBcHost(code, offer){
     };
   }catch(e){}
 }
+/* ---------- 中繼：客人 ---------- */
 function vsJoinRoom(code){
   code = String(code || "").trim().toUpperCase();
   if(!/^[A-Z0-9]{4,8}$/.test(code)){
@@ -9374,20 +9599,136 @@ function vsJoinRoom(code){
     return;
   }
   if(VS) vsCleanup();
-  VS = { role:"guest", code:code, myIdx:1, names:["房主", vsMyName()],
-         stops:[AI_DEFS[1].stops, vsMyStops()], status:"", via:"api",
-         sim:null, view:null, rewarded:false, lastSyncAt:0 };
+  VS = vsRelayInit({ role:"guest", code:code, myIdx:1,
+         names:["房主", vsMyName()],
+         stops:[AI_DEFS[1].stops, vsMyStops()], status:"", via:"relay",
+         sim:null, view:null, rewarded:false, lastSyncAt:0 });
+  VS.joinedAt = now();
   renderRoom($("modalBody"));
   vsSetStatus("尋找房間 <b>" + code + "</b>…");
-  roomApiGet(code).then(function(json){
-    var offer = roomSdpOf(json, "offer");
-    if(!offer) throw new Error("no-offer");
-    vsGuestConnect(code, offer, "api");
+  var vs = VS;
+  roomApiGet(code).then(function(){
+    if(VS !== vs) return null;
+    vs.lastJoinAt = now();
+    return roomApi({ action:"join", code:code, guest:vsMyName(),
+                     answer:"" });
+  }).then(function(){
+    if(VS !== vs || vs.via !== "relay") return;
+    vsSetStatus("已加入房間，等待房主開始（<b>中繼模式</b>）…");
+    vsRelaySendInput(); /* hello：名字/造型先送到，房主據此開局 */
+    vs.pollTimer = setInterval(vsGuestWaitPoll, 300);
+    vsGuestWaitPoll();
   }).catch(function(){
-    VS.via = "local";
-    vsSetStatus("連線服務未連上，改用<b>本機分頁模式</b>尋找房間…");
-    vsBcGuest(code);
+    if(VS !== vs) return;
+    vsLocalGuest(code); /* 雲端找不到房間：可能是本機分頁房 */
   });
+}
+function vsGuestWaitPoll(){
+  if(!VS || VS.role !== "guest" || VS.via !== "relay" || VS.started ||
+     VS.pollBusy) return;
+  var vs = VS;
+  if(now() - vs.joinedAt > 90000){
+    clearInterval(vs.pollTimer); vs.pollTimer = null;
+    vsSetStatus("等待逾時：請確認房主還在房間裡，或重新加入");
+    return;
+  }
+  vs.pollBusy = true;
+  roomApiGet(vs.code).then(function(json){
+    vs.pollBusy = false;
+    if(VS !== vs || vs.via !== "relay" || vs.started) return;
+    var st = roomJsonField(json, "state");
+    if(st && st.seq){ vsGuestStartRelay(st); return; }
+    var offer = roomSdpOf(json, "offer");
+    if(offer){
+      /* 房主切了直連：等 1.2 秒確認沒有中繼 state 再接 offer */
+      if(!vs.sawOfferAt) vs.sawOfferAt = now();
+      else if(now() - vs.sawOfferAt > 1200){
+        clearInterval(vs.pollTimer); vs.pollTimer = null;
+        vs.via = "api";
+        vsSetStatus("房主使用<b>直連模式</b>，連線中…");
+        vsGuestConnect(vs.code, offer, "api");
+      }
+      return;
+    }
+    vs.sawOfferAt = 0;
+    /* 房主重建房間會清掉 guest 名單：補送一次 join */
+    var guest = roomField(json, "guest");
+    if(!guest && now() - vs.lastJoinAt > 3000){
+      vs.lastJoinAt = now();
+      roomApi({ action:"join", code:vs.code, guest:vsMyName(),
+                answer:"" }).catch(function(){});
+      vsRelaySendInput();
+    }
+  }).catch(function(err){
+    vs.pollBusy = false;
+    if(VS !== vs || vs.started) return;
+    if(err.api){
+      clearInterval(vs.pollTimer); vs.pollTimer = null;
+      vsSetStatus("房間已關閉或不存在，請確認房號再試");
+    }
+  });
+}
+function vsGuestStartRelay(firstState){
+  var vs = VS;
+  clearInterval(vs.pollTimer); vs.pollTimer = null;
+  vsSetStatus("已連線（<b>中繼模式</b>）");
+  vsApplySync(firstState);
+  vsStartMatchUI();
+  vs.pollTimer = setInterval(vsGuestStatePoll, 150);
+  vs.hbTimer = setInterval(function(){ vsRelaySendInput(); }, 1000);
+  vsRelaySendInput();
+}
+function vsGuestStatePoll(){
+  if(!VS || VS.role !== "guest" || VS.via !== "relay" || VS.pollBusy)
+    return;
+  var vs = VS;
+  vs.pollBusy = true;
+  roomApiGet(vs.code).then(function(json){
+    vs.pollBusy = false;
+    if(VS !== vs) return;
+    var st = roomJsonField(json, "state");
+    if(st && st.seq) vsApplySync(st);
+  }).catch(function(err){
+    vs.pollBusy = false;
+    if(VS === vs && err.api) vsOnDisconnect(); /* 房主關房 */
+  });
+}
+function vsRelayQueue(action){
+  if(!VS) return;
+  action.id = ++VS.inputSeq;
+  VS.pending.push(action);
+  if(VS.pending.length > 24) VS.pending.splice(0, VS.pending.length - 24);
+  vsRelaySendInput();
+}
+function vsRelaySendInput(keepalive){
+  var vs = VS;
+  if(!vs || vs.role !== "guest" || vs.via !== "relay") return;
+  if(vs.inputBusy){ vs.inputDirty = true; return; }
+  vs.inputBusy = true;
+  var input = { seq:vs.inputSeq, hb:Date.now(), name:vsMyName(),
+                stops:vsMyStops(), boost:!!vs.boostOn, bye:!!vs.bye,
+                actions:vs.pending.slice() };
+  roomApi({ action:"input", code:vs.code, input:input }, keepalive)
+    .then(function(){
+      vs.inputBusy = false;
+      if(vs.inputDirty && VS === vs){
+        vs.inputDirty = false;
+        vsRelaySendInput();
+      }
+    }).catch(function(err){
+      vs.inputBusy = false;
+      vs.inputDirty = false;
+      /* 中繼 input 被拒＝後端未支援：房主會切直連，這邊等 offer */
+      if(err.api && VS === vs && !vs.started)
+        vsSetStatus("等待房主切換<b>直連模式</b>…");
+    });
+}
+function vsLocalGuest(code){
+  VS.via = "local";
+  vsSetStatus("雲端找不到房間，改用<b>本機分頁模式</b>尋找房間…" +
+    "（房主需在同一台裝置的另一個分頁）");
+  renderRoom($("modalBody"));
+  vsBcGuest(code);
 }
 function vsGuestConnect(code, offer, via){
   var pc = vsNewPeer();
@@ -9402,9 +9743,11 @@ function vsGuestConnect(code, offer, via){
   }).then(function(){
     var ans = { type:"answer", sdp:pc.localDescription.sdp };
     if(via === "api"){
-      return roomApi({ action:"join", code:code, answer:ans,
-                       name:vsMyName() }).then(function(){
-        vsSetStatus("已加入房間，連線中…");
+      /* answer 送 JSON 字串，後端以字串存欄位（送物件會變
+         "[object Object]"，房主永遠連不上） */
+      return roomApi({ action:"join", code:code, guest:vsMyName(),
+                       answer:JSON.stringify(ans) }).then(function(){
+        vsSetStatus("已加入房間，連線中（<b>直連模式</b>）…");
       });
     }
     if(VS.bc) VS.bc.postMessage({ kind:"answer", answer:ans });
@@ -9442,11 +9785,13 @@ function vsBcGuest(code){
   ask();
   VS.pollTimer = setInterval(ask, 900);
 }
-function vsCloseRoomApi(){
-  if(VS && VS.via === "api" && VS.role === "host")
-    roomApi({ action:"close", code:VS.code }).catch(function(){});
+function vsCloseRoomApi(keepalive){
+  if(VS && VS.role === "host" && VS.via !== "local")
+    roomApi({ action:"close", code:VS.code }, keepalive)
+      .catch(function(){});
 }
 function vsStartMatchUI(){
+  if(VS) VS.started = true;
   finalizeRun("close"); /* 單人局先結算，不與對戰混在一起 */
   closePanel();
   state = "versus";
@@ -9460,8 +9805,14 @@ function vsStartMatchUI(){
   if(VS.watchTimer) clearInterval(VS.watchTimer);
   VS.watchTimer = setInterval(function(){
     if(!VS || state !== "versus") return;
+    var t = now();
     if(VS.role === "guest" && VS.lastSyncAt &&
-       now() - VS.lastSyncAt > 6000 && !(VS.view && VS.view.over))
+       t - VS.lastSyncAt > (VS.via === "relay" ? 10000 : 6000) &&
+       !(VS.view && VS.view.over))
+      vsOnDisconnect();
+    /* 中繼房主靠客人心跳（每秒寫 input）判斷對方還在不在 */
+    if(VS.role === "host" && VS.via === "relay" && VS.lastGuestAt &&
+       t - VS.lastGuestAt > 12000 && !(VS.view && VS.view.over))
       vsOnDisconnect();
   }, 1500);
 }
@@ -9471,9 +9822,20 @@ function vsHostTick(){
   VS.sim.players[0].boost = !!boosting;
   vsStep(VS.sim, t);
   var payload = vsSerialize(VS.sim, t);
+  /* 事件編號＋保留最近 16 筆：中繼輪詢可能跳過某一 tick，
+     客人靠 eid 去重補看，不漏施放/擊敗提示，房主也不重播舊事件。 */
+  VS.sim.events.forEach(function(ev){
+    if(ev.eid == null) ev.eid = ++VS.evSeq;
+  });
+  VS.evBuf = VS.evBuf.concat(VS.sim.events).slice(-16);
+  payload.events = VS.evBuf;
+  payload.seq = ++VS.seq;
+  payload.matchId = VS.matchId;
+  payload.ack = VS.lastInputId;
   VS.view = payload;
   VS.lastSyncAt = t;
-  vsSend({ t:"sync", s:payload });
+  if(VS.via === "relay") vsRelayPostState(payload);
+  else vsSend({ t:"sync", s:payload });
   vsHandleEvents(payload.events);
   VS.sim.events = [];
   vsUpdateBar();
@@ -9509,6 +9871,30 @@ function vsSerialize(sim, t){
     events:sim.events.slice()
   };
 }
+/* 客人套用房主狀態（直連 sync 與中繼 state 共用） */
+function vsApplySync(s){
+  if(!VS || !s) return;
+  if(s.seq){
+    if(s.seq <= VS.lastStateSeq) return; /* 輪詢拿到舊狀態，略過 */
+    VS.lastStateSeq = s.seq;
+  }
+  if(s.matchId != null){
+    if(VS.matchIdSeen != null && s.matchId !== VS.matchIdSeen){
+      VS.rewarded = false;
+      if(VS.started) banner("⚔️ 再來一局！", "準備開始");
+    }
+    VS.matchIdSeen = s.matchId;
+  }
+  VS.view = s;
+  VS.names = s.names || VS.names;
+  VS.stops = s.stops || VS.stops;
+  VS.lastSyncAt = now();
+  if(s.ack)
+    VS.pending = VS.pending.filter(function(a){ return a.id > s.ack; });
+  vsHandleEvents(s.events || []);
+  vsUpdateBar();
+  if(s.over) vsOnMatchOver();
+}
 function vsOnMessage(msg){
   if(!VS) return;
   var t = now();
@@ -9520,13 +9906,7 @@ function vsOnMessage(msg){
     toast("⚔️ " + VS.names[other] + " 已加入對戰！", 2600);
     vsUpdateBar();
   } else if(msg.t === "sync" && VS.role === "guest"){
-    VS.view = msg.s;
-    VS.names = msg.s.names || VS.names;
-    VS.stops = msg.s.stops || VS.stops;
-    VS.lastSyncAt = t;
-    vsHandleEvents(msg.s.events || []);
-    vsUpdateBar();
-    if(msg.s.over) vsOnMatchOver();
+    vsApplySync(msg.s);
   } else if(msg.t === "dir" && VS.role === "host" && VS.sim){
     vsQueueDir(VS.sim, 1, msg.x, msg.y, t);
   } else if(msg.t === "cast" && VS.role === "host" && VS.sim){
@@ -9545,6 +9925,7 @@ function vsOnMessage(msg){
 function vsRestartMatch(){
   if(!VS || VS.role !== "host") return;
   VS.rewarded = false;
+  VS.matchId++; /* 中繼客人靠 matchId 變化知道開新局 */
   VS.sim = vsNewSim(VS.names, now());
   if(VS.timer) clearInterval(VS.timer);
   VS.timer = setInterval(vsHostTick, VS_TICK_MS);
@@ -9556,6 +9937,10 @@ function vsHandleEvents(events){
   if(!VS || !events) return;
   var me = VS.myIdx;
   events.forEach(function(ev){
+    if(ev.eid != null){
+      if(ev.eid <= VS.lastEid) return; /* 已播過的事件不重播 */
+      VS.lastEid = ev.eid;
+    }
     if(ev.k === "cast"){
       var def = VS_ITEMS[ev.type];
       if(ev.blocked){
@@ -9620,6 +10005,9 @@ function vsOnDisconnect(){
     banner("🔌 對手已斷線", "你獲勝！按「離開對戰」回主選單");
     vsOnMatchOver();
     if(VS.timer){ clearInterval(VS.timer); VS.timer = null; }
+    if(VS.pollTimer){ clearInterval(VS.pollTimer); VS.pollTimer = null; }
+    if(VS.inputTimer){ clearInterval(VS.inputTimer); VS.inputTimer = null; }
+    if(VS.hbTimer){ clearInterval(VS.hbTimer); VS.hbTimer = null; }
     vsUpdateBar();
   } else if(state !== "versus"){
     vsSetStatus("連線已中斷，請重新開房或加入");
@@ -9689,7 +10077,8 @@ function vsUpdateBar(){
       ? (view.winner === -1 ? "🤝 平手"
          : view.winner === VS.myIdx ? "👑 你贏了！" : "💀 對手獲勝")
       : view.startIn > 0 ? "⏳ " + Math.ceil(view.startIn / 1000) + " 秒後開始"
-      : "⚔️ 連線對戰" + (VS.via === "local" ? "（本機分頁）" : "");
+      : "⚔️ 連線對戰" + (VS.via === "local" ? "（本機分頁）"
+          : VS.via === "relay" ? "（中繼）" : "（直連）");
     $("vsFx").innerHTML = vsFxChips(view);
     var me = view.players[VS.myIdx], btn = $("vsCastBtn");
     if(view.over){
@@ -9905,6 +10294,21 @@ function renderRoom(body){
     });
     $("roomCancelBtn").addEventListener("click", function(){
       SFX.click(); vsCloseRoomApi(); vsCleanup(); renderRoom(body);
+    });
+    return;
+  }
+  if(VS && VS.role === "guest"){
+    body.innerHTML =
+      "<div class='room-status'>加入房間：</div>" +
+      "<div class='room-code'>" + VS.code + "</div>" +
+      "<div class='room-status' id='roomStatus'>" + (VS.status || "") + "</div>" +
+      "<div class='room-actions'>" +
+      "<button class='btn ghost' id='roomCancelBtn'>取消加入</button></div>" +
+      "<p class='room-how'>" + itemsHtml + "</p>";
+    $("roomCancelBtn").addEventListener("click", function(){
+      SFX.click();
+      if(VS.via === "relay") vsSend({ t:"bye" });
+      vsCleanup(); renderRoom(body);
     });
     return;
   }
@@ -10879,7 +11283,7 @@ $("pinInput").addEventListener("input", function(){
 });
 $("logoutBtn").addEventListener("click", function(){ SFX.click(); logoutAccount(); });
 window.addEventListener("pagehide", function(){
-  if(VS){ vsSend({ t:"bye" }); vsCloseRoomApi(); }
+  if(VS){ vsSend({ t:"bye" }); vsCloseRoomApi(true); }
   finalizeRun("hide"); /* 關頁/切走前先結算本局並補發，保存的資料含達標成就 */
   checkAchievements();
   saveAccountNow(true);

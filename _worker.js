@@ -75,9 +75,11 @@ export default {
     }
     if (url.pathname === '/api/room') {
       await env.DB.prepare(`CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY, offer TEXT, answer TEXT, host TEXT, guest TEXT, updated_at TEXT DEFAULT (datetime('now')))`).run();
+      try { await env.DB.prepare(`ALTER TABLE rooms ADD COLUMN state TEXT`).run(); } catch(e){}
+      try { await env.DB.prepare(`ALTER TABLE rooms ADD COLUMN input TEXT`).run(); } catch(e){}
       if (request.method === 'GET') {
         const code = (url.searchParams.get('code') || '').toUpperCase().slice(0,8);
-        const row = await env.DB.prepare(`SELECT code, offer, answer, host, guest FROM rooms WHERE code=?`).bind(code).first();
+        const row = await env.DB.prepare(`SELECT code, offer, answer, host, guest, state, input FROM rooms WHERE code=?`).bind(code).first();
         return Response.json(row || { ok:false, error:'not found' });
       }
       if (request.method === 'POST') {
@@ -93,6 +95,16 @@ export default {
           const res = await env.DB.prepare(`UPDATE rooms SET answer=?, guest=?, updated_at=datetime('now') WHERE code=? AND answer IS NULL`)
             .bind(String(body.answer||'').slice(0,20000), String(body.guest||'').slice(0,16), code).run();
           return Response.json({ok: !!(res && res.meta && res.meta.changes===1)});
+        }
+        if (body.action === 'state') {
+          await env.DB.prepare(`UPDATE rooms SET state=?, updated_at=datetime('now') WHERE code=?`)
+            .bind(String(body.state||'').slice(0,30000), code).run();
+          return Response.json({ok:true});
+        }
+        if (body.action === 'input') {
+          await env.DB.prepare(`UPDATE rooms SET input=?, updated_at=datetime('now') WHERE code=?`)
+            .bind(String(body.input||'').slice(0,2000), code).run();
+          return Response.json({ok:true});
         }
         if (body.action === 'close') {
           await env.DB.prepare(`DELETE FROM rooms WHERE code=?`).bind(code).run();
