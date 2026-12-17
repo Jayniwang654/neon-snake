@@ -559,6 +559,16 @@
   .modal-legend > span > .orb{ flex-basis:28px; width:28px; height:28px; }
   .modal-legend .orb svg{ width:22px; height:22px; }
   .ach .frac{ white-space:nowrap; }
+  .ach-filters{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .ach-filters button{ border:1.5px solid var(--line); background:#0a0f22; color:var(--dim);
+    border-radius:999px; padding:6px 11px; font-size:12.5px; font-weight:800; min-height:36px; }
+  .ach-filters button.active{ color:#1a1002; border-color:transparent;
+    background:linear-gradient(90deg,#fbbf24,#f97316); }
+  .ach-count{ color:var(--dim); font-size:12px; font-weight:700; margin:0 0 8px; }
+  .ach .tier-tag{ font-size:10px; font-weight:900; border:1px solid currentColor;
+    border-radius:999px; padding:0 6px; margin-left:6px; vertical-align:2px; white-space:nowrap; }
+  .ach-more{ width:100%; margin-top:10px; border:1.5px solid var(--line); background:#16204a;
+    color:var(--cyan); border-radius:12px; padding:11px; font-size:14px; font-weight:900; min-height:44px; }
   .rank-filter .seg button{ flex:1 1 22%; padding:7px 2px; font-size:13.5px; min-height:40px; }
   .rank-filter .seg button:disabled{ opacity:.35; }
   .empty-note{ color:var(--dim); text-align:center; padding:26px 10px; line-height:1.8; font-size:14px; }
@@ -1514,7 +1524,7 @@ var EVOLUTION_POOL = [
   { id:"evo_calm", kind:"evolution", icon:"🧊", name:"時空凝滯", base:"calm",
     short:"每 30 秒自動全場慢動作 3 秒" },
   { id:"evo_double", kind:"evolution", icon:"×3", name:"三倍時刻", base:"double",
-    short:"雙倍分改 ×3，但時長減半" },
+    short:"雙倍分改 ×3，之後時長減半（已啟動剩餘不縮水）" },
   { id:"evo_feather", kind:"evolution", icon:"🦅", name:"御風而行", base:"feather",
     short:"寬限 +0.05 秒，閃避成功後 1.2 秒無敵、連擊時間 +2 秒" },
   { id:"evo_luck", kind:"evolution", icon:"🎡", name:"命運之輪", base:"luck",
@@ -1596,8 +1606,37 @@ var wallet = { coins:150, skins:{emerald:true}, themes:{space:true}, skin:"emera
   heads:{none:true}, head:"none", trails:{none:true}, trail:"none",
   fruitPacks:{classic:true}, fruitPack:"classic", titles:{none:true}, title:"none", packs:{} };
 var best = 0;
-var stats = { foods:0, golds:0, maxCombo:1, maxLevel:1, kills:0, games:0,
-              bestScore:0, powers:0, maxLen:0, dailyDone:false };
+/* 累計統計（成就判定來源）：舊欄位保留，新欄位缺省 0，
+   舊帳號存檔載入時自動補齊，不遺失既有進度。 */
+function defaultStats(){
+  var st = { foods:0, golds:0, maxCombo:1, maxLevel:1, kills:0, games:0,
+    bestScore:0, powers:0, maxLen:0, dailyDone:false,
+    totalScore:0, coinsEarnedTotal:0, coinsSpent:0, coinsHeldBest:0,
+    orbs:0, magnetEats:0, fruitKindMask:0, powerKindMask:0,
+    killChainBest:0, killsRunBest:0, foodsRunBest:0, goldsRunBest:0,
+    dailyGames:0, dailyWins:0, best_daily:0,
+    bestTimeSec:0, totalTimeSec:0,
+    skillsPicked:0, tradesPicked:0, fusionsGot:0, evosGot:0,
+    fusionMask:0, evoMask:0, fusionsRunBest:0, evosRunBest:0,
+    shopBuys:0, packsUsed:0, bundlesUsed:0, packsRunBest:0,
+    shieldBlocks:0, graceEscapes:0, deaths:0, respawns:0,
+    noDeathBestScore:0, shrinkInsetBest:0, boostOrbs:0,
+    bestMult10:0, capHits:0, levelUps:0 };
+  ["apple","cherry","banana","grape","lemon","watermelon",
+   "berry","chili","star","mushroom"].forEach(function(k){ st["fruit_"+k] = 0; });
+  ["shield","ghost","slow","double","magnet","cut","life"]
+    .forEach(function(k){ st["power_"+k] = 0; });
+  ["classic","arcade","maze","zen","shrink","battle"].forEach(function(m){
+    st["games_mode_"+m] = 0; st["best_mode_"+m] = 0;
+  });
+  ["easy","normal","hard","hell"].forEach(function(d){
+    st["games_diff_"+d] = 0; st["best_diff_"+d] = 0;
+  });
+  return st;
+}
+var stats = defaultStats();
+var STAT_KEYS = Object.keys(defaultStats()).filter(function(k){ return k !== "dailyDone"; });
+
 var leaderboard = [];
 /* 排行榜依「模式＋難度」分榜，每日挑戰獨立一榜。
    每筆成績記錄 modeKey/diffKey（或 daily），查詢時只取該組合。 */
@@ -1652,26 +1691,330 @@ function confirmPlayerId(){
   playerId = v;
   return true;
 }
-var ACHIEVEMENTS = [
-  { id:"first",  icon:"🍎", name:"第一口",     desc:"吃掉第一個食物",        goal:1,    reward:20,  val:function(){return stats.foods;} },
-  { id:"food50", icon:"🍽️", name:"胃口大開",   desc:"累計吃掉 50 個食物",    goal:50,   reward:60,  val:function(){return stats.foods;} },
-  { id:"food200",icon:"🐍", name:"巨蟒養成",   desc:"累計吃掉 200 個食物",   goal:200,  reward:150, val:function(){return stats.foods;} },
-  { id:"combo5", icon:"🔥", name:"連擊高手",   desc:"連擊達到 ×5",          goal:5,    reward:60,  val:function(){return stats.maxCombo;} },
-  { id:"combo8", icon:"💥", name:"連擊大師",   desc:"連擊達到 ×8",          goal:8,    reward:150, val:function(){return stats.maxCombo;} },
-  { id:"gold1",  icon:"🌟", name:"淘金者",     desc:"吃掉 1 顆金蘋果",       goal:1,    reward:40,  val:function(){return stats.golds;} },
-  { id:"gold5",  icon:"👑", name:"金蘋果王",   desc:"累計吃掉 5 顆金蘋果",   goal:5,    reward:150, val:function(){return stats.golds;} },
-  { id:"level5", icon:"⬆️", name:"嶄露頭角",   desc:"單局到達等級 5",        goal:5,    reward:60,  val:function(){return stats.maxLevel;} },
-  { id:"level10",icon:"🚀", name:"登峰造極",   desc:"單局到達等級 10",       goal:10,   reward:200, val:function(){return stats.maxLevel;} },
-  { id:"kill1",  icon:"⚔️", name:"初試鋒芒",   desc:"在 AI 對戰擊敗 1 條敵蛇", goal:1,  reward:60,  val:function(){return stats.kills;} },
-  { id:"kill5",  icon:"🏴", name:"蛇王",       desc:"累計擊敗 5 條敵蛇",     goal:5,    reward:200, val:function(){return stats.kills;} },
-  { id:"score1k",icon:"🎯", name:"千分俱樂部", desc:"單局分數達到 1000",     goal:1000, reward:100, val:function(){return stats.bestScore;} },
-  { id:"score3k",icon:"💎", name:"傳說蛇神",   desc:"單局分數達到 3000",     goal:3000, reward:300, val:function(){return stats.bestScore;} },
-  { id:"len25",  icon:"📏", name:"長長一條",   desc:"蛇身長度達到 25 節",    goal:25,   reward:100, val:function(){return stats.maxLen;} },
-  { id:"power10",icon:"🔮", name:"道具達人",   desc:"累計使用 10 個道具",    goal:10,   reward:80,  val:function(){return stats.powers;} },
-  { id:"daily",  icon:"📅", name:"每日達人",   desc:"完成一次每日挑戰",      goal:1,    reward:100, val:function(){return stats.dailyDone?1:0;} },
-  { id:"skin3",  icon:"👗", name:"時尚蛇",     desc:"擁有 3 款皮膚",         goal:3,    reward:80,  val:function(){return Object.keys(wallet.skins).length;} },
-  { id:"games5", icon:"🎮", name:"常客",       desc:"完成 5 局遊戲",         goal:5,    reward:60,  val:function(){return stats.games;} }
+/* ---------- 成就系統 ----------
+   階梯式系列：同系列多階，難度 簡單→普通→困難→地獄→傳說。
+   舊成就 id/目標/獎勵不變（帳號已解鎖紀錄相容），新成就以系列
+   產生器批量定義，避免手寫兩百多筆出錯。判定值一律取
+   「累計統計」或「本局即時值與歷史最佳取大」，中途達標立刻解鎖，
+   不必等結算。 */
+var ACH_CATS = [
+  { id:"intro", name:"入門" }, { id:"score", name:"分數" },
+  { id:"grow", name:"等級長度" }, { id:"combo", name:"連擊倍率" },
+  { id:"fruit", name:"果實" }, { id:"power", name:"金蘋果道具" },
+  { id:"battle", name:"AI 對戰" }, { id:"mode", name:"模式難度" },
+  { id:"build", name:"技能構築" }, { id:"shop", name:"商店收集" },
+  { id:"pack", name:"道具包" }, { id:"survive", name:"存活挑戰" },
+  { id:"meta", name:"累計成就" }
 ];
+var ACH_TIERS = [
+  { name:"簡單", color:"#4ade80", reward:30 },
+  { name:"普通", color:"#38bdf8", reward:90 },
+  { name:"困難", color:"#c084fc", reward:240 },
+  { name:"地獄", color:"#fb7185", reward:600 },
+  { name:"傳說", color:"#fbbf24", reward:1600 }
+];
+function achCatName(id){
+  for(var i=0;i<ACH_CATS.length;i++) if(ACH_CATS[i].id === id) return ACH_CATS[i].name;
+  return id;
+}
+function sVal(k){ return function(){ return stats[k] || 0; }; }
+function maskCount(n){ var c = 0; while(n){ c += n & 1; n >>= 1; } return c; }
+function ownedCount(catId){
+  var cat = shopCat(catId);
+  return Object.keys(wallet[cat.ownKey] || {}).length;
+}
+function ownedTotalCount(){
+  var n = 0;
+  SHOP_CATS.forEach(function(cat){
+    if(cat.equipKey) n += Object.keys(wallet[cat.ownKey] || {}).length;
+  });
+  return n;
+}
+function ownedLegendCount(){
+  var n = 0;
+  SHOP_CATS.forEach(function(cat){
+    if(!cat.equipKey) return;
+    cat.items().forEach(function(it){
+      if(it.rarity === "legend" && wallet[cat.ownKey][it.id]) n++;
+    });
+  });
+  return n;
+}
+var ACHIEVEMENTS = [
+  { id:"first",  cat:"intro", tier:0, icon:"🍎", name:"第一口",     desc:"吃掉第一個食物",        goal:1,    reward:20,  val:sVal("foods") },
+  { id:"food50", cat:"fruit", tier:0, icon:"🍽️", name:"胃口大開",   desc:"累計吃掉 50 個食物",    goal:50,   reward:60,  val:sVal("foods") },
+  { id:"food200",cat:"fruit", tier:1, icon:"🐍", name:"巨蟒養成",   desc:"累計吃掉 200 個食物",   goal:200,  reward:150, val:sVal("foods") },
+  { id:"combo5", cat:"combo", tier:1, icon:"🔥", name:"連擊高手",   desc:"連擊達到 ×5",          goal:5,    reward:60,  val:sVal("maxCombo") },
+  { id:"combo8", cat:"combo", tier:2, icon:"💥", name:"連擊大師",   desc:"連擊達到 ×8",          goal:8,    reward:150, val:sVal("maxCombo") },
+  { id:"gold1",  cat:"power", tier:0, icon:"🌟", name:"淘金者",     desc:"吃掉 1 顆金蘋果",       goal:1,    reward:40,  val:sVal("golds") },
+  { id:"gold5",  cat:"power", tier:1, icon:"👑", name:"金蘋果王",   desc:"累計吃掉 5 顆金蘋果",   goal:5,    reward:150, val:sVal("golds") },
+  { id:"level5", cat:"grow",  tier:0, icon:"⬆️", name:"嶄露頭角",   desc:"單局到達等級 5",        goal:5,    reward:60,  val:sVal("maxLevel") },
+  { id:"level10",cat:"grow",  tier:2, icon:"🚀", name:"登峰造極",   desc:"單局到達等級 10",       goal:10,   reward:200, val:sVal("maxLevel") },
+  { id:"kill1",  cat:"battle",tier:0, icon:"⚔️", name:"初試鋒芒",   desc:"在 AI 對戰擊敗 1 條敵蛇", goal:1,  reward:60,  val:sVal("kills") },
+  { id:"kill5",  cat:"battle",tier:1, icon:"🏴", name:"蛇王",       desc:"累計擊敗 5 條敵蛇",     goal:5,    reward:200, val:sVal("kills") },
+  { id:"score1k",cat:"score", tier:0, icon:"🎯", name:"千分俱樂部", desc:"單局分數達到 1,000",     goal:1000, reward:100,
+    val:function(){ return Math.max(stats.bestScore, G ? G.score : 0); } },
+  { id:"score3k",cat:"score", tier:1, icon:"💎", name:"傳說蛇神",   desc:"單局分數達到 3,000",     goal:3000, reward:300,
+    val:function(){ return Math.max(stats.bestScore, G ? G.score : 0); } },
+  { id:"len25",  cat:"grow",  tier:1, icon:"📏", name:"長長一條",   desc:"蛇身長度達到 25 節",    goal:25,   reward:100, val:sVal("maxLen") },
+  { id:"power10",cat:"power", tier:1, icon:"🔮", name:"道具達人",   desc:"累計使用 10 個道具",    goal:10,   reward:80,  val:sVal("powers") },
+  { id:"daily",  cat:"mode",  tier:0, icon:"📅", name:"每日達人",   desc:"完成一次每日挑戰",      goal:1,    reward:100,
+    val:function(){ return Math.max(stats.dailyWins, stats.dailyDone ? 1 : 0); } },
+  { id:"skin3",  cat:"shop",  tier:0, icon:"👗", name:"時尚蛇",     desc:"擁有 3 款皮膚",         goal:3,    reward:80,
+    val:function(){ return ownedCount("skin"); } },
+  { id:"games5", cat:"intro", tier:0, icon:"🎮", name:"常客",       desc:"完成 5 局遊戲",         goal:5,    reward:60,  val:sVal("games") }
+];
+/* 系列產生器：names/goals/tiers 等長；rewards 省略時依難度給 */
+function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewards){
+  goals.forEach(function(goal, i){
+    var tier = tiers[Math.min(i, tiers.length - 1)];
+    ACHIEVEMENTS.push({
+      id: idPrefix + "_" + goal, cat: cat, tier: tier, icon: icon,
+      name: names[Math.min(i, names.length - 1)],
+      desc: descFn(goal), goal: goal,
+      reward: rewards ? rewards[Math.min(i, rewards.length - 1)]
+                      : ACH_TIERS[tier].reward,
+      val: valFn
+    });
+  });
+}
+(function buildAchievements(){
+  var runScore = function(){ return Math.max(stats.bestScore, G ? G.score : 0); };
+  /* 入門 / 累計局數 */
+  achSeries("intro","🎮","games",["初來乍到","熟門熟路","老玩家","資深蛇手","傳說常客"],
+    function(g){ return "完成 " + fmtNum(g) + " 局遊戲"; },
+    [1,10,25,100,250],[0,0,1,2,4],sVal("games"));
+  achSeries("intro","⬆️","levelups",["升級新手","升級達人","升級宗師"],
+    function(g){ return "累計升級 " + fmtNum(g) + " 次"; },
+    [5,50,200],[0,1,3],sVal("levelUps"));
+  /* 分數 */
+  achSeries("score","🎯","score",["小試身手","五千分","萬分俱樂部","五萬分","十萬分","二十五萬分"],
+    function(g){ return "單局分數達到 " + fmtNum(g); },
+    [500,5000,10000,50000,100000,250000],[0,1,1,2,3,4],runScore,
+    [25,120,240,700,1800,5000]);
+  achSeries("score","🧮","totalscore",["累計五千","累計兩萬五","累計十萬","累計兩百萬"],
+    function(g){ return "累計得分達到 " + fmtNum(g); },
+    [5000,25000,100000,2000000],[0,1,2,4],sVal("totalScore"));
+  achSeries("score","🍽️","foodsrun",["單局吃 25 顆","單局吃 50 顆","單局吃 100 顆"],
+    function(g){ return "單局吃掉 " + g + " 個食物"; },
+    [25,50,100],[0,1,3],
+    function(){ return Math.max(stats.foodsRunBest, G ? G.foodsEaten : 0); });
+  /* 等級 / 長度 */
+  achSeries("grow","⬆️","level",["等級 3","等級 7","等級 15","等級 20","等級 30"],
+    function(g){ return "單局到達等級 " + g; },
+    [3,7,15,20,30],[0,1,2,3,4],sVal("maxLevel"),
+    [25,90,400,1000,3000]);
+  achSeries("grow","📏","len",["初具規模","長蛇陣","巨蟒","超級巨蟒","盤踞全場"],
+    function(g){ return "蛇身長度達到 " + g + " 節"; },
+    [15,35,50,100,150],[0,1,2,3,4],sVal("maxLen"),
+    [30,120,300,900,2600]);
+  /* 連擊 / 倍率 */
+  achSeries("combo","🔥","combo",["連擊 ×3","連擊 ×6","連擊 ×9","連擊封頂","連擊大師進化"],
+    function(g){ return "連擊達到 ×" + g + (g === 12 ? "（需連擊大師進化）" : ""); },
+    [3,6,9,10,12],[0,1,2,3,4],sVal("maxCombo"),
+    [25,90,300,700,1800]);
+  achSeries("combo","⭐","mult",["倍率 ×3","倍率 ×5","倍率 ×8","倍率 ×12","倍率封頂"],
+    function(g){ return "總得分倍率達到 ×" + g; },
+    [3,5,8,12,20],[0,1,2,3,4],
+    function(){ return (stats.bestMult10 || 0) / 10; },
+    [30,100,300,800,2200]);
+  achSeries("combo","🧱","caphits",["觸及倍率上限"],
+    function(g){ return "得分時總倍率觸及 ×20 上限 " + g + " 次"; },
+    [1],[2],sVal("capHits"));
+  /* 果實累計 */
+  achSeries("fruit","🍎","foods",["吃十顆","小吃貨","大胃王","果實清道夫","萬果之王"],
+    function(g){ return "累計吃掉 " + fmtNum(g) + " 個食物"; },
+    [10,100,500,2500,10000],[0,1,2,3,4],sVal("foods"));
+  var fruitIcons = { apple:"🍎", cherry:"🍒", banana:"🍌", grape:"🍇", lemon:"🍋",
+    watermelon:"🍉", berry:"🫐", chili:"🌶️", star:"⭐", mushroom:"🍄" };
+  var fruitGoals = { apple:[25,200], cherry:[25,150], banana:[15,100], grape:[15,100],
+    lemon:[15,100], watermelon:[8,60], berry:[10,80], chili:[10,80],
+    star:[1,20], mushroom:[1,40] };
+  Object.keys(fruitGoals).forEach(function(kind){
+    var nm = FRUITS[kind].name;
+    achSeries("fruit", fruitIcons[kind], "fruit_" + kind,
+      [nm + "愛好者", nm + "大師"],
+      function(g){ return "累計吃掉 " + g + " 顆" + nm +
+        (kind === "mushroom" ? "（含毒抗狀態）" : ""); },
+      fruitGoals[kind], kind === "star" ? [1,3] : [0,2],
+      sVal("fruit_" + kind));
+  });
+  achSeries("fruit","🧺","fruitkinds",["嘗鮮三種","果實收藏家","全果實圖鑑"],
+    function(g){ return "吃過 " + g + " 種不同果實"; },
+    [3,6,10],[0,1,2],
+    function(){ return maskCount(stats.fruitKindMask || 0); });
+  achSeries("fruit","✨","orbs",["光點收集者","光點大戶"],
+    function(g){ return "累計吃掉 " + g + " 顆食物光點"; },
+    [10,100],[0,2],sVal("orbs"));
+  achSeries("fruit","🧲","magneteats",["磁吸初體驗","磁吸達人","黑洞本洞"],
+    function(g){ return "靠磁吸吸收 " + g + " 顆果實／金蘋果"; },
+    [5,25,100],[0,1,3],sVal("magnetEats"));
+  /* 金蘋果 / 道具 */
+  achSeries("power","🌟","golds",["金蘋果獵手","金蘋果收藏家","金蘋果富翁","金蘋果傳說"],
+    function(g){ return "累計吃掉 " + g + " 顆金蘋果"; },
+    [3,10,25,100],[0,1,2,4],sVal("golds"));
+  achSeries("power","🌟","goldsrun",["單局雙金","單局三金","單局五金"],
+    function(g){ return "單局吃掉 " + g + " 顆金蘋果"; },
+    [2,3,5],[1,2,4],
+    function(){ return Math.max(stats.goldsRunBest, G ? (G.goldsRun || 0) : 0); });
+  achSeries("power","🔮","powers",["第一次道具","道具常客","道具專家","道具大師","道具傳說"],
+    function(g){ return "累計使用 " + g + " 個場上道具"; },
+    [1,5,25,100,250],[0,0,1,3,4],sVal("powers"));
+  var powerNames = { shield:"護盾", ghost:"幽靈穿牆", slow:"慢動作", double:"雙倍分",
+    magnet:"磁吸", cut:"縮短", life:"加命" };
+  Object.keys(powerNames).forEach(function(pid){
+    achSeries("power","🎁","power_" + pid,[powerNames[pid] + "愛用者"],
+      function(g){ return "累計拾取「" + powerNames[pid] + "」道具 " + g + " 次"; },
+      [10],[1],sVal("power_" + pid));
+  });
+  achSeries("power","🎁","powerkinds",["道具多面手","全道具圖鑑"],
+    function(g){ return "拾取過 " + g + " 種不同道具"; },
+    [3,7],[0,1],
+    function(){ return maskCount(stats.powerKindMask || 0); });
+  /* AI 對戰 */
+  achSeries("battle","⚔️","kills",["敵蛇剋星","十連斬","二十五斬","百蛇斬"],
+    function(g){ return "累計擊敗 " + g + " 條敵蛇"; },
+    [3,10,25,100],[0,1,2,4],sVal("kills"));
+  achSeries("battle","🏴","killsrun",["單局雙殺","單局三殺","單局五殺","單局八殺","單局十三殺"],
+    function(g){ return "單局擊敗 " + g + " 條敵蛇"; },
+    [2,3,5,8,13],[0,1,2,3,4],
+    function(){ return Math.max(stats.killsRunBest, G ? G.kills : 0); },
+    [40,120,350,900,2400]);
+  achSeries("battle","💀","killchain",["雙殺連鎖","三連殺","四連殺","勢不可擋"],
+    function(g){ return "9 秒內連續擊敗 " + g + " 條敵蛇"; },
+    [2,3,4,5],[0,1,3,4],sVal("killChainBest"));
+  achSeries("battle","💨","boostorbs",["加速消耗"],
+    function(g){ return "AI 對戰加速掉落 " + g + " 顆光點"; },
+    [10],[0],sVal("boostOrbs"));
+  /* 模式 / 難度 */
+  Object.keys(MODES).forEach(function(m){
+    achSeries("mode","🗺️","mode_" + m,[MODES[m] + "初體驗", MODES[m] + "常客"],
+      function(g){ return "完成 " + g + " 局" + MODES[m] + "模式"; },
+      [1,10],[0,1],sVal("games_mode_" + m));
+  });
+  Object.keys(DIFFS).forEach(function(d){
+    achSeries("mode","🎚️","diff_" + d,[DIFFS[d].name + "挑戰者"],
+      function(g){ return "完成 " + g + " 局" + DIFFS[d].name + "難度"; },
+      [5],[d === "hell" ? 2 : d === "hard" ? 1 : 0],sVal("games_diff_" + d));
+  });
+  achSeries("mode","😈","hellscore",["地獄入門","地獄高手","地獄之王","地獄傳說"],
+    function(g){ return "地獄難度單局分數達到 " + fmtNum(g); },
+    [5000,20000,50000,100000],[1,2,3,4],sVal("best_diff_hell"),
+    [150,500,1400,3600]);
+  achSeries("mode","🔥","hardscore",["困難高手","困難之王"],
+    function(g){ return "困難難度單局分數達到 " + fmtNum(g); },
+    [20000,50000],[2,3],sVal("best_diff_hard"));
+  achSeries("mode","📅","dailywins",["每日三連","每日一週","每日半月","每日滿月"],
+    function(g){ return "完成每日挑戰 " + g + " 次"; },
+    [3,7,15,30],[0,1,2,4],
+    function(){ return Math.max(stats.dailyWins, stats.dailyDone ? 1 : 0); });
+  achSeries("mode","📅","dailyscore",["每日千分","每日三千","每日萬分"],
+    function(g){ return "每日挑戰單局分數達到 " + fmtNum(g); },
+    [1000,3000,10000],[0,1,3],sVal("best_daily"));
+  achSeries("mode","⭕","shrinkinset",["毒圈收縮","毒圈壓迫","最小安全區"],
+    function(g){ return "縮圈模式撐到安全區內縮 " + g + " 格"; },
+    [3,6,8],[0,2,3],sVal("shrinkInsetBest"));
+  /* 技能構築 */
+  achSeries("build","🃏","skills",["選卡新手","選卡達人","構築大師"],
+    function(g){ return "累計選擇 " + g + " 張升級技能卡"; },
+    [1,25,150],[0,1,3],sVal("skillsPicked"));
+  achSeries("build","⚖️","trades",["第一次交易","交易老手","與魔鬼交易"],
+    function(g){ return "累計選擇 " + g + " 張交易卡"; },
+    [1,5,20],[0,1,3],sVal("tradesPicked"));
+  achSeries("build","🧬","fusions",["第一次融合","融合達人"],
+    function(g){ return "累計達成 " + g + " 次技能融合"; },
+    [1,10],[1,3],sVal("fusionsGot"));
+  achSeries("build","🧬","fusionkinds",["融合收藏家","全融合圖鑑"],
+    function(g){ return "達成過 " + g + " 種不同融合"; },
+    [3,10],[1,4],
+    function(){ return maskCount(stats.fusionMask || 0); });
+  achSeries("build","⬆","evos",["第一次進化","進化達人"],
+    function(g){ return "累計達成 " + g + " 次技能進化"; },
+    [1,10],[1,3],sVal("evosGot"));
+  achSeries("build","⬆","evokinds",["進化收藏家","全進化圖鑑"],
+    function(g){ return "達成過 " + g + " 種不同進化"; },
+    [3,9],[1,4],
+    function(){ return maskCount(stats.evoMask || 0); });
+  achSeries("build","🧬","fusionsrun",["雙融合構築","三融合構築"],
+    function(g){ return "單局同時擁有 " + g + " 種融合"; },
+    [2,3],[2,4],
+    function(){ return Math.max(stats.fusionsRunBest,
+      G ? Object.keys(G.fusions).length : 0); });
+  achSeries("build","⬆","evosrun",["雙進化構築","三進化構築"],
+    function(g){ return "單局同時擁有 " + g + " 種進化"; },
+    [2,3],[2,4],
+    function(){ return Math.max(stats.evosRunBest,
+      G ? Object.keys(G.evolutions).length : 0); });
+  /* 商店收集 */
+  achSeries("shop","🛒","owned",["收藏起步","收藏家","大收藏家","全收集"],
+    function(g){ return "擁有 " + g + " 件商店造型商品（皮膚／主題／蛇頭／拖尾／果實包／頭銜）"; },
+    [5,20,50,89],[0,1,3,4],ownedTotalCount,
+    [40,200,900,4000]);
+  var shopSeries = [
+    ["skin","🐍","皮膚",[10,26]], ["theme","🎨","主題",[8,15]],
+    ["head","🎩","蛇頭",[8,17]], ["trail","💨","拖尾",[7,13]],
+    ["fruit","🍎","果實包",[6,9]], ["title","🏷️","頭銜",[6,9]]
+  ];
+  shopSeries.forEach(function(cfg){
+    achSeries("shop",cfg[1],"own_" + cfg[0],
+      [cfg[2] + "收藏家", cfg[2] + "全收集"],
+      function(g){ return "擁有 " + g + " 款" + cfg[2]; },
+      cfg[3],[1,4],
+      (function(cid){ return function(){ return ownedCount(cid); }; })(cfg[0]));
+  });
+  achSeries("shop","👑","legendowned",["第一件傳說","傳說收藏家","傳說全收集"],
+    function(g){ return "擁有 " + g + " 件傳說級商品"; },
+    [1,8,22],[1,3,4],ownedLegendCount,[150,900,4000]);
+  achSeries("shop","🛍️","spent",["小額消費","大手筆","揮金如土"],
+    function(g){ return "在商店累計消費 " + fmtNum(g) + " 金幣"; },
+    [1000,20000,150000],[0,2,4],sVal("coinsSpent"));
+  achSeries("shop","💰","held",["小有積蓄","金幣大戶","富可敵國"],
+    function(g){ return "同時持有 " + fmtNum(g) + " 金幣"; },
+    [1000,20000,200000],[0,2,4],
+    function(){ return Math.max(stats.coinsHeldBest || 0, wallet.coins); });
+  achSeries("shop","🪙","earned",["賺錢新手","賺錢達人","印鈔機"],
+    function(g){ return "累計賺得 " + fmtNum(g) + " 金幣"; },
+    [1000,20000,200000],[0,2,4],sVal("coinsEarnedTotal"));
+  /* 道具包 */
+  achSeries("pack","🎒","packsused",["第一次道具包","道具包常客","道具包大戶","道具包傳說"],
+    function(g){ return "開局自動使用 " + g + " 個道具包"; },
+    [1,10,50,200],[0,1,3,4],sVal("packsUsed"));
+  achSeries("pack","🎁","bundles",["第一次組合包","組合包達人"],
+    function(g){ return "開局使用 " + g + " 個組合包"; },
+    [1,20],[0,2],sVal("bundlesUsed"));
+  achSeries("pack","🎒","packsrun",["三包齊開","五包齊開","全副武裝"],
+    function(g){ return "單局開局同時使用 " + g + " 種道具包"; },
+    [3,5,8],[0,1,3],
+    function(){ return Math.max(stats.packsRunBest, G ? (G.packsUsedRun || 0) : 0); });
+  /* 存活挑戰 */
+  achSeries("survive","⏱️","survive",["存活一分鐘","存活三分鐘","存活五分鐘","存活十五分鐘"],
+    function(g){ return "單局存活 " + (g / 60) + " 分鐘"; },
+    [60,180,300,900],[0,1,2,4],
+    function(){ return Math.max(stats.bestTimeSec,
+      G ? Math.floor(G.elapsed / 1000) : 0); },
+    [40,150,450,2600]);
+  achSeries("survive","🕰️","totaltime",["累計十分鐘","累計一小時","累計三小時"],
+    function(g){ return "累計遊玩 " + (g / 60) + " 分鐘"; },
+    [600,3600,10800],[0,1,3],sVal("totalTimeSec"));
+  achSeries("survive","🛡️","shieldblocks",["護盾救命","護盾達人"],
+    function(g){ return "護盾擋下致命撞擊 " + g + " 次"; },
+    [1,25],[0,2],sVal("shieldBlocks"));
+  achSeries("survive","⚡","grace",["驚險閃避","閃避大師"],
+    function(g){ return "寬限期內轉向閃避成功 " + g + " 次"; },
+    [1,25],[0,2],sVal("graceEscapes"));
+  achSeries("survive","❤️","respawns",["死裡逃生","不死之身"],
+    function(g){ return "損失生命後重生 " + g + " 次"; },
+    [1,25],[0,2],sVal("respawns"));
+  achSeries("survive","✨","nodeath",["完美一局","完美傳說"],
+    function(g){ return "單局不損失生命且分數達到 " + fmtNum(g); },
+    [5000,50000],[1,4],sVal("noDeathBestScore"));
+  /* 累計成就（meta） */
+  achSeries("meta","🏆","achcount",["成就獵人","成就達人","成就大師","成就傳說"],
+    function(g){ return "累計解鎖 " + g + " 個成就"; },
+    [10,50,120,200],[0,1,3,4],
+    function(){ return Object.keys(achDone).length; },
+    [60,300,1200,4000]);
+})();
 var achDone = {};
 
 /* ---------- 帳號長期記錄（ID + 自訂 4 位數密碼） ----------
@@ -1733,9 +2076,9 @@ function normalizeAccountData(data){
     if(d.achDone[a.id]) out.achDone[a.id] = true;
   });
   var st = (d.stats && typeof d.stats === "object") ? d.stats : {};
-  ["foods","golds","maxCombo","maxLevel","kills","games",
-   "bestScore","powers","maxLen"].forEach(function(k){
-    out.stats[k] = Math.max(0, numOr(st[k], 0));
+  out.stats = defaultStats();
+  STAT_KEYS.forEach(function(k){
+    out.stats[k] = Math.max(out.stats[k] || 0, numOr(st[k], 0));
   });
   out.stats.dailyDone = !!st.dailyDone;
   SHOP_CATS.forEach(function(cat){
@@ -1804,11 +2147,11 @@ function applyAccountData(data){
   achDone = {};
   if(data.achDone) ACHIEVEMENTS.forEach(function(a){ if(data.achDone[a.id]) achDone[a.id] = true; });
   var st = (data.stats && typeof data.stats === "object") ? data.stats : {};
-  stats = { foods:Math.max(0,numOr(st.foods,0)), golds:Math.max(0,numOr(st.golds,0)),
-            maxCombo:Math.max(1,numOr(st.maxCombo,1)), maxLevel:Math.max(1,numOr(st.maxLevel,1)),
-            kills:Math.max(0,numOr(st.kills,0)), games:Math.max(0,numOr(st.games,0)),
-            bestScore:Math.max(0,numOr(st.bestScore,0)), powers:Math.max(0,numOr(st.powers,0)),
-            maxLen:Math.max(0,numOr(st.maxLen,0)), dailyDone:!!st.dailyDone };
+  stats = defaultStats();
+  STAT_KEYS.forEach(function(k){
+    stats[k] = Math.max(stats[k] || 0, numOr(st[k], 0));
+  });
+  stats.dailyDone = !!st.dailyDone;
   if(data.daily && data.daily.date === daily.date) daily.done = !!data.daily.done;
   else daily.done = false;
   applyTheme();
@@ -1876,6 +2219,8 @@ function loginAccount(name, pin){
          之後無變更不保存，有變更才帶 baseRev 保存 */
       applyAccountData(data);
       account.savedSnapshot = accountSnapshot();
+      /* 新成就上線後，舊帳號已達標的成就登入即補發（achDone 已含的不重複） */
+      checkAchievements();
       toast("✓ 已登入：" + name + "，帳號資料已載入（🪙 " +
             fmtNum(wallet.coins) + "）", 3000);
     } else {
@@ -2017,6 +2362,10 @@ var trailAcc = 0;   /* 拖尾發射累加器（顆）：以每秒速率連續發
 var playerPtsPool = [];
 var shake = 0, lastTs = 0, acc = 0, toastTimer = null, bannerTimer = null;
 var boosting = false, pauseStamp = 0, choiceStamp = 0, pendingChoices = [], aiAcc = 0, deathStamp = 0, aiTurn = 0;
+/* 插值相位：玩家與 AI 各自獨立（步進節奏不同，共用 alpha 會讓 AI
+   位置隨玩家步進來回跳＝閃爍抖動）。非遊玩狀態凍結上次相位，
+   暫停/選技能/緩衝/寬限不跳格；步進間隔改變時等比縮放累加器保相位。 */
+var renderAlpha = 1, renderAiAlpha = 1, lastTickMs = 0, lastAiTickMs = 0;
 var bufferStart = 0, bufferUntil = 0, bufferLastCount = 0, pauseFrom = "playing";
 var pendingDaily = false; /* 已選擇每日挑戰、等玩家按開始才開局 */
 var BUFFER_MS = 3000;
@@ -2224,10 +2573,11 @@ function updateFx(){
   if(G) $("fxMagnet").title = "磁吸範圍（格，上限 " + MAGNET_MAX_RANGE +
     "），同時吸取上限依等級 2/3/4 顆，貼到蛇身才吸收" +
     (G.evolutions.evo_magnet ? " · 黑洞：同時吸道具與食物光點" : "");
-  toggleFx("fxGhost","fxGhostBar", G && G.ghostUntil > t, G ? (G.ghostUntil - t)/5000 : 0);
-  toggleFx("fxSlow","fxSlowBar", G && G.slowUntil > t, G ? (G.slowUntil - t)/6000 : 0);
-  toggleFx("fxDouble","fxDoubleBar", G && G.doubleUntil > t, G ? (G.doubleUntil - t)/(G.mods.doubleTime) : 0);
-  toggleFx("fxMagnet","fxMagnetBar", G && G.magnetUntil > t, G ? (G.magnetUntil - t)/(G.mods.magnetTime) : 0);
+  var fxT = (G && G.fxTotal) || {};
+  toggleFx("fxGhost","fxGhostBar", G && G.ghostUntil > t, G ? (G.ghostUntil - t)/(fxT.ghost || 5000) : 0);
+  toggleFx("fxSlow","fxSlowBar", G && G.slowUntil > t, G ? (G.slowUntil - t)/(fxT.slow || 6000) : 0);
+  toggleFx("fxDouble","fxDoubleBar", G && G.doubleUntil > t, G ? (G.doubleUntil - t)/(fxT.double || G.mods.doubleTime) : 0);
+  toggleFx("fxMagnet","fxMagnetBar", G && G.magnetUntil > t, G ? (G.magnetUntil - t)/(fxT.magnet || G.mods.magnetTime) : 0);
   var zoneOn = !!(G && settings.mode === "shrink" && !G.daily && (state==="playing"||state==="paused"||state==="choice"||state==="buffer"));
   $("fxZone").classList.toggle("show", zoneOn);
   if(zoneOn && G){
@@ -2283,24 +2633,60 @@ function earnCoins(n, why){
   var v = Math.round(n * mult);
   if(v <= 0) return 0;
   wallet.coins += v;
+  stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + v;
+  if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
   if(why) toast("🪙 +" + v + " 金幣（" + why + "）");
   updateHUD();
   scheduleAccountSave();
   return v;
 }
+/* 時效效果統一「相加延長」：開局道具包、場上道具、技能/融合/進化
+   啟動同一效果時，剩餘秒數一律疊加，不取最大值——否則道具包給的
+   長磁吸/幽靈/慢動作還在時，撿到同種道具或選技能啟動會被 max 吃掉，
+   等於白撿。fxTotal 記本次總時長，狀態晶片進度條才不會永遠滿格。 */
+function extendTimed(key, untilKey, durMs){
+  var t = now();
+  G[untilKey] = Math.max(t, G[untilKey] || 0) + durMs;
+  if(G.fxTotal) G.fxTotal[key] = G[untilKey] - t;
+  return G[untilKey] - t;
+}
+/* 啟動型效果：未啟動給滿 minDur，已啟動再延長 addDur（雙倍分技能用） */
+function extendAtLeast(key, untilKey, minDurMs, addDurMs){
+  var t = now(), remain = Math.max(0, (G[untilKey] || 0) - t);
+  G[untilKey] = t + Math.max(minDurMs, remain + addDurMs);
+  if(G.fxTotal) G.fxTotal[key] = G[untilKey] - t;
+  return G[untilKey] - t;
+}
+/* 護盾加層（上限 MAX_SHIELD）：回傳溢出層數，呼叫端轉金幣不浪費 */
+function addShieldCharges(n){
+  var before = G.shieldCharges;
+  G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + n);
+  return n - (G.shieldCharges - before);
+}
 function checkAchievements(){
-  var unlocked = false;
+  var unlocked = [], rewardSum = 0;
   ACHIEVEMENTS.forEach(function(a){
     if(achDone[a.id]) return;
     if(a.val() >= a.goal){
-      achDone[a.id] = true; unlocked = true;
+      achDone[a.id] = true;
+      unlocked.push(a);
+      rewardSum += a.reward;
       wallet.coins += a.reward;
-      SFX.coin();
-      toast("🏆 成就解鎖「" + a.name + "」🪙 +" + a.reward, 2800);
-      updateHUD();
     }
   });
-  if(unlocked) scheduleAccountSave();
+  if(!unlocked.length) return;
+  stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + rewardSum;
+  if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
+  SFX.coin();
+  /* 一次解鎖多個（登入補發/階梯連跳）合併一則通知，不洗版也不被佇列丟棄 */
+  if(unlocked.length === 1)
+    toast("🏆 成就解鎖「" + unlocked[0].name + "」🪙 +" + unlocked[0].reward, 2800);
+  else
+    toast("🏆 解鎖 " + unlocked.length + " 個成就：「" +
+      unlocked.slice(0, 3).map(function(a){ return a.name; }).join("」「") +
+      "」" + (unlocked.length > 3 ? "等" : "") + " 🪙 +" + fmtNum(rewardSum), 3000);
+  updateHUD();
+  scheduleAccountSave();
 }
 
 /* ---------- 棋盤生成 ---------- */
@@ -2621,6 +3007,8 @@ function newGame(isDaily){
     nextGoldAt: now() + 9000 + rand()*6000,
     nextPowerAt: now() + 5500 + rand()*4500,
     boostAcc:0, coinsEarned:0, foodReadyAt:0, magnetAcc:0, magnetTargets:[],
+    goldsRun:0, orbsRun:0, deathsRun:0, packsUsedRun:0,
+    fxTotal:{ ghost:5000, slow:6000, double:10000, magnet:5000 },
     mods:{ magnetRange:3, magnetTime:5000, comboTime:COMBO_BASE_MS, extraFood:0,
            coinMult:1, calmMult:1, scoreMult:1, doubleMult:2, doubleTime:10000,
            /* 交易卡代價/收益狀態（本局永久，newGame 重置） */
@@ -2743,32 +3131,64 @@ function startGame(isDaily){
   }
   beginGame(isDaily);
 }
-/* 開局道具包：每種有庫存就自動使用 1 個，效果疊加 */
+/* 開局道具包：每種有庫存就自動使用 1 個，效果疊加。
+   交叉防浪費：護盾（上限 2）/生命（上限 lifeCap）/連擊時間（上限 8 秒）/
+   寬限（上限 0.35 秒）已被前面道具包堆滿時——整包效果全被封頂就
+   不消耗、保留到下一局；部分溢出（組合包其他效果有用）溢出部分
+   轉金幣補償，不讓玩家買的包白白消失。時效型一律相加（extendTimed）。 */
 function applyStartPacks(){
-  var used = [];
+  var used = [], kept = [], converted = 0;
   PACK_SHOP.forEach(function(pk){
     if(!(wallet.packs[pk.id] > 0)) return;
+    var fx = pk.fx, useful = false;
+    if(fx.shield && G.shieldCharges < MAX_SHIELD) useful = true;
+    if(fx.life && G.lives < G.mods.lifeCap) useful = true;
+    if(fx.comboSec && G.mods.comboTime < COMBO_MAX_MS) useful = true;
+    if(fx.graceMs && G.mods.graceMs < 350) useful = true;
+    if(fx.magnetSec || fx.doubleSec || fx.ghostSec || fx.slowSec ||
+       fx.coinPct || fx.scorePct) useful = true;
+    if(!useful){ kept.push(pk.icon + pk.name); return; }
     wallet.packs[pk.id]--;
     if(!wallet.packs[pk.id]) delete wallet.packs[pk.id];
-    if(pk.fx.shield) G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + pk.fx.shield);
-    if(pk.fx.life) G.lives = Math.min(G.mods.lifeCap, G.lives + pk.fx.life);
-    /* 時效型效果相加不取最大：道具包開局自動全用，玩家不能留到下一局，
-       若取最大，同時持有磁吸包＋財富包＋全能包＋神級包只剩最長的 20 秒，
-       其餘三包的磁吸秒數直接浪費（護盾/生命受上限封頂是明示規則，不在此列） */
-    if(pk.fx.magnetSec) G.magnetUntil = Math.max(now(), G.magnetUntil) + pk.fx.magnetSec*1000;
-    if(pk.fx.doubleSec) G.doubleUntil = Math.max(now(), G.doubleUntil) + pk.fx.doubleSec*1000;
-    if(pk.fx.ghostSec) G.ghostUntil = Math.max(now(), G.ghostUntil) + pk.fx.ghostSec*1000;
-    if(pk.fx.slowSec) G.slowUntil = Math.max(now(), G.slowUntil) + pk.fx.slowSec*1000;
-    if(pk.fx.comboSec) G.mods.comboTime = Math.min(COMBO_MAX_MS, G.mods.comboTime + pk.fx.comboSec*1000);
-    if(pk.fx.coinPct) G.mods.coinMult += pk.fx.coinPct/100;
-    if(pk.fx.scorePct) G.mods.scoreMult += pk.fx.scorePct/100;
-    if(pk.fx.graceMs) G.mods.graceMs = Math.min(350, G.mods.graceMs + pk.fx.graceMs);
+    if(fx.shield) converted += addShieldCharges(fx.shield) * 100;
+    if(fx.life){
+      var lifeAdd = Math.min(fx.life, G.mods.lifeCap - G.lives);
+      G.lives += lifeAdd;
+      converted += (fx.life - lifeAdd) * 300;
+    }
+    if(fx.magnetSec) extendTimed("magnet", "magnetUntil", fx.magnetSec*1000);
+    if(fx.doubleSec) extendTimed("double", "doubleUntil", fx.doubleSec*1000);
+    if(fx.ghostSec) extendTimed("ghost", "ghostUntil", fx.ghostSec*1000);
+    if(fx.slowSec) extendTimed("slow", "slowUntil", fx.slowSec*1000);
+    if(fx.comboSec){
+      var comboAdd = Math.min(fx.comboSec*1000, COMBO_MAX_MS - G.mods.comboTime);
+      G.mods.comboTime += comboAdd;
+      converted += Math.round((fx.comboSec*1000 - comboAdd) / 1000) * 50;
+    }
+    if(fx.coinPct) G.mods.coinMult += fx.coinPct/100;
+    if(fx.scorePct) G.mods.scoreMult += fx.scorePct/100;
+    if(fx.graceMs){
+      var graceAdd = Math.min(fx.graceMs, 350 - G.mods.graceMs);
+      G.mods.graceMs += graceAdd;
+      converted += Math.round((fx.graceMs - graceAdd) * 0.67);
+    }
     used.push(pk.icon + pk.name);
+    stats.packsUsed++;
+    if(pk.bundle) stats.bundlesUsed++;
+    G.packsUsedRun++;
   });
-  if(used.length){
-    toast("🎒 開局道具包：" + used.join("、") + " 已使用", 3000);
+  if(converted > 0){
+    wallet.coins += converted;
+    G.coinsEarned += converted;
+    stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + converted;
+  }
+  if(used.length || kept.length){
+    toast("🎒 開局道具包：" + (used.length ? used.join("、") + " 已使用" : "無") +
+      (converted > 0 ? " · 溢出轉 🪙" + converted : "") +
+      (kept.length ? " · 已達上限保留：" + kept.join("、") : ""), 3400);
     updateHUD();
     scheduleAccountSave(300);
+    if(used.length) checkAchievements();
   }
 }
 function beginGame(isDaily){
@@ -2779,7 +3199,9 @@ function beginGame(isDaily){
   applyStartPacks();
   /* 開局 2 秒無敵緩衝（同重生）：迷宮牆離出生點近，先給玩家反應轉向的時間 */
   G.invulnUntil = now() + 2000;
-  state = "playing"; acc = 0; particles = []; floaters = []; trailAcc = 0; shake = 0; boosting = false;
+  state = "playing"; acc = 0; aiAcc = 0; renderAlpha = 0; renderAiAlpha = 0;
+  lastTickMs = 0; lastAiTickMs = 0;
+  particles = []; floaters = []; trailAcc = 0; shake = 0; boosting = false;
   showOverlay(null);
   if(isDaily)
     toast("📅 每日挑戰 " + daily.date + "：目標 " + daily.target + " 分，獎勵 🪙" + daily.reward, 3000);
@@ -2832,7 +3254,7 @@ function resumeGame(){
     bufferStart += shift; bufferUntil += shift;
     state = "buffer";
   } else state = "playing";
-  acc = 0;
+  /* acc/aiAcc 保留：暫停前插值到哪，恢復就從哪繼續，不跳回上一格 */
   showOverlay(null);
   if(state === "buffer") updateBufferCount(now());
 }
@@ -2843,7 +3265,6 @@ function startBuffer(){
   bufferStart = now();
   bufferUntil = bufferStart + BUFFER_MS;
   bufferLastCount = 0;
-  acc = 0;
   showOverlay(null);
   updateBufferCount(bufferStart);
 }
@@ -2860,7 +3281,7 @@ function updateBufferCount(t){
 }
 function endBuffer(){
   shiftTimers(BUFFER_MS); /* 緩衝期間凍結的計時整體往後延 */
-  state = "playing"; acc = 0;
+  state = "playing"; /* acc 保留，插值相位接續選技能前 */
   showOverlay(null);
   tone(990, .14, "sine", .16, 0, 1320);
   toast("出發！", 700);
@@ -2878,6 +3299,36 @@ function gameOver(){
   SFX.over();
   stats.games++;
   if(G.score > stats.bestScore) stats.bestScore = G.score;
+  /* 本局成績彙總進累計統計（成就判定來源） */
+  var runSec = Math.floor(G.elapsed / 1000);
+  stats.totalTimeSec = (stats.totalTimeSec || 0) + runSec;
+  if(runSec > (stats.bestTimeSec || 0)) stats.bestTimeSec = runSec;
+  if(G.foodsEaten > (stats.foodsRunBest || 0)) stats.foodsRunBest = G.foodsEaten;
+  if((G.goldsRun || 0) > (stats.goldsRunBest || 0)) stats.goldsRunBest = G.goldsRun;
+  if(G.kills > (stats.killsRunBest || 0)) stats.killsRunBest = G.kills;
+  var fuseRun = Object.keys(G.fusions).length, evoRun = Object.keys(G.evolutions).length;
+  if(fuseRun > (stats.fusionsRunBest || 0)) stats.fusionsRunBest = fuseRun;
+  if(evoRun > (stats.evosRunBest || 0)) stats.evosRunBest = evoRun;
+  if((G.packsUsedRun || 0) > (stats.packsRunBest || 0))
+    stats.packsRunBest = G.packsUsedRun;
+  if(G.zoneInset > (stats.shrinkInsetBest || 0))
+    stats.shrinkInsetBest = G.zoneInset;
+  if(!(G.deathsRun > 0) && G.score > (stats.noDeathBestScore || 0))
+    stats.noDeathBestScore = G.score;
+  if(G.daily){
+    stats.dailyGames++;
+    if(G.score > (stats.best_daily || 0)) stats.best_daily = G.score;
+    if(G.score >= daily.target) stats.dailyWins++;
+  } else {
+    stats["games_mode_" + settings.mode] =
+      (stats["games_mode_" + settings.mode] || 0) + 1;
+    if(G.score > (stats["best_mode_" + settings.mode] || 0))
+      stats["best_mode_" + settings.mode] = G.score;
+    stats["games_diff_" + settings.diff] =
+      (stats["games_diff_" + settings.diff] || 0) + 1;
+    if(G.score > (stats["best_diff_" + settings.diff] || 0))
+      stats["best_diff_" + settings.diff] = G.score;
+  }
   var isBest = G.score > 0 && G.score > G.bestAtStart;
   var bonus = Math.floor(G.score / 50);
   var gotBonus = bonus > 0 ? earnCoins(bonus) : 0;
@@ -2904,6 +3355,7 @@ function gameOver(){
   if(G.daily && !daily.done && G.score >= daily.target){
     daily.done = true; stats.dailyDone = true;
     wallet.coins += daily.reward; G.coinsEarned += daily.reward;
+    stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + daily.reward;
     banner("每日挑戰完成！", "🪙 +" + daily.reward + " 金幣");
     SFX.buy();
   }
@@ -2993,7 +3445,11 @@ function tickMs(){
      （間隔 ×1/0.75）、第 2 張 -34%、之後遞減、上限 -50%。
      等級加速（上限 +200%）先算完才乘減速，高等也完整生效、不被稀釋。 */
   ms /= G.mods.calmMult;
-  return ms;
+  /* 交叉疊加上下限：狂暴×磁力過載×辣椒×加速全疊時原本可低到
+     14ms/格（73 格/秒，幀率跟不上、插值必抖）；慢動作×檸檬×烏龜
+     ×不動如山×疾風步全疊時可慢到 700ms/格近乎凍結、連擊必斷。
+     最終間隔夾在 36–400ms，疊加仍有感但不失控。 */
+  return Math.max(36, Math.min(400, ms));
 }
 /* 目前永久因素下的每格間隔（不含辣椒/檸檬/慢動作/加速等暫時效果），
    給烏龜晶片與卡面顯示實際數字。 */
@@ -3012,7 +3468,7 @@ function honeyCooldownMs(){
 function aiTickMs(){
   var ms = DIFFS[settings.diff].tick / levelSpeedMult(G.level);
   if(now() < G.slowUntil) ms *= 1.75;
-  return Math.max(36, ms);
+  return Math.max(36, Math.min(400, ms));
 }
 function canBoost(){
   return !(settings.mode === "battle" && !G.daily && G.snake.length <= 6);
@@ -3032,7 +3488,13 @@ function rawScoreMult(t){
 function totalScoreMult(t){ return Math.min(MAX_SCORE_MULT, rawScoreMult(t)); }
 function fmtMult(v){ return String(Math.round(v * 10) / 10); }
 function scoreGain(base){
-  return Math.round(base * totalScoreMult());
+  var raw = rawScoreMult();
+  var mult10 = Math.round(Math.min(raw, MAX_SCORE_MULT) * 10);
+  if(mult10 > (stats.bestMult10 || 0)) stats.bestMult10 = mult10;
+  if(raw > MAX_SCORE_MULT) stats.capHits = (stats.capHits || 0) + 1;
+  var gain = Math.round(base * Math.min(raw, MAX_SCORE_MULT));
+  if(gain > 0) stats.totalScore = (stats.totalScore || 0) + gain;
+  return gain;
 }
 function bumpCombo(extraMs){
   var t = now(), prevCombo = G.combo;
@@ -3071,11 +3533,12 @@ function die(cause){
   G.grace = null;
   if(G.shieldCharges > 0){
     G.shieldCharges--;
+    stats.shieldBlocks++;
     SFX.shield();
     burst(head.x+.5, head.y+.5, "#38bdf8", 26, 3);
     var shieldExtra = "";
     if(G.fusions.fuse_mountain){ /* 不動如山融合：擋撞後 3 秒速度再降 20% */
-      G.mountainUntil = t + 3000;
+      G.mountainUntil = Math.max(t, G.mountainUntil) + 3000;
       shieldExtra += " · ⛰️ 不動如山：3 秒減速 20%";
     }
     if(G.evolutions.evo_shield){ /* 反彈護盾進化：清除周圍 3 格（曼哈頓距離）毒蘑菇 */
@@ -3109,6 +3572,8 @@ function die(cause){
     return;
   }
   G.lives--;
+  G.deathsRun = (G.deathsRun || 0) + 1;
+  stats.deaths++;
   G.killChain = 0;
   SFX.hurt();
   burst(head.x+.5, head.y+.5, "#fb7185", 34, 3.4);
@@ -3203,6 +3668,7 @@ function respawn(){
     placed = { body:[{x:cx,y:cy2},{x:cx-1,y:cy2},{x:cx-2,y:cy2},{x:cx-3,y:cy2}], dir:{x:1,y:0} };
     len = 4;
   }
+  stats.respawns++;
   G.snake = placed.body;
   G.prev = G.snake.map(function(sg){ return {x:sg.x,y:sg.y}; });
   G.dir = placed.dir; G.queue = []; G.grow = 0;
@@ -3220,6 +3686,7 @@ function afterEat(){
   var newLevel = levelForFoods(G.foodsEaten);
   if(G.snake.length > stats.maxLen) stats.maxLen = G.snake.length;
   if(newLevel > G.level){
+    stats.levelUps += newLevel - G.level;
     G.level = newLevel;
     if(G.level > stats.maxLevel) stats.maxLevel = G.level;
     SFX.level();
@@ -3255,6 +3722,14 @@ function addGrow(n){
 }
 function eatFood(kind, cell, viaMagnet){
   var t = now();
+  if(viaMagnet) stats.magnetEats++;
+  if(FRUITS[kind]){
+    stats["fruit_" + kind] = (stats["fruit_" + kind] || 0) + 1;
+    var fkIdx = ALL_FRUITS.indexOf(kind);
+    if(fkIdx >= 0) stats.fruitKindMask = (stats.fruitKindMask || 0) | (1 << fkIdx);
+  }
+  if(kind === "gold") G.goldsRun = (G.goldsRun || 0) + 1;
+  if(kind === "orb"){ stats.orbs++; G.orbsRun = (G.orbsRun || 0) + 1; }
   /* 磁力連擊融合：磁吸吸到的果實，連擊時間額外 +1 秒（自己吃到的不算） */
   var magnetBonus = (viaMagnet && G.fusions.fuse_magnetCombo) ? 1000 : 0;
   if(kind === "gold"){
@@ -3327,6 +3802,9 @@ function eatFood(kind, cell, viaMagnet){
 function applyPower(p){
   var t = now(), head = G.snake[0];
   stats.powers++;
+  stats["power_" + p.type.id] = (stats["power_" + p.type.id] || 0) + 1;
+  var pwIdx = POWER_TYPES.findIndex(function(x){ return x.id === p.type.id; });
+  if(pwIdx >= 0) stats.powerKindMask = (stats.powerKindMask || 0) | (1 << pwIdx);
   SFX.power();
   burst(p.x+.5, p.y+.5, p.type.color, 24, 3);
   switch(p.type.id){
@@ -3336,15 +3814,20 @@ function applyPower(p){
       }
       G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + 1);
       toast("護盾 +1 層（共 " + G.shieldCharges + "/" + MAX_SHIELD + " 層）"); break;
-    case "ghost":  G.ghostUntil = Math.max(G.ghostUntil, t + 5000); toast("👻 幽靈模式！5 秒穿牆穿身"); break;
-    case "slow":   G.slowUntil = Math.max(G.slowUntil, t + 6000); toast("慢動作！全場減速 6 秒"); break;
-    case "double": /* 固定 ×2 不疊倍率；已啟動時只延長剩餘時間 */
-      G.doubleUntil = Math.max(t, G.doubleUntil) + G.mods.doubleTime;
+    case "ghost": { /* 時效相加：道具包幽靈還在時撿到不白撿 */
+      var ghostLeft = extendTimed("ghost", "ghostUntil", 5000);
+      toast("👻 幽靈模式！穿牆穿身，剩 " + Math.round(ghostLeft/1000) + " 秒"); break; }
+    case "slow": {
+      var slowLeft = extendTimed("slow", "slowUntil", 6000);
+      toast("慢動作！全場減速，剩 " + Math.round(slowLeft/1000) + " 秒"); break; }
+    case "double": /* 固定 ×2 不疊倍率；時長相加延長 */
+      extendTimed("double", "doubleUntil", G.mods.doubleTime);
       toast("得分 ×" + G.mods.doubleMult + "（固定）！" +
         Math.round((G.doubleUntil - t)/1000) + " 秒"); break;
-    case "magnet": G.magnetUntil = Math.max(G.magnetUntil, t + G.mods.magnetTime);
-      toast("磁吸啟動！" + (G.mods.magnetTime/1000) + " 秒 · 範圍 " + G.mods.magnetRange +
-        " 格 · 同時最多吸 " + magnetMaxTargets() + " 顆，貼到蛇身才吸收"); break;
+    case "magnet": { /* 與開局道具包磁吸相加，不被長時效吃掉 */
+      var magnetLeft = extendTimed("magnet", "magnetUntil", G.mods.magnetTime);
+      toast("磁吸啟動！剩 " + Math.round(magnetLeft/1000) + " 秒 · 範圍 " + G.mods.magnetRange +
+        " 格 · 同時最多吸 " + magnetMaxTargets() + " 顆，貼到蛇身才吸收"); break; }
     case "cut":
       var cut = cutSnake(Math.floor(G.snake.length/3));
       var v = scoreGain(15); G.score += v;
@@ -3369,7 +3852,9 @@ function applyPower(p){
 function skillMaxed(id){
   var lv = G.skillLv[id] || 0;
   if(id === "food") return lv >= 4;
-  if(id === "combo") return lv >= 10 || G.mods.comboTime >= COMBO_MAX_MS; /* 3 秒起跳、每次 +0.5、上限 8 秒 */
+  /* 連擊時間被道具包堆到上限 8 秒時卡片仍出現：選了轉金幣並累積
+     進化次數，否則開局包會把連擊大師進化整局封死 */
+  if(id === "combo") return lv >= 10;
   if(id === "magnet") return lv >= 6;
   /* 護盾技能 Lv.2 封頂（自動補到 2 層）；滿 2 層時卡片不再出現，
      被撞掉後卡片回來、選了直接補滿。 */
@@ -3399,10 +3884,13 @@ function skillDesc(s){
         " · 同時最多吸 " + (capNext > capNow ? capNow + "→" + capNext : capNext) +
         " 顆，立刻啟動；貼到蛇身才吸收。";
     }
-    case "combo": return "連擊維持 " + fmtSec(m.comboTime) + " → " +
-      fmtSec(Math.min(COMBO_MAX_MS, m.comboTime + COMBO_STEP_MS)) +
-      " 秒（上限 " + fmtSec(COMBO_MAX_MS) + " 秒，連擊倍率最高 ×" + m.comboMaxMult +
-      (G.evolutions.evo_combo ? "，連擊大師進化中" : "") + "）。";
+    case "combo": return m.comboTime >= COMBO_MAX_MS
+      ? "連擊維持已達上限 " + fmtSec(COMBO_MAX_MS) +
+        " 秒（道具包已堆滿），本次改得 30 金幣並累積進化次數。"
+      : "連擊維持 " + fmtSec(m.comboTime) + " → " +
+        fmtSec(Math.min(COMBO_MAX_MS, m.comboTime + COMBO_STEP_MS)) +
+        " 秒（上限 " + fmtSec(COMBO_MAX_MS) + " 秒，連擊倍率最高 ×" + m.comboMaxMult +
+        (G.evolutions.evo_combo ? "，連擊大師進化中" : "") + "）。";
     case "food": return "場上果實 " + (2 + m.extraFood) + " → " + (3 + m.extraFood) + " 顆（本局永久）。";
     case "shield": return lv >= MAX_SHIELD
       ? "護盾 " + G.shieldCharges + " → " + MAX_SHIELD + " 層（補滿，上限 " + MAX_SHIELD + " 層）。"
@@ -3421,9 +3909,11 @@ function skillDesc(s){
         Math.round((1 - next) * 100) + "%（作用在最終間隔，高等也完整生效；目前每格約 " +
         Math.round(msNow) + " → " + Math.round(msNext) + "ms）。";
     }
-    case "feather": return "撞擊轉向寬限 " + (m.graceMs/1000).toFixed(2) + " → " +
-      (Math.min(350, m.graceMs + 50)/1000).toFixed(2) +
-      " 秒（蛇頭紅閃期間轉向安全方向免死、不扣護盾）。";
+    case "feather": return m.graceMs >= 350
+      ? "撞擊寬限已達上限 0.35 秒（道具包已堆滿），本次改得 30 金幣並累積進化次數。"
+      : "撞擊轉向寬限 " + (m.graceMs/1000).toFixed(2) + " → " +
+        (Math.min(350, m.graceMs + 50)/1000).toFixed(2) +
+        " 秒（蛇頭紅閃期間轉向安全方向免死、不扣護盾）。";
     case "luck": return "稀有果實（西瓜／星星果）權重 +" +
       Math.round((m.luckMult - 1) * 100) + "% → +" +
       Math.round((m.luckMult + LUCK_GAIN[Math.min(lv, 3)] - 1) * 100) +
@@ -3491,9 +3981,9 @@ function skillDesc(s){
     case "evo_honey": return "蜂蜜護連進化：連擊中斷保留 2/3（原一半），冷卻減半（" +
       Math.round(honeyCooldownMs()/1000) + " → " + Math.round(honeyCooldownMs()/2000) + " 秒）。";
     case "evo_slim": return "縮身大師進化：咬到自己時自動縮短 5 節免死並獲得 1 秒無敵（30 秒冷卻）。";
-    case "evo_double": return "雙倍分進化：固定 ×" + m.doubleMult + " → ×3，時長 " +
+    case "evo_double": return "雙倍分進化：固定 ×" + m.doubleMult + " → ×3，之後時長 " +
       (m.doubleTime/1000) + " → " + (Math.max(3000, Math.round(m.doubleTime/2))/1000) +
-      " 秒。立刻啟動（總倍率仍封頂 ×" + MAX_SCORE_MULT + "）。";
+      " 秒；已啟動的剩餘秒數不縮水（道具包給的也保留）。立刻啟動（總倍率仍封頂 ×" + MAX_SCORE_MULT + "）。";
   }
   return s.desc;
 }
@@ -3543,15 +4033,26 @@ function pickSkill(id){
   var head = G.snake[0];
   var lv = G.skillLv[id] = (G.skillLv[id] || 0) + 1;
   G.skillPicks[id] = (G.skillPicks[id] || 0) + 1; /* 同一技能選滿 3 次觸發進化卡 */
+  stats.skillsPicked++;
+  if(TRADE_POOL.some(function(x){ return x.id === id; })) stats.tradesPicked++;
+  var fuseIdx = FUSION_POOL.findIndex(function(x){ return x.id === id; });
+  if(fuseIdx >= 0){ stats.fusionsGot++;
+    stats.fusionMask = (stats.fusionMask || 0) | (1 << fuseIdx); }
+  var evoIdx = EVOLUTION_POOL.findIndex(function(x){ return x.id === id; });
+  if(evoIdx >= 0){ stats.evosGot++;
+    stats.evoMask = (stats.evoMask || 0) | (1 << evoIdx); }
   var specialBanner = null;
   switch(id){
     case "magnet": G.mods.magnetRange += magnetRangeGain(lv - 1); G.mods.magnetTime += 2000;
-      G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
-      toast("🧲 磁吸 Lv." + lv + "：範圍 " + G.mods.magnetRange + " 格 · " +
-        (G.mods.magnetTime/1000) + " 秒，立刻啟動"); break;
-    case "combo": G.mods.comboTime = Math.min(COMBO_MAX_MS, G.mods.comboTime + COMBO_STEP_MS);
+      extendTimed("magnet", "magnetUntil", G.mods.magnetTime);
+      toast("🧲 磁吸 Lv." + lv + "：範圍 " + G.mods.magnetRange + " 格 · 剩 " +
+        Math.round((G.magnetUntil - now())/1000) + " 秒（與道具包磁吸相加）"); break;
+    case "combo": {
+      var comboWasFull = G.mods.comboTime >= COMBO_MAX_MS;
+      G.mods.comboTime = Math.min(COMBO_MAX_MS, G.mods.comboTime + COMBO_STEP_MS);
+      if(comboWasFull) G.coinsEarned += earnCoins(30, "連擊時間已滿轉金幣");
       toast("🔥 連擊延長 Lv." + lv + "：維持 " + fmtSec(G.mods.comboTime) + " 秒" +
-        (G.mods.comboTime >= COMBO_MAX_MS ? "（已達上限）" : "")); break;
+        (comboWasFull ? "（已達上限，轉金幣）" : "")); break; }
     case "food": G.mods.extraFood += 1; ensureFoods(null, true);
       toast("🍎 額外食物 Lv." + lv + "：場上 " + (2 + G.mods.extraFood) + " 顆果實"); break;
     case "shield":
@@ -3560,25 +4061,30 @@ function pickSkill(id){
         G.shieldCharges = MAX_SHIELD;
         toast("🛡️ 護盾補滿：" + G.shieldCharges + "/" + MAX_SHIELD + " 層");
       } else {
-        G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + 1);
+        var shieldOv = addShieldCharges(1);
+        if(shieldOv) G.coinsEarned += earnCoins(20, "護盾已滿轉金幣");
         toast("🛡️ 護盾 Lv." + lv + "：共 " + G.shieldCharges + "/" + MAX_SHIELD +
-          " 層，升級自動補到 " + lv + " 層");
+          " 層，升級自動補到 " + lv + " 層" + (shieldOv ? "（溢出轉金幣）" : ""));
       }
       break;
     case "coin": G.mods.coinMult += diminishingPct(50, lv - 1) / 100;
       toast("🪙 金幣獵手 Lv." + lv + "：金幣收入 +" + Math.round((G.mods.coinMult - 1) * 100) +
         "%（本次 +" + diminishingPct(50, lv - 1) + "%）"); break;
-    case "double": /* 固定 ×2，重選不疊倍率、只延長時長 */
+    case "double": /* 固定 ×2，重選不疊倍率、只延長時長（與道具包相加） */
       G.mods.doubleTime += 2000;
-      G.doubleUntil = Math.max(now() + G.mods.doubleTime, G.doubleUntil + 2000);
+      extendAtLeast("double", "doubleUntil", G.mods.doubleTime, 2000);
       toast("✖️ 雙倍分 Lv." + lv + "：固定 ×" + G.mods.doubleMult + " · 時長 " +
         (G.mods.doubleTime/1000) + " 秒，立刻啟動"); break;
     case "calm": G.mods.calmMult = Math.max(0.50, G.mods.calmMult * (lv === 1 ? 0.75 : 0.88));
       toast("🐢 速度掌控 Lv." + lv + "：最終速度永久 -" +
         Math.round((1 - G.mods.calmMult) * 100) + "%，目前約 " +
         Math.round(calmIntervalMs()) + "ms/格（高等也完整生效）"); break;
-    case "feather": G.mods.graceMs = Math.min(350, G.mods.graceMs + 50);
-      toast("🪶 輕盈羽毛 Lv." + lv + "：撞擊寬限 " + (G.mods.graceMs/1000).toFixed(2) + " 秒"); break;
+    case "feather": {
+      var graceWasFull = G.mods.graceMs >= 350;
+      G.mods.graceMs = Math.min(350, G.mods.graceMs + 50);
+      if(graceWasFull) G.coinsEarned += earnCoins(30, "寬限已滿轉金幣");
+      toast("🪶 輕盈羽毛 Lv." + lv + "：撞擊寬限 " + (G.mods.graceMs/1000).toFixed(2) +
+        " 秒" + (graceWasFull ? "（已達上限，轉金幣）" : "")); break; }
     case "luck": G.mods.luckMult += LUCK_GAIN[Math.min(lv - 1, 3)];
       if(!G.gold) G.nextGoldAt = Math.min(G.nextGoldAt, now() + 5000);
       toast("🍀 幸運草 Lv." + lv + "：稀有果實權重 +" +
@@ -3624,7 +4130,7 @@ function pickSkill(id){
         (G.mods.doubleTime/1000).toFixed(1) + " 秒"); break;
     case "overload": G.mods.magnetRange += overloadRangeGain(lv - 1);
       G.mods.magnetSpeedMult *= 1.2;
-      G.magnetUntil = Math.max(G.magnetUntil, now() + Math.round(G.mods.magnetTime * OVERLOAD_TIME_MULT));
+      extendTimed("magnet", "magnetUntil", Math.round(G.mods.magnetTime * OVERLOAD_TIME_MULT));
       toast("🧲 磁力過載 Lv." + lv + "：磁吸範圍 " + G.mods.magnetRange + " 格立刻啟動 " +
         fmtSec(Math.round(G.mods.magnetTime * OVERLOAD_TIME_MULT)) + " 秒，磁吸中速度 +20%"); break;
     case "night": G.mods.scoreMult += diminishingPct(40, lv - 1) / 100;
@@ -3636,13 +4142,13 @@ function pickSkill(id){
         " 分，一般果實得分 -10%"); break;
     /* ---- 融合：集齊配方的一次性質變，每局最多 1 次 ---- */
     case "fuse_magnetCombo": G.fusions[id] = true;
-      G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
+      extendTimed("magnet", "magnetUntil", G.mods.magnetTime);
       specialBanner = ["🧬 融合成功！磁力連擊", "磁吸吸到的果實連擊 +1 秒 · 磁吸已啟動"]; break;
     case "fuse_mountain": G.fusions[id] = true;
-      G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + 1);
+      if(addShieldCharges(1)) G.coinsEarned += earnCoins(20);
       specialBanner = ["🧬 融合成功！不動如山", "護盾擋撞後 3 秒減速 20% · 護盾 " + G.shieldCharges + " 層"]; break;
     case "fuse_golden": G.fusions[id] = true;
-      G.doubleUntil = Math.max(now() + G.mods.doubleTime, G.doubleUntil);
+      extendTimed("double", "doubleUntil", G.mods.doubleTime);
       specialBanner = ["🧬 融合成功！黃金狂潮", "雙倍期間金幣翻倍 · 雙倍分已啟動"]; break;
     case "fuse_destroyer": G.fusions[id] = true;
       G.mods.scoreMult *= 1.5;
@@ -3656,7 +4162,7 @@ function pickSkill(id){
     case "fuse_nightHunter": G.fusions[id] = true;
       G.mods.visionBonus += 2;
       G.mods.magnetRange = Math.min(MAGNET_MAX_RANGE, G.mods.magnetRange + 1);
-      G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
+      extendTimed("magnet", "magnetUntil", G.mods.magnetTime);
       specialBanner = ["🧬 融合成功！暗夜獵手", "視野 +2 格 · 磁吸範圍 " + G.mods.magnetRange + " 格已啟動"]; break;
     case "fuse_windStep": G.fusions[id] = true;
       G.mods.graceMs = Math.min(350, G.mods.graceMs + 100);
@@ -3668,28 +4174,31 @@ function pickSkill(id){
     case "fuse_honeyCombo": G.fusions[id] = true;
       specialBanner = ["🧬 融合成功！蜜糖連擊", "連擊每升到 5 的倍數，額外得 10 金幣"]; break;
     case "fuse_softBody": G.fusions[id] = true;
-      G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + 1);
+      if(addShieldCharges(1)) G.coinsEarned += earnCoins(20);
       specialBanner = ["🧬 融合成功！柔韌之軀", "護盾擋撞縮短 1/4 蛇身 · 護盾 " + G.shieldCharges + " 層"]; break;
     /* ---- 進化：選滿 3 次的質變，每局最多 1 次 ---- */
     case "evo_magnet": G.evolutions[id] = true;
-      G.magnetUntil = Math.max(G.magnetUntil, now() + G.mods.magnetTime);
+      extendTimed("magnet", "magnetUntil", G.mods.magnetTime);
       specialBanner = ["⬆ 進化！黑洞", "磁吸同時吸道具與光點 · 已啟動"]; break;
     case "evo_shield": G.evolutions[id] = true;
-      G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + 1);
+      if(addShieldCharges(1)) G.coinsEarned += earnCoins(20);
       specialBanner = ["⬆ 進化！反彈護盾", "擋撞清除周圍 3 格毒蘑菇 · 護盾 " + G.shieldCharges + " 層"]; break;
     case "evo_combo": G.evolutions[id] = true;
       G.mods.comboMaxMult = 12;
       specialBanner = ["⬆ 進化！連擊大師", "連擊倍率上限 ×12（總封頂 ×" + MAX_SCORE_MULT + "）"]; break;
     case "evo_calm": G.evolutions[id] = true;
-      G.slowUntil = Math.max(G.slowUntil, now() + 3000);
+      extendTimed("slow", "slowUntil", 3000);
       G.nextStasisAt = now() + 30000;
       specialBanner = ["⬆ 進化！時空凝滯", "每 30 秒自動慢動作 3 秒 · 已觸發"]; break;
     case "evo_double": { G.evolutions[id] = true;
       G.mods.doubleMult = 3;
       G.mods.doubleTime = Math.max(3000, Math.round(G.mods.doubleTime / 2));
-      var remainHalf = G.doubleUntil > now() ? (G.doubleUntil - now()) / 2 : 0;
-      G.doubleUntil = now() + Math.max(G.mods.doubleTime, remainHalf);
-      specialBanner = ["⬆ 進化！三倍時刻", "得分 ×3 · 時長 " + (G.mods.doubleTime/1000) + " 秒已啟動"]; break; }
+      /* 已啟動的剩餘秒數不砍半：道具包/道具給的雙倍是玩家買的，
+         進化只縮短「之後每次啟動」的時長；未啟動才立刻給新時長 */
+      extendAtLeast("double", "doubleUntil", G.mods.doubleTime, 0);
+      specialBanner = ["⬆ 進化！三倍時刻", "得分 ×3 · 剩 " +
+        Math.round((G.doubleUntil - now())/1000) + " 秒（之後每次 " +
+        (G.mods.doubleTime/1000) + " 秒）"]; break; }
     case "evo_feather": G.evolutions[id] = true;
       G.mods.graceMs = Math.min(350, G.mods.graceMs + 50);
       specialBanner = ["⬆ 進化！御風而行", "寬限 " + (G.mods.graceMs/1000).toFixed(2) + " 秒 · 閃避成功 1.2 秒無敵＋連擊 +2 秒"]; break;
@@ -3707,6 +4216,7 @@ function pickSkill(id){
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   startBuffer(); /* 3 秒緩衝後才恢復移動 */
   updateHUD();
+  checkAchievements(); /* 融合/進化/交易成就即時解鎖 */
 }
 
 /* ---------- AI 敵蛇 ----------
@@ -4109,6 +4619,7 @@ function killAI(ai, byPlayer){
   if(byPlayer){
     G.kills++; stats.kills++;
     G.killChain = (t - G.lastKillAt < 9000) ? G.killChain + 1 : 1;
+    if(G.killChain > (stats.killChainBest || 0)) stats.killChainBest = G.killChain;
     G.lastKillAt = t;
     var pts = scoreGain(60);
     G.score += pts;
@@ -4215,7 +4726,9 @@ function magnetPull(){
         /* 不拖到另一顆果實/金蘋果/道具的格子：同格重疊會有一顆被完全遮住，
            玩家看不見也分不清（fuzz 實測抓到 duplicate food cell） */
         var blocked = G.obstacles.some(function(o){ return o.x===cand.x && o.y===cand.y; }) ||
-          G.foods.some(function(o){ return o !== f && o.x===cand.x && o.y===cand.y; }) ||
+          /* 毒蘑菇不擋磁吸飛行（果實飛越它），否則果實會卡在蘑菇後吸不過來 */
+          G.foods.some(function(o){ return o !== f && o.kind !== "mushroom" &&
+            o.x===cand.x && o.y===cand.y; }) ||
           (G.gold && G.gold !== f && G.gold.x===cand.x && G.gold.y===cand.y) ||
           (G.power && G.power !== f && G.power.x===cand.x && G.power.y===cand.y);
         if(!blocked){
@@ -4278,7 +4791,7 @@ function startGraceOrDie(cause){
     return;
   }
   if(G.grace) return; /* 已在寬限期：期限不延長 */
-  G.grace = { until: t + G.mods.graceMs, cause: cause };
+  G.grace = { until: t + G.mods.graceMs, cause: cause, since: t };
   SFX.grace();
   shake = Math.max(shake, 3);
   floatText(G.snake[0].x+.5, G.snake[0].y, "⚠ 轉向!", "#f87171");
@@ -4291,12 +4804,16 @@ function tryGraceEscape(){
     var cell = wrapCell({ x:G.snake[0].x + d.x, y:G.snake[0].y + d.y });
     if(fatalCause(cell)) return false; /* 轉向格也不安全：等玩家改向或超時 */
     var t = now(), rest = G.queue.slice(1);
-    G.grace = null; G.queue = []; G.dir = d; acc = 0;
+    /* 寬限期全場凍結：磁吸/雙倍/連擊等計時整體後延，不偷跑 */
+    if(G.grace.since) shiftTimers(t - G.grace.since);
+    stats.graceEscapes++;
+    G.grace = null; G.queue = []; G.dir = d; acc = 0; renderAlpha = 0;
     if(G.evolutions.evo_feather){ /* 御風而行：閃避成功獎勵 */
       G.invulnUntil = Math.max(G.invulnUntil, t + 1200);
       if(G.combo > 1) G.comboUntil += 2000;
     }
-    if(G.fusions.fuse_windStep) G.dodgeSlowUntil = t + 3000; /* 疾風步：閃避後減速 */
+    if(G.fusions.fuse_windStep)
+      G.dodgeSlowUntil = Math.max(t, G.dodgeSlowUntil) + 3000; /* 疾風步：閃避後減速 */
     floatText(G.snake[0].x+.5, G.snake[0].y, "閃避!", "#22d3ee");
     burst(G.snake[0].x+.5, G.snake[0].y+.5, "#22d3ee", 14, 2.4);
     step(); /* 立刻往安全方向移動一格 */
@@ -4337,6 +4854,7 @@ function step(){
     if(G.boostAcc > 850){
       G.boostAcc = 0;
       var tailSeg = G.snake.pop();
+      stats.boostOrbs++;
       G.orbs.push({ x:tailSeg.x, y:tailSeg.y, until:t + 15000 });
     }
   } else G.boostAcc = 0;
@@ -4379,8 +4897,7 @@ function step(){
       life:.5, decay:.07, color:"#22d3ee", r:1.9 });
   }
   /* 裝備拖尾改由 draw() 的 emitTrail 以每秒速率連續發射（壽命 0.45 秒、
-     場上約 20 顆）：原本在這裡每步噴不到 1 顆、出生透明度只有 55%，
-     場上同時只有 1~3 顆小粒子，幾乎看不到。 */
+     場上同時 8–16 顆依稀有度）。 */
 }
 
 function timers(){
@@ -4403,8 +4920,8 @@ function timers(){
       ? Math.min(100, Math.max(0,(G.comboUntil - t)/G.mods.comboTime*100)) + "%" : "0%";
   }
   if(G.evolutions.evo_calm && G.nextStasisAt && t >= G.nextStasisAt){
-    /* 時空凝滯進化：每 30 秒自動全場慢動作 3 秒 */
-    G.slowUntil = Math.max(G.slowUntil, t + 3000);
+    /* 時空凝滯進化：每 30 秒自動全場慢動作 3 秒（與慢動作包/道具相加） */
+    extendTimed("slow", "slowUntil", 3000);
     G.nextStasisAt = t + 30000;
     floatText(G.snake[0].x+.5, G.snake[0].y, "🧊 時空凝滯", "#a78bfa");
     burst(G.snake[0].x+.5, G.snake[0].y+.5, "#a78bfa", 16, 2.4);
@@ -4425,6 +4942,8 @@ function timers(){
       if(!fresh.alive){ ai.respawnAt = t + 800; return; } /* 無安全出生點，稍後再試 */
       ai.segs = fresh.segs; ai.prev = fresh.prev; ai.dir = fresh.dir;
       ai.grow = 0; ai.orbBank = 0; ai.plan = null; ai.alive = true;
+      /* 重生位置爆光提示，避免敵蛇憑空出現像閃爍 */
+      burst(ai.segs[0].x+.5, ai.segs[0].y+.5, ai.stops[1], 18, 2.6);
       toast(ai.name + " 重新進場！");
     }
   });
@@ -4432,6 +4951,8 @@ function timers(){
   if(settings.mode === "shrink" && !G.daily){
     if(G.zoneInset < 8 && t >= G.nextShrinkAt){
       G.zoneInset++;
+      if(G.zoneInset > (stats.shrinkInsetBest || 0))
+        stats.shrinkInsetBest = G.zoneInset;
       G.nextShrinkAt = t + 14000;
       SFX.warn();
       banner("⚠ 安全區縮小！", "快回到圈內，毒圈外停留 2.5 秒會扣命");
@@ -5428,18 +5949,20 @@ function drawThemeAmbient(c, W, H, theme, t){
   c.restore();
 }
 /* 裝備拖尾發射：每秒速率連續噴（不綁蛇步進，慢速/高速密度一致），
-   壽命固定 0.45 秒（life 1 → decay 1/(60×0.45)），場上存活約
-   速率×0.45 ≈ 16~24 顆。出生在插值後的蛇尾正後方，出生全亮、
-   顆粒隨格子大小放大，手機關 shadowBlur 時靠 drawParticleShape 的
-   光暈圓撐亮度，不回加模糊成本。自動降載（tier 2）速率打 65 折，
-   仍看得見。 */
+   壽命固定 0.45 秒（life 1 → decay 1/(60×0.45)），場上同時存活
+   依稀有度 8（普通）/11（稀有）/13（史詩）/16（傳說）顆：
+   發射速率 = 目標顆數 ÷ 0.45 秒。出生在插值後的蛇尾正後方，
+   出生全亮、顆粒隨格子大小放大，手機關 shadowBlur 時靠
+   drawParticleShape 的光暈圓撐亮度，不回加模糊成本。
+   顆數少成本低，自動降載也不再打折（保證 8–16 顆）。 */
+var TRAIL_ALIVE = [8, 11, 13, 16];
 function emitTrail(cell){
-  if(state !== "playing" || !G || G.snake.length < 2) return;
+  if(state !== "playing" || !G || G.snake.length < 2 || G.grace) return;
   var def = shopItem("trail", wallet.trail);
   if(def.id === "none"){ trailAcc = 0; return; }
   var tTier = def.rarity === "legend" ? 3 : def.rarity === "epic" ? 2
             : def.rarity === "rare" ? 1 : 0;
-  var rate = [36, 42, 48, 54][tTier] * (PERF.tier === 2 ? .65 : 1);
+  var rate = TRAIL_ALIVE[tTier] / 0.45;
   trailAcc += rate * Math.min(50, PERF.drawDt) / 1000;
   var tail = playerPtsPool[0], neck = playerPtsPool[1];
   if(!tail || !neck){ trailAcc = Math.min(trailAcc, 1); return; }
@@ -5557,7 +6080,7 @@ function drawParticleShape(c, p, cell, scale){
   c.restore();
 }
 
-function draw(alpha, t){
+function draw(alpha, t, aiAlpha){
   var cell = view.cell, W = view.w, H = view.h;
   var theme = themeDef(wallet.theme);
   /* 粒子/浮字以實際幀距推進：120Hz 與 60Hz 壽命一致，低幀也不拖長 */
@@ -5670,9 +6193,11 @@ function draw(alpha, t){
   if(G.gold) drawApple(G.gold, cell, t, true);
   if(G.power) drawPower(G.power, cell, t);
 
-  /* AI 敵蛇 */
+  /* AI 敵蛇：用 AI 自己的插值相位 aiAlpha（步進節奏與玩家獨立，
+     共用玩家 alpha 會隨玩家步進來回跳＝閃爍抖動） */
   G.ais.forEach(function(ai){
-    if(ai.alive) drawSnakeBody(ai.segs, ai.prev, ai.stops, alpha, t,
+    if(ai.alive) drawSnakeBody(ai.segs, ai.prev, ai.stops,
+      aiAlpha == null ? alpha : aiAlpha, t,
       { dir:ai.dir, name:ai.name, angry:true, pool:ai.ptsPool || (ai.ptsPool = []) });
   });
 
@@ -5779,14 +6304,26 @@ function draw(alpha, t){
   emitTrail(cell);
   /* 粒子總量上限（依分級）：爆發再多也不無限累積，先丟最舊的 */
   var pCap = [160, 100, 60][PERF.tier];
-  if(particles.length > pCap) particles.splice(0, particles.length - pCap);
+  if(particles.length > pCap){
+    /* 先丟最舊的爆發粒子，拖尾（8–16 顆）保留不被爆發擠掉 */
+    var excess = particles.length - pCap;
+    particles = particles.filter(function(p){
+      if(excess > 0 && !p.trail){ excess--; return false; }
+      return true;
+    });
+    if(particles.length > pCap) particles.splice(0, particles.length - pCap);
+  }
   var dtF = Math.max(.5, Math.min(2, PERF.drawDt / 16.667));
+  /* 暫停/選技能/緩衝全場凍結：粒子與浮字也凍結，拖尾不消失重建 */
+  var fxFrozen = state === "paused" || state === "choice" || state === "buffer";
   particles = particles.filter(function(p){ return p.life > 0; });
   particles.forEach(function(p){
-    p.x += p.vx*.045*dtF; p.y += p.vy*.045*dtF;
-    var damp = Math.pow(.94, dtF);
-    p.vx *= damp; p.vy *= damp; p.life -= p.decay*dtF;
-    if(p.vr) p.rot = (p.rot || 0) + p.vr*dtF;
+    if(!fxFrozen){
+      p.x += p.vx*.045*dtF; p.y += p.vy*.045*dtF;
+      var damp = Math.pow(.94, dtF);
+      p.vx *= damp; p.vy *= damp; p.life -= p.decay*dtF;
+      if(p.vr) p.rot = (p.rot || 0) + p.vr*dtF;
+    }
     ctx.save();
     /* 拖尾粒子出生全亮、前 0.18 秒不衰減，之後才淡出＋縮小；
        爆發粒子維持原本線性淡出 */
@@ -5797,7 +6334,7 @@ function draw(alpha, t){
   });
   floaters = floaters.filter(function(f){ return f.life > 0; });
   floaters.forEach(function(f){
-    f.y -= .022*dtF; f.life -= .016*dtF;
+    if(!fxFrozen){ f.y -= .022*dtF; f.life -= .016*dtF; }
     ctx.save();
     ctx.globalAlpha = Math.max(0, f.life);
     ctx.font = "900 " + Math.max(13, cell*.62) + "px 'Noto Sans TC', sans-serif";
@@ -6349,39 +6886,53 @@ function frame(ts){
   var dt = lastTs ? Math.min(100, ts - lastTs) : 16.7;
   lastTs = ts;
   perfSample(dt, ts);
-  var alpha = 1;
+  var alpha = renderAlpha, aiAlpha = renderAiAlpha;
   if(state === "buffer" && G){
     if(now() >= bufferUntil) endBuffer();
     else updateBufferCount(now());
   }
   if(state === "playing" && G && G.grace){
-    /* 寬限期全場凍結（玩家與 AI 都停）：轉向安全格即閃避，超時才 die() */
+    /* 寬限期全場凍結（玩家與 AI 都停、插值相位凍結）：轉向安全格
+       即閃避，超時才 die()；計時在閃避/超時時整體後延不偷跑 */
     if(!tryGraceEscape() && state === "playing" && G.grace && now() >= G.grace.until){
       var graceCause = G.grace.cause;
+      if(G.grace.since) shiftTimers(now() - G.grace.since);
       G.grace = null;
       die(graceCause);
     }
-    acc = 0;
+    alpha = renderAlpha; aiAlpha = renderAiAlpha;
   } else if(state === "playing" && G){
     acc += dt;
     var ms = tickMs(), guard = 0;
+    /* 步進間隔改變（辣椒/慢動作/加速/烏龜…）時等比縮放累加器，
+       插值相位連續不跳格 */
+    if(lastTickMs && ms !== lastTickMs) acc *= ms / lastTickMs;
+    lastTickMs = ms;
     while(acc >= ms && state === "playing" && guard < 6){
       step(); acc -= ms; guard++;
-      ms = tickMs();
+      var nms = tickMs();
+      if(nms !== ms){ acc *= nms / ms; ms = nms; lastTickMs = ms; }
     }
     if(acc > ms) acc = ms;
-    alpha = Math.min(1, acc / ms);
+    alpha = Math.max(0, Math.min(1, acc / ms));
+    renderAlpha = alpha;
     if(state === "playing" && G.ais.length){
       aiAcc += dt;
       var aiMs = aiTickMs(), aiGuard = 0;
+      if(lastAiTickMs && aiMs !== lastAiTickMs) aiAcc *= aiMs / lastAiTickMs;
+      lastAiTickMs = aiMs;
       while(aiAcc >= aiMs && state === "playing" && aiGuard < 6){
         /* 輪流先手：多敵蛇時不讓固定第一條永遠先吃先卡位 */
         for(var aiK=0; aiK<G.ais.length; aiK++)
           aiStep(G.ais[(aiTurn + aiK) % G.ais.length]);
         aiTurn++;
-        aiAcc -= aiMs; aiGuard++; aiMs = aiTickMs();
+        aiAcc -= aiMs; aiGuard++;
+        var nAiMs = aiTickMs();
+        if(nAiMs !== aiMs){ aiAcc *= nAiMs / aiMs; aiMs = nAiMs; lastAiTickMs = aiMs; }
       }
       if(aiAcc > aiMs) aiAcc = aiMs;
+      aiAlpha = Math.max(0, Math.min(1, aiAcc / aiMs));
+      renderAiAlpha = aiAlpha;
     }
     timers();
   }
@@ -6393,7 +6944,7 @@ function frame(ts){
                 !$("modalBack").hidden;
   if(covered && ts - lastDrawTs < 66) return;
   lastDrawTs = ts;
-  draw(alpha, ts);
+  draw(alpha, ts, aiAlpha);
 }
 
 /* ---------- 商店 / 成就 / 排行榜面板 ---------- */
@@ -6549,7 +7100,7 @@ function drawShopPreview(t){
   if(trail.id !== "none"){
     var tTier = trail.rarity === "legend" ? 3 : trail.rarity === "epic" ? 2
               : trail.rarity === "rare" ? 1 : 0;
-    var pCount = 8 + tTier*3;
+    var pCount = TRAIL_ALIVE[tTier]; /* 與遊戲內一致：8/11/13/16 顆 */
     for(var pi=0; pi<pCount; pi++){
       /* 均勻分佈（舊式 pi*37%74 只產生 2 個位置，粒子全擠成兩團） */
       var prog = ((pi*(74/pCount) + t*.045) % 74) / 74;
@@ -6811,6 +7362,8 @@ function renderShop(body){
       var it = shopItem(shopTab, b.getAttribute("data-shop-buy"));
       if(wallet.coins < it.price) return;
       wallet.coins -= it.price;
+      stats.coinsSpent = (stats.coinsSpent || 0) + it.price;
+      stats.shopBuys++;
       if(shopTab === "pack"){
         wallet.packs[it.id] = (wallet.packs[it.id] || 0) + 1;
         toast("已購買「" + it.name + "」×1（持有 " + wallet.packs[it.id] + "，開局自動使用）");
@@ -6833,10 +7386,93 @@ function renderShop(body){
       SFX.click();
       if(shopTab === "theme") applyTheme();
       if(shopTab === "title") syncAccountUI();
-      renderPanel("shop"); scheduleAccountSave();
+      renderPanel("shop"); checkAchievements(); scheduleAccountSave();
     });
   });
   shopRaf = requestAnimationFrame(drawShopPreview);
+}
+/* 成就面板：分類頁籤＋狀態篩選＋分頁載入（每次 30 個），
+   兩百多個成就不一次全渲染，手機不卡頓。 */
+var achCat = "all", achStatus = "all", achShown = 30;
+function fmtAchNum(v){
+  v = Math.round(v * 10) / 10;
+  return fmtNum(v);
+}
+function renderAchievements(body){
+  $("modalTitle").textContent = "🏆 成就";
+  var done = Object.keys(achDone).length;
+  var totalReward = ACHIEVEMENTS.reduce(function(a, x){ return a + x.reward; }, 0);
+  $("modalSub").textContent = "已解鎖 " + done + " / " + ACHIEVEMENTS.length +
+    "，解鎖自動發放金幣獎勵（全部獎勵共 🪙" + fmtNum(totalReward) + "）。" +
+    "難度：簡單→普通→困難→地獄→傳說。";
+  var catBtns = [{ id:"all", name:"全部" }].concat(ACH_CATS).map(function(c){
+    var list = c.id === "all" ? ACHIEVEMENTS
+      : ACHIEVEMENTS.filter(function(a){ return a.cat === c.id; });
+    var d = list.filter(function(a){ return achDone[a.id]; }).length;
+    return "<button data-ach-cat='" + c.id + "'" +
+      (achCat === c.id ? " class='active'" : "") + ">" + c.name +
+      " " + d + "/" + list.length + "</button>";
+  }).join("");
+  var statusBtns = [["all","全部狀態"],["todo","未解鎖"],["done","已解鎖"]]
+    .map(function(x){
+      return "<button data-ach-status='" + x[0] + "'" +
+        (achStatus === x[0] ? " class='active'" : "") + ">" + x[1] + "</button>";
+    }).join("");
+  var filtered = ACHIEVEMENTS.filter(function(a){
+    if(achCat !== "all" && a.cat !== achCat) return false;
+    if(achStatus === "done" && !achDone[a.id]) return false;
+    if(achStatus === "todo" && achDone[a.id]) return false;
+    return true;
+  });
+  var shown = filtered.slice(0, achShown);
+  var html = "<div class='ach-filters'>" + catBtns + "</div>" +
+    "<div class='ach-filters'>" + statusBtns + "</div>" +
+    "<p class='ach-count'>顯示 " + shown.length + " / " + filtered.length +
+    " 個（" + (achCat === "all" ? "全部分類" : achCatName(achCat)) + "）</p>";
+  if(!filtered.length){
+    html += "<div class='empty-note'>這個分類還沒有符合的成就。</div>";
+  } else {
+    html += "<div class='ach-list'>" + shown.map(function(a){
+      var v = Math.min(a.val(), a.goal), isDone = !!achDone[a.id];
+      var tier = ACH_TIERS[a.tier || 0];
+      return "<div class='ach" + (isDone ? " done" : "") + "'>" +
+        "<div class='ic'>" + a.icon + "</div>" +
+        "<div class='body'><div class='nm'>" + a.name + (isDone ? " ✓" : "") +
+        "<span class='tier-tag' style='color:" + tier.color + "'>" + tier.name +
+        "</span></div>" +
+        "<div class='ds'>" + a.desc + "<span class='frac'>（" + fmtAchNum(v) +
+        " / " + fmtAchNum(a.goal) + "）</span></div>" +
+        "<div class='prog'><i style='width:" + (v/a.goal*100) + "%'></i></div></div>" +
+        "<div class='reward'>" + COIN_SVG + " " + fmtNum(a.reward) +
+        "<small>" + (isDone ? "已領取" : "獎勵") + "</small></div></div>";
+    }).join("") + "</div>";
+    if(filtered.length > shown.length)
+      html += "<button class='ach-more' data-ach-more>顯示更多（還剩 " +
+        (filtered.length - shown.length) + " 個）</button>";
+  }
+  body.innerHTML = html;
+  function rerender(keepScroll){
+    var modal = document.querySelector(".modal");
+    var top = keepScroll && modal ? modal.scrollTop : 0;
+    renderPanel("ach");
+    if(keepScroll && modal) modal.scrollTop = top;
+  }
+  body.querySelectorAll("[data-ach-cat]").forEach(function(b){
+    b.addEventListener("click", function(){
+      achCat = b.getAttribute("data-ach-cat"); achShown = 30;
+      SFX.click(); rerender(false);
+    });
+  });
+  body.querySelectorAll("[data-ach-status]").forEach(function(b){
+    b.addEventListener("click", function(){
+      achStatus = b.getAttribute("data-ach-status"); achShown = 30;
+      SFX.click(); rerender(false);
+    });
+  });
+  var more = body.querySelector("[data-ach-more]");
+  if(more) more.addEventListener("click", function(){
+    achShown += 30; SFX.click(); rerender(true);
+  });
 }
 function renderPanel(name){
   if(name !== "shop") stopShopPreview();
@@ -6845,19 +7481,7 @@ function renderPanel(name){
   if(name === "shop"){
     renderShop(body);
   } else if(name === "ach"){
-    $("modalTitle").textContent = "🏆 成就";
-    var done = Object.keys(achDone).length;
-    $("modalSub").textContent = "已解鎖 " + done + " / " + ACHIEVEMENTS.length +
-      "，解鎖自動發放金幣獎勵。";
-    body.innerHTML = "<div class='ach-list'>" + ACHIEVEMENTS.map(function(a){
-      var v = Math.min(a.val(), a.goal), isDone = !!achDone[a.id];
-      return "<div class='ach" + (isDone ? " done" : "") + "'>" +
-        "<div class='ic'>" + a.icon + "</div>" +
-        "<div class='body'><div class='nm'>" + a.name + (isDone ? " ✓" : "") + "</div>" +
-        "<div class='ds'>" + a.desc + "<span class='frac'>（" + v + " / " + a.goal + "）</span></div>" +
-        "<div class='prog'><i style='width:" + (v/a.goal*100) + "%'></i></div></div>" +
-        "<div class='reward'>" + COIN_SVG + " " + a.reward + "<small>" + (isDone ? "已領取" : "獎勵") + "</small></div></div>";
-    }).join("") + "</div>";
+    renderAchievements(body);
   } else if(name === "rank"){
     renderRank();
   } else if(name === "legend"){
