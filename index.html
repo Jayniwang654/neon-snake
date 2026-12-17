@@ -2013,6 +2013,7 @@ var settings = { mode:"classic", diff:"normal", sound:true, aiCount:3 };
 var state = "menu";   /* menu | playing | paused | choice | buffer | dying | over */
 var G = null;
 var particles = [], floaters = [];
+var trailAcc = 0;   /* 拖尾發射累加器（顆）：以每秒速率連續發射，見 emitTrail */
 var playerPtsPool = [];
 var shake = 0, lastTs = 0, acc = 0, toastTimer = null, bannerTimer = null;
 var boosting = false, pauseStamp = 0, choiceStamp = 0, pendingChoices = [], aiAcc = 0, deathStamp = 0, aiTurn = 0;
@@ -2778,7 +2779,7 @@ function beginGame(isDaily){
   applyStartPacks();
   /* 開局 2 秒無敵緩衝（同重生）：迷宮牆離出生點近，先給玩家反應轉向的時間 */
   G.invulnUntil = now() + 2000;
-  state = "playing"; acc = 0; particles = []; floaters = []; shake = 0; boosting = false;
+  state = "playing"; acc = 0; particles = []; floaters = []; trailAcc = 0; shake = 0; boosting = false;
   showOverlay(null);
   if(isDaily)
     toast("📅 每日挑戰 " + daily.date + "：目標 " + daily.target + " 分，獎勵 🪙" + daily.reward, 3000);
@@ -4377,34 +4378,9 @@ function step(){
       vx:-G.dir.x*.8+(Math.random()-.5), vy:-G.dir.y*.8+(Math.random()-.5),
       life:.5, decay:.07, color:"#22d3ee", r:1.9 });
   }
-  /* 裝備拖尾：短而精緻——壽命約 0.3 秒、生成率與大小都收斂，
-     只在蛇尾後方一小段，不鋪滿棋盤擋視線（舊版壽命近 0.9 秒、
-     傳說每步平均噴 2 顆，高速時場上同時 50+ 顆形狀粒子）。 */
-  var trailDef = shopItem("trail", wallet.trail);
-  if(trailDef.id !== "none"){
-    var tTier = trailDef.rarity === "legend" ? 3 : trailDef.rarity === "epic" ? 2
-              : trailDef.rarity === "rare" ? 1 : 0;
-    var spawnN = Math.random() < [.55,.75,.85,.9][tTier] ? 1 : 0;
-    if(tTier >= 2 && Math.random() < .15) spawnN++;
-    if(tTier >= 3 && Math.random() < .18) spawnN++;
-    if(PERF.tier === 2 && spawnN > 1) spawnN = 1;
-    for(var tn=0; tn<spawnN; tn++){
-      var tt = G.snake[G.snake.length-1];
-      var tColor = trailDef.color ||
-        ("hsl(" + ((now()*0.12 + tn*40) % 360) + ",95%,65%)");
-      if(trailDef.id === "phoenix")
-        tColor = ["#fb7185","#f97316","#fbbf24"][Math.floor(Math.random()*3)];
-      particles.push({ x:tt.x+.5+(Math.random()-.5)*.4, y:tt.y+.5+(Math.random()-.5)*.4,
-        vx:-G.dir.x*.32+(Math.random()-.5)*.45,
-        vy:-G.dir.y*.32+(Math.random()-.5)*.45
-           - (trailDef.shape === "bubble" ? .4 : trailDef.shape === "flame" ? .28 : 0)
-           + (trailDef.shape === "petal" || trailDef.shape === "snow" ? .18 : 0),
-        life:.55, decay:.034 - tTier*.0025,
-        color:tColor, shape:trailDef.shape || "dot",
-        rot:Math.random()*Math.PI*2, vr:(Math.random()-.5)*.14,
-        r: 1.9 + tTier*.5 + Math.random()*.8 });
-    }
-  }
+  /* 裝備拖尾改由 draw() 的 emitTrail 以每秒速率連續發射（壽命 0.45 秒、
+     場上約 20 顆）：原本在這裡每步噴不到 1 顆、出生透明度只有 55%，
+     場上同時只有 1~3 顆小粒子，幾乎看不到。 */
 }
 
 function timers(){
@@ -5451,14 +5427,65 @@ function drawThemeAmbient(c, W, H, theme, t){
   }
   c.restore();
 }
-/* 拖尾粒子形狀 */
-function drawParticleShape(c, p, cell){
-  var x = p.x*cell, y = p.y*cell, r = p.r;
+/* 裝備拖尾發射：每秒速率連續噴（不綁蛇步進，慢速/高速密度一致），
+   壽命固定 0.45 秒（life 1 → decay 1/(60×0.45)），場上存活約
+   速率×0.45 ≈ 16~24 顆。出生在插值後的蛇尾正後方，出生全亮、
+   顆粒隨格子大小放大，手機關 shadowBlur 時靠 drawParticleShape 的
+   光暈圓撐亮度，不回加模糊成本。自動降載（tier 2）速率打 65 折，
+   仍看得見。 */
+function emitTrail(cell){
+  if(state !== "playing" || !G || G.snake.length < 2) return;
+  var def = shopItem("trail", wallet.trail);
+  if(def.id === "none"){ trailAcc = 0; return; }
+  var tTier = def.rarity === "legend" ? 3 : def.rarity === "epic" ? 2
+            : def.rarity === "rare" ? 1 : 0;
+  var rate = [36, 42, 48, 54][tTier] * (PERF.tier === 2 ? .65 : 1);
+  trailAcc += rate * Math.min(50, PERF.drawDt) / 1000;
+  var tail = playerPtsPool[0], neck = playerPtsPool[1];
+  if(!tail || !neck){ trailAcc = Math.min(trailAcc, 1); return; }
+  /* 蛇尾朝向（尾→身體）：粒子往反方向噴出 */
+  var dx = neck.x - tail.x, dy = neck.y - tail.y;
+  var dl = Math.hypot(dx, dy);
+  if(dl < cell * .08){ dx = G.dir.x; dy = G.dir.y; dl = 1; }
+  dx /= dl; dy /= dl;
+  var t = now();
+  while(trailAcc >= 1){
+    trailAcc -= 1;
+    var side = (Math.random() - .5) * .56;      /* 垂直散布（格） */
+    var back = .3 + Math.random() * .25;        /* 出生點在尾後距離（格） */
+    var tColor = def.color ||
+      ("hsl(" + ((t * .12 + Math.random() * 40) % 360) + ",95%,68%)");
+    if(def.id === "phoenix")
+      tColor = ["#fb7185", "#f97316", "#fbbf24"][Math.floor(Math.random() * 3)];
+    particles.push({
+      x: tail.x / cell - dx * back - dy * side,
+      y: tail.y / cell - dy * back + dx * side,
+      vx: -dx * .55 + (Math.random() - .5) * .5,
+      vy: -dy * .55 + (Math.random() - .5) * .5
+         - (def.shape === "bubble" ? .45 : def.shape === "flame" ? .3 : 0)
+         + (def.shape === "petal" || def.shape === "snow" ? .2 : 0),
+      life: 1, decay: 1 / 27, trail: 1,
+      color: tColor, shape: def.shape || "dot",
+      rot: Math.random() * Math.PI * 2, vr: (Math.random() - .5) * .16,
+      r: cell * (.17 + tTier * .024 + Math.random() * .075) });
+  }
+}
+/* 拖尾粒子形狀（scale：拖尾粒子隨年齡縮小，出生 1.2 → 消散 .75） */
+function drawParticleShape(c, p, cell, scale){
+  var x = p.x*cell, y = p.y*cell, r = p.r * (scale || 1);
   c.save();
   c.translate(x, y);
   if(p.rot) c.rotate(p.rot);
   c.fillStyle = p.color; c.strokeStyle = p.color;
   c.shadowColor = p.color; c.shadowBlur = perfShadow(9);
+  /* 廉價光暈：手機級關 shadowBlur 時，形狀後墊一圈半透明大圓，
+     一次 arc fill 取代模糊合成，亮度/霓虹感回來、成本幾乎不變 */
+  if(p.trail && !c.shadowBlur){
+    var baseA = c.globalAlpha;
+    c.globalAlpha = baseA * .3;
+    c.beginPath(); c.arc(0, 0, r * 1.85, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = baseA;
+  }
   var sh = p.shape || "dot";
   if(sh === "heart"){
     c.beginPath();
@@ -5483,7 +5510,7 @@ function drawParticleShape(c, p, cell){
     c.globalAlpha *= .6; c.fillStyle = "#fdf2f8";
     c.beginPath(); c.ellipse(-r*.3,-r*.15,r*.5,r*.28,0,0,Math.PI*2); c.fill();
   } else if(sh === "snow"){
-    c.lineWidth = Math.max(1.2, r*.32); c.lineCap = "round";
+    c.lineWidth = Math.max(1.7, r*.42); c.lineCap = "round";
     c.beginPath();
     for(var k=0;k<3;k++){
       var a2 = k*Math.PI/3;
@@ -5520,7 +5547,7 @@ function drawParticleShape(c, p, cell){
     c.lineTo(0,-r*1.1); c.lineTo(r*.45,-r*.4); c.lineTo(r,-r*.95);
     c.lineTo(r,r*.55); c.lineTo(-r,r*.55); c.closePath(); c.fill();
   } else if(sh === "bubble"){
-    c.globalAlpha *= .75; c.lineWidth = 1.5;
+    c.globalAlpha *= .95; c.lineWidth = Math.max(1.9, r*.4);
     c.beginPath(); c.arc(0,0,r*1.1,0,Math.PI*2); c.stroke();
     c.fillStyle = "rgba(255,255,255,.9)"; c.shadowBlur = perfShadow(0);
     c.beginPath(); c.arc(-r*.4,-r*.4,r*.26,0,Math.PI*2); c.fill();
@@ -5748,6 +5775,8 @@ function draw(alpha, t){
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
+  /* 裝備拖尾連續發射（在粒子更新前，本幀新生的立刻畫出來） */
+  emitTrail(cell);
   /* 粒子總量上限（依分級）：爆發再多也不無限累積，先丟最舊的 */
   var pCap = [160, 100, 60][PERF.tier];
   if(particles.length > pCap) particles.splice(0, particles.length - pCap);
@@ -5759,8 +5788,11 @@ function draw(alpha, t){
     p.vx *= damp; p.vy *= damp; p.life -= p.decay*dtF;
     if(p.vr) p.rot = (p.rot || 0) + p.vr*dtF;
     ctx.save();
-    ctx.globalAlpha = Math.max(0, p.life);
-    drawParticleShape(ctx, p, cell);
+    /* 拖尾粒子出生全亮、前 0.18 秒不衰減，之後才淡出＋縮小；
+       爆發粒子維持原本線性淡出 */
+    ctx.globalAlpha = p.trail ? Math.min(1, Math.max(0, p.life) * 1.7)
+                              : Math.max(0, p.life);
+    drawParticleShape(ctx, p, cell, p.trail ? .75 + .45 * Math.max(0, p.life) : 1);
     ctx.restore();
   });
   floaters = floaters.filter(function(f){ return f.life > 0; });
@@ -6517,19 +6549,21 @@ function drawShopPreview(t){
   if(trail.id !== "none"){
     var tTier = trail.rarity === "legend" ? 3 : trail.rarity === "epic" ? 2
               : trail.rarity === "rare" ? 1 : 0;
-    var pCount = 6 + tTier*3;
+    var pCount = 8 + tTier*3;
     for(var pi=0; pi<pCount; pi++){
-      var prog = ((pi*37 + t*.045) % 74) / 74;
-      var px = pts[0].x - 10 - prog*38;
+      /* 均勻分佈（舊式 pi*37%74 只產生 2 個位置，粒子全擠成兩團） */
+      var prog = ((pi*(74/pCount) + t*.045) % 74) / 74;
+      var px = pts[0].x - 12 - prog*50;
       var py = pts[0].y + Math.sin(pi*2.1 + t/300)*15*prog
              - (trail.shape === "bubble" || trail.shape === "flame" ? prog*16 : 0)
              + (trail.shape === "petal" || trail.shape === "snow" ? prog*12 : 0);
       c.save();
-      c.globalAlpha = .9*(1-prog);
-      var pColor = trail.color || ("hsl(" + ((t*.12 + pi*24) % 360) + ",95%,65%)");
+      /* 與遊戲內一致：出生全亮、尾端才淡出，顆粒大小同比例 */
+      c.globalAlpha = Math.min(1, 1.25 - prog*1.25);
+      var pColor = trail.color || ("hsl(" + ((t*.12 + pi*24) % 360) + ",95%,68%)");
       if(trail.id === "phoenix") pColor = ["#fb7185","#f97316","#fbbf24"][pi%3];
       drawParticleShape(c, { x:px/24, y:py/24, color:pColor, shape:trail.shape,
-        rot:t/600+pi, r:2.2+tTier*.6 }, 24);
+        trail:1, rot:t/600+pi, r:(3.6+tTier*.55)*(1.15-prog*.4) }, 24);
       c.restore();
     }
   }
