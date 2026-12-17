@@ -215,6 +215,10 @@
   .btn.ghost:hover{ border-color:var(--cyan); color:var(--cyan); }
   .btn.gold{ background:linear-gradient(90deg,#fbbf24,#f97316); box-shadow:0 0 20px rgba(251,191,36,.5); }
   .btn-row{ display:flex; flex-wrap:wrap; gap:9px; justify-content:center; }
+  .btn[hidden]{ display:none; }
+  .btn:disabled{ opacity:.6; cursor:wait; }
+  .main-actions .btn{ min-width:158px; }
+  .main-actions .btn.ghost{ padding:12px 22px; font-size:16px; }
   .menu-daily-note{ color:var(--gold) !important; font-size:13px !important; font-weight:700; line-height:1.55 !important; }
   .menu-daily-note[hidden]{ display:none; }
   .menu-daily-note b{ color:#fde68a; }
@@ -916,14 +920,17 @@
                      autocomplete="current-password" enterkeyhint="go"
                      placeholder="4位密碼" aria-describedby="idHint idError" />
             </div>
-            <div class="id-hint" id="idHint">自訂 4 位數密碼綁定 ID：新 ID 自動註冊、舊 ID 登入，金幣／成就／皮膚長期保存；不填密碼＝訪客，資料不會長期保存</div>
+            <div class="id-hint" id="idHint">自訂 4 位數密碼綁定 ID：新 ID 自動註冊、舊 ID 登入，金幣／成就／皮膚長期保存；不想綁定就按「訪客」，資料不會長期保存</div>
             <div class="account-bar" id="accountBar" hidden>
               <span id="accountStatus"></span>
               <button type="button" id="logoutBtn">登出／切換帳號</button>
             </div>
             <div class="id-error" id="idError" role="alert"></div>
           </div>
-          <button class="btn" id="startBtn">▶ 開始遊戲</button>
+          <div class="btn-row main-actions">
+            <button class="btn" id="startBtn">🔐 登入</button>
+            <button class="btn ghost" id="guestBtn">👤 訪客</button>
+          </div>
           <div class="menu-entries">
             <button data-panel="shop">🛒 商店</button>
             <button data-panel="ach">🏆 成就</button>
@@ -932,7 +939,7 @@
             <button data-panel="legend">📖 圖鑑</button>
           </div>
           <p class="menu-daily-note" id="menuDailyNote" hidden></p>
-          <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）<br>先選模式，再按「開始遊戲」開局</p>
+          <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）<br>先登入（或訪客），選好模式再按「開始遊戲」開局</p>
         </div>
 
         <div class="overlay" id="pauseOverlay" hidden>
@@ -1011,7 +1018,7 @@
 
     <aside class="side">
       <div class="action-row">
-        <button class="btn" id="mainBtn">▶ 開始</button>
+        <button class="btn" id="mainBtn">🔐 登入</button>
         <button class="icon-btn" id="pauseBtn" aria-label="暫停 / 繼續" title="暫停 (P)">⏸</button>
         <button class="icon-btn" id="soundBtn" aria-label="音效開關" title="音效開關">🔊</button>
       </div>
@@ -1971,7 +1978,7 @@ function confirmPlayerId(){
   else if(v.length > 12) msg = "玩家 ID 最多 12 個字";
   else if(!/^[\p{L}\p{N}_-]+$/u.test(v)) msg = "玩家 ID 只能用中英文、數字、_ 和 -，不能有空白";
   else if(pin.value && !/^\d{4}$/.test(pin.value)){
-    msg = "密碼需為 4 位數字（或留空以訪客身分遊玩）"; focusEl = pin;
+    msg = "密碼需為 4 位數字（訪客請按「訪客」）"; focusEl = pin;
   }
   if(msg){
     field.classList.add("invalid");
@@ -2521,6 +2528,34 @@ function syncAccountUI(){
   $("idHint").style.display = logged ? "none" : "";
   $("playerIdInput").disabled = logged;
   $("pinInput").disabled = logged;
+  syncStartBtn();
+}
+/* 身分是否已確認（帳號登入／本機模式／訪客）：主按鈕的標籤與行為
+   都以此為準——未確認時主按鈕是「登入」、旁邊有「訪客」，
+   確認後主按鈕才變「開始遊戲」（或開始每日挑戰），訪客鈕消失。 */
+function identifiedAccount(){
+  return account.mode !== "none" && !!account.name;
+}
+function syncStartBtn(){
+  var btn = $("startBtn"), guest = $("guestBtn");
+  if(!btn || !guest) return;
+  if(account.busy){
+    btn.disabled = true; btn.textContent = "登入中…";
+    guest.disabled = true;
+    return;
+  }
+  btn.disabled = false;
+  guest.disabled = false;
+  guest.hidden = identifiedAccount();
+  btn.textContent = !identifiedAccount() ? "🔐 登入"
+    : pendingDaily ? "▶ 開始每日挑戰" : "▶ 開始遊戲";
+  btn.setAttribute("aria-label", btn.textContent);
+}
+/* 提示文案用：下一步該按什麼（未登入先登入/訪客，已登入才開始） */
+function nextStepText(isDaily){
+  return identifiedAccount()
+    ? (isDaily ? "開始每日挑戰" : "開始遊戲")
+    : "登入（或訪客）";
 }
 function accountApi(path, payload, keepalive){
   return fetch(path, { method:"POST", keepalive:!!keepalive,
@@ -2538,9 +2573,8 @@ function accountApi(path, payload, keepalive){
 function loginAccount(name, pin){
   if(account.busy) return Promise.resolve(false);
   account.busy = true;
-  var btn = $("startBtn"), btnText = btn.textContent;
-  btn.disabled = true; btn.textContent = "登入中…";
-  function done(v){ account.busy = false; btn.disabled = false; btn.textContent = btnText; return v; }
+  syncStartBtn(); /* 主按鈕顯示「登入中…」並鎖定，訪客鈕一併鎖定 */
+  function done(v){ account.busy = false; syncStartBtn(); return v; }
   return accountApi("/api/account", { name:name, pin:pin }).then(function(r){
     var j = r.json || {};
     var errText = String(j.error || j.message || "");
@@ -3797,6 +3831,7 @@ function syncMainBtn(){
   btn.textContent = armed ? "確定重來？" :
     inGameState() ? "↻" :
     state === "paused" ? "▶ 繼續" :
+    !identifiedAccount() ? "🔐 登入" :
     state === "over" ? "▶ 再來一局" :
     pendingDaily ? "▶ 開始每日挑戰" : "▶ 開始";
   btn.title = inGameState() ? "重新開始（需再按一次確認）" : "";
@@ -3835,7 +3870,7 @@ function diffLabel(){ return DIFFS[effDiff()].name; }
 function updateDailySelection(){
   $("dailyBtn").classList.toggle("active", pendingDaily);
   $("menuDailyBtn").classList.toggle("active", pendingDaily);
-  $("startBtn").textContent = pendingDaily ? "▶ 開始每日挑戰" : "▶ 開始遊戲";
+  syncStartBtn();
   syncMainBtn();
 }
 function selectDaily(){
@@ -3854,7 +3889,7 @@ function selectDaily(){
   updateDailySelection();
   SFX.click();
   toast("已選擇每日「" + daily.challenge.name + "」：" +
-    daily.challenge.goalText + "，按「開始每日挑戰」才開局", 2800);
+    daily.challenge.goalText + "，按「" + nextStepText(true) + "」才開局", 2800);
 }
 /* 登入/訪客確認後停留主選單：顯示已登入身分與金幣，棋盤回到
    預覽，玩家自己再按開始才開局（每日選擇保留）。 */
@@ -3874,29 +3909,44 @@ function stayMenuAfterLogin(isDaily){
 }
 function startGame(isDaily){
   pendingDaily = !!isDaily;
-  /* 所有開局路徑（按鈕 / 每日挑戰 / 鍵盤 / 方向鍵）都先驗證玩家 ID 與密碼格式 */
-  if(!confirmPlayerId()) return;
   if(account.busy) return;
+  /* 所有路徑（主按鈕 / 側欄鈕 / 鍵盤 Enter）都先驗證玩家 ID 與密碼格式 */
+  if(!confirmPlayerId()) return;
   var pin = $("pinInput").value;
-  var identified = account.mode !== "none" && account.name === playerId;
-  if(!identified && pin){
-    /* 填了密碼：這一次只登入/註冊（或降級本機），成功停留主選單
-       顯示已登入與金幣，不自動開局；玩家再按開始才開局。 */
+  var identified = identifiedAccount() && account.name === playerId;
+  if(!identified){
+    /* 未登入時主按鈕是「登入」：沒填密碼不能開局，請填密碼登入
+       或改按「訪客」；填了密碼這一次只登入/註冊（或降級本機），
+       成功停留主選單、主按鈕變「開始遊戲」，不自動開局。 */
+    if(!pin){
+      var field = $("idField"), err = $("idError");
+      field.classList.add("invalid");
+      err.textContent = "請輸入 4 位數密碼登入，或按「訪客」以訪客身分遊玩";
+      if(state !== "menu") toMenu();
+      showOverlay("menuOverlay");
+      $("pinInput").focus();
+      syncStartBtn();
+      return;
+    }
     loginAccount(playerId, pin).then(function(ok){
       if(ok) stayMenuAfterLogin(isDaily);
+      else syncStartBtn();
     });
     return;
   }
-  if(!identified && !pin){
-    /* 訪客同理：這一次只確認訪客身分並停留主選單，再按開始才開局 */
-    account.mode = "guest"; account.name = playerId; account.pin = "";
-    account.guestWarned = true;
-    stayMenuAfterLogin(isDaily);
-    toast("訪客 " + playerId + "（🪙" + fmtNum(wallet.coins) +
-          "），按開始才開局", 3400);
-    return;
-  }
   beginGame(isDaily);
+}
+/* 「訪客」按鈕：只確認訪客身分並停留主選單，主按鈕變「開始遊戲」，
+   玩家再按開始才開局；資料不會長期保存。 */
+function guestPlay(){
+  if(account.busy || identifiedAccount()) return;
+  $("pinInput").value = ""; /* 訪客不綁密碼，清掉殘留輸入避免混淆 */
+  if(!confirmPlayerId()) return;
+  account.mode = "guest"; account.name = playerId; account.pin = "";
+  account.guestWarned = true;
+  stayMenuAfterLogin(pendingDaily);
+  toast("訪客 " + playerId + "（🪙" + fmtNum(wallet.coins) +
+        "），資料不會長期保存，按開始才開局", 3400);
 }
 /* 開局道具包：每種有庫存就自動使用 1 個，效果疊加。
    交叉防浪費：護盾（上限 2）/生命（上限 lifeCap）/連擊時間（上限 8 秒）/
@@ -4158,7 +4208,8 @@ function refreshDailyNote(){
       : (daily.streak && daily.lastDoneDate === shiftDateStr(daily.date, -1)
           ? " 已連續完成 " + daily.streak + " 天，今天完成連勝 +" + bonus + "。"
           : " 連續完成每天多 +" + "50 金幣（上限 +300）。")) +
-    (pendingDaily && state === "menu" ? " <b>已選擇，按開始才開局。</b>" : "");
+    (pendingDaily && state === "menu"
+      ? " <b>已選擇，按「" + nextStepText(true) + "」才開局。</b>" : "");
   /* 主選單常駐顯示今日題目（精簡版），不用先點每日才看得到 */
   var menuNote = $("menuDailyNote");
   menuNote.innerHTML = "📅 今日「<b>" + c.name + "</b>」" + MODES[c.mode] +
@@ -8357,7 +8408,7 @@ document.querySelectorAll("[data-panel]").forEach(function(b){
 /* ---------- 輸入 ---------- */
 var DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
 document.addEventListener("keydown", function(e){
-  /* 在玩家 ID 欄打字時不觸發遊戲快捷鍵；Enter 直接開局 */
+  /* 在玩家 ID 欄打字時不觸發遊戲快捷鍵；Enter＝按主按鈕（未登入先登入，已登入才開局） */
   if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")){
     if(e.key === "Enter"){ e.preventDefault(); e.target.blur(); startGame(pendingDaily); }
     else if(e.key === "Escape") e.target.blur();
@@ -8462,6 +8513,7 @@ document.addEventListener("visibilitychange", function(){
 });
 window.addEventListener("online", function(){ flushRankQueue(); });
 $("startBtn").addEventListener("click", function(){ startGame(pendingDaily); });
+$("guestBtn").addEventListener("click", function(){ SFX.click(); guestPlay(); });
 $("againBtn").addEventListener("click", function(){ startGame(G && G.daily); });
 $("resumeBtn").addEventListener("click", function(){ SFX.click(); resumeGame(); });
 $("restartBtn").addEventListener("click", function(){ startGame(G && G.daily); });
@@ -8512,8 +8564,8 @@ segWire("modeSeg", "data-mode", function(v){
   if(state === "menu" || state === "over") toMenu();
   updateDailySelection();
   if(state === "menu") toast(v === "battle"
-    ? "已選擇 AI 對戰（對手 ×" + settings.aiCount + "），按「開始遊戲」才開局"
-    : "已選擇" + MODES[v] + "模式，按「開始遊戲」才開局", 2400);
+    ? "已選擇 AI 對戰（對手 ×" + settings.aiCount + "），按「" + nextStepText(false) + "」才開局"
+    : "已選擇" + MODES[v] + "模式，按「" + nextStepText(false) + "」才開局", 2400);
 });
 segWire("aiCountSeg", "data-count", function(v){
   settings.aiCount = Math.max(1, Math.min(5, parseInt(v, 10) || 3));
@@ -8521,7 +8573,7 @@ segWire("aiCountSeg", "data-count", function(v){
   if(state === "menu" || state === "over") toMenu();
   updateAiCountUI();
   if(state === "menu")
-    toast("AI 對戰對手 ×" + settings.aiCount + "，按「開始遊戲」才開局", 2200);
+    toast("AI 對戰對手 ×" + settings.aiCount + "，按「" + nextStepText(false) + "」才開局", 2200);
 });
 segWire("diffSeg", "data-diff", function(v){
   settings.diff = v;
@@ -8532,7 +8584,7 @@ segWire("diffSeg", "data-diff", function(v){
     });
     if(state === "menu" || state === "over") toMenu();
     updateDailySelection();
-    toast("已改為一般模式 · " + DIFFS[v].name + "難度，按「開始遊戲」才開局", 2400);
+    toast("已改為一般模式 · " + DIFFS[v].name + "難度，按「" + nextStepText(false) + "」才開局", 2400);
   }
 });
 
