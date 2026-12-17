@@ -495,14 +495,33 @@
   .price-line .unit-note{ color:var(--dim); font-weight:700; }
   .shop-item .icon-sw.head-sw{ height:58px; padding:0; overflow:hidden; }
   .shop-item .icon-sw.head-sw canvas{ width:100%; height:100%; display:block; }
-  .shop-item .icon-sw.pack-sw{ height:52px; display:flex; align-items:center;
-    justify-content:center; gap:7px; padding:4px 6px; }
-  .fx-ic{ display:inline-grid; place-items:center; }
-  .fx-ic svg{ width:30px; height:30px; display:block;
+  /* 道具包圖標區：每個道具一組「圖標上、數量/秒數標籤下」，標籤帶底色膠囊。
+     注意 .fx-ic 在 HUD 是 15×15 的小圖示盒，若不覆寫，30px 圖標會從盒子溢出、
+     彼此重疊並蓋住標籤（截圖回報的 bug），故此處明確還原 auto 尺寸。
+     4 件縮小圖標一排；6 件（神級包）手機自動折成 3＋3 兩排，高度隨內容長。 */
+  .shop-item .icon-sw.pack-sw{ height:auto; min-height:68px; display:flex;
+    flex-wrap:wrap; align-items:flex-start; align-content:center;
+    justify-content:center; gap:8px 12px; padding:7px 4px; }
+  /* 3/6 件在 360 寬卡片內必須一排 3 個（不折成 2+1 / 3+2+1 拉高卡片）：
+     間距收窄、標籤字級略降，總寬才塞得進約 130px 的圖標區 */
+  .shop-item .icon-sw.pack-sw.n3,
+  .shop-item .icon-sw.pack-sw.n6{ gap:8px 6px; }
+  .shop-item .icon-sw.pack-sw.n4{ gap:8px 5px; }
+  .pack-sw .fx-ic{ width:auto; height:auto; display:inline-grid; place-items:center; }
+  .pack-sw .fx-ic svg{ width:32px; height:32px; display:block;
     filter:drop-shadow(0 0 5px rgba(255,255,255,.25)); }
-  .fx-ic.big svg{ width:40px; height:40px; }
-  .fx-cell{ display:flex; flex-direction:column; align-items:center; gap:1px; }
-  .fx-cell small{ font-size:9.5px; font-weight:900; color:var(--dim); line-height:1; }
+  .pack-sw.n1 .fx-ic svg{ width:36px; height:36px; }
+  .pack-sw.n2 .fx-ic svg{ width:34px; height:34px; }
+  .pack-sw.n3 .fx-ic svg{ width:30px; height:30px; }
+  .pack-sw.n4 .fx-ic svg{ width:24px; height:24px; }
+  .pack-sw.n6 .fx-ic svg{ width:26px; height:26px; }
+  .fx-cell{ display:flex; flex-direction:column; align-items:center; gap:3px; flex:0 0 auto; }
+  .fx-cell small{ font-size:11px; font-weight:900; color:var(--text); line-height:1.25;
+    white-space:nowrap; font-variant-numeric:tabular-nums; letter-spacing:.02em;
+    background:rgba(5,8,20,.82); border:1px solid rgba(148,163,184,.5);
+    border-radius:999px; padding:1px 6px; }
+  .pack-sw.n3 .fx-cell small, .pack-sw.n4 .fx-cell small,
+  .pack-sw.n6 .fx-cell small{ font-size:10.5px; padding:1px 5px; }
   .ach-list{ display:flex; flex-direction:column; gap:8px; }
   .ach{
     display:flex; gap:11px; align-items:center; border:1.5px solid var(--line);
@@ -655,6 +674,11 @@
     }
     body.in-game .fx-row{ height:50px; flex-basis:50px; }
     body.in-game .fx-chip{ height:22px; }
+    /* 晶片全開（10 顆）時 360 寬會折成三排、被固定高度裁切：
+       updateFx 偵測到 ≥8 顆加 .many，晶片縮一級塞回兩排完整顯示 */
+    body.in-game .fx-row.many{ gap:3px; }
+    body.in-game .fx-row.many .fx-chip{ font-size:9.5px; height:21px; padding:0 5px 2px; gap:3px; }
+    body.in-game .fx-row.many .fx-ic{ width:12px; height:12px; }
     body.in-game .pad{ width:min(100%,380px); margin-top:0; }
     body.in-game .pad-grid{ gap:6px; }
     body.in-game .pad button{ height:clamp(46px, 7dvh, 56px); }
@@ -2121,7 +2145,7 @@ function updateFx(){
   $("fxCalm").classList.toggle("show", calmOn);
   if(calmOn){
     $("fxCalmText").textContent = "-" + Math.round((1 - G.mods.calmMult) * 100) +
-      "% · " + Math.round(calmIntervalMs()) + "ms/格";
+      "%·" + Math.round(calmIntervalMs()) + "ms";
     $("fxCalm").title = "速度掌控（烏龜卡）：最終速度永久 -" +
       Math.round((1 - G.mods.calmMult) * 100) + "%，目前約 " +
       Math.round(calmIntervalMs()) + "ms/格（不含辣椒/檸檬/慢動作等暫時效果）";
@@ -2168,6 +2192,9 @@ function updateFx(){
     var remain = Math.max(0, Math.ceil((G.nextShrinkAt - t)/1000));
     $("fxZoneText").textContent = G.zoneInset >= 8 ? "最小" : remain + "s";
   }
+  /* 晶片 ≥8 顆時縮一級（.many），360 寬也塞得進固定兩列不被裁切 */
+  $("fxRow").classList.toggle("many",
+    document.querySelectorAll("#fxRow .fx-chip.show").length >= 8);
 }
 function toggleFx(chip, bar, on, frac){
   $(chip).classList.toggle("show", !!on);
@@ -2683,10 +2710,13 @@ function applyStartPacks(){
     if(!wallet.packs[pk.id]) delete wallet.packs[pk.id];
     if(pk.fx.shield) G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + pk.fx.shield);
     if(pk.fx.life) G.lives = Math.min(G.mods.lifeCap, G.lives + pk.fx.life);
-    if(pk.fx.magnetSec) G.magnetUntil = Math.max(G.magnetUntil, now() + pk.fx.magnetSec*1000);
-    if(pk.fx.doubleSec) G.doubleUntil = Math.max(G.doubleUntil, now() + pk.fx.doubleSec*1000);
-    if(pk.fx.ghostSec) G.ghostUntil = Math.max(G.ghostUntil, now() + pk.fx.ghostSec*1000);
-    if(pk.fx.slowSec) G.slowUntil = Math.max(G.slowUntil, now() + pk.fx.slowSec*1000);
+    /* 時效型效果相加不取最大：道具包開局自動全用，玩家不能留到下一局，
+       若取最大，同時持有磁吸包＋財富包＋全能包＋神級包只剩最長的 20 秒，
+       其餘三包的磁吸秒數直接浪費（護盾/生命受上限封頂是明示規則，不在此列） */
+    if(pk.fx.magnetSec) G.magnetUntil = Math.max(now(), G.magnetUntil) + pk.fx.magnetSec*1000;
+    if(pk.fx.doubleSec) G.doubleUntil = Math.max(now(), G.doubleUntil) + pk.fx.doubleSec*1000;
+    if(pk.fx.ghostSec) G.ghostUntil = Math.max(now(), G.ghostUntil) + pk.fx.ghostSec*1000;
+    if(pk.fx.slowSec) G.slowUntil = Math.max(now(), G.slowUntil) + pk.fx.slowSec*1000;
     if(pk.fx.comboSec) G.mods.comboTime = Math.min(COMBO_MAX_MS, G.mods.comboTime + pk.fx.comboSec*1000);
     if(pk.fx.coinPct) G.mods.coinMult += pk.fx.coinPct/100;
     if(pk.fx.scorePct) G.mods.scoreMult += pk.fx.scorePct/100;
@@ -4139,7 +4169,12 @@ function magnetPull(){
       for(var ci=0; ci<order.length; ci++){
         var cand = order[ci];
         if(!cand) continue;
-        var blocked = G.obstacles.some(function(o){ return o.x===cand.x && o.y===cand.y; });
+        /* 不拖到另一顆果實/金蘋果/道具的格子：同格重疊會有一顆被完全遮住，
+           玩家看不見也分不清（fuzz 實測抓到 duplicate food cell） */
+        var blocked = G.obstacles.some(function(o){ return o.x===cand.x && o.y===cand.y; }) ||
+          G.foods.some(function(o){ return o !== f && o.x===cand.x && o.y===cand.y; }) ||
+          (G.gold && G.gold !== f && G.gold.x===cand.x && G.gold.y===cand.y) ||
+          (G.power && G.power !== f && G.power.x===cand.x && G.power.y===cand.y);
         if(!blocked){
           f.x = cand.x; f.y = cand.y; moved = true;
           /* 飛行尾跡，讓飛入看得見 */
@@ -6282,7 +6317,9 @@ function drawShopPreview(t){
     }
     c.restore();
   }
-  var cell = 27, n = 14, x1 = w - 78, x0 = 86, cy = h/2 + 8;
+  /* 道具包預覽左下要放內容圖形：蛇身右移上移，不壓圖形與內容文字 */
+  var cell = 27, n = 14, x1 = w - 78, x0 = combo.pack ? 134 : 86,
+      cy = h/2 + (combo.pack ? 1 : 8);
   var pts = [];
   for(var i=0;i<n;i++){
     var f = i/(n-1);
@@ -6339,21 +6376,35 @@ function drawShopPreview(t){
   }
   if(combo.pack){
     var pk = shopItem("pack", combo.pack);
-    c.fillStyle = "#fde68a"; c.shadowColor = "#000"; c.shadowBlur = 5;
-    c.fillText(pk.name + "：" + packContents(pk.fx), 52, h - 10);
-    /* 內容物用遊戲內拾取道具同一套圖形畫在預覽左下 */
+    /* 內容物用遊戲內拾取道具同一套圖形畫在預覽左下；內容文字用短標籤
+       放上方並依可用寬度縮字級——神級包內容長，完整敘述固定 13px
+       會被圖形蓋住又超出右緣（完整敘述在預覽下方標籤已有） */
     var glyphMap = { shield:["shield","#38bdf8"], life:["life","#fb7185"],
       magnetSec:["magnet","#f472b6"], doubleSec:["double","#fbbf24"],
       ghostSec:["ghost","#e2e8f0"], slowSec:["slow","#a78bfa"] };
     var gKeys = Object.keys(pk.fx).filter(function(k){ return glyphMap[k]; });
+    var shortName = { shield:"護盾", life:"生命", magnetSec:"磁吸", doubleSec:"雙倍",
+      ghostSec:"幽靈", slowSec:"慢動作", comboSec:"連擊", coinPct:"金幣",
+      scorePct:"得分", graceMs:"寬限" };
+    var pkText = Object.keys(pk.fx).map(function(k){
+      return shortName[k] + fxIconLabel(k, pk.fx[k]);
+    }).join("＋");
+    var pkFs = 12.5;
+    c.font = "900 " + pkFs + "px 'Noto Sans TC', sans-serif";
+    while(pkFs > 8 && c.measureText(pkText).width > w - 56){
+      pkFs -= .5;
+      c.font = "900 " + pkFs + "px 'Noto Sans TC', sans-serif";
+    }
+    c.fillStyle = "#fde68a"; c.shadowColor = "#000"; c.shadowBlur = 5;
+    c.fillText(pkText, 48, title.id !== "none" ? 38 : 18);
     gKeys.forEach(function(k, gi){
-      var gx3 = 24 + gi*30, gy3 = h - 26;
+      var gx3 = 20 + gi*26, gy3 = h - 16;
       c.save();
       c.fillStyle = "#0b1020"; c.shadowColor = glyphMap[k][1]; c.shadowBlur = 9;
-      c.beginPath(); c.arc(gx3, gy3, 13, 0, Math.PI*2); c.fill();
+      c.beginPath(); c.arc(gx3, gy3, 11, 0, Math.PI*2); c.fill();
       c.shadowBlur = 0; c.strokeStyle = glyphMap[k][1]; c.lineWidth = 2;
       c.stroke();
-      drawPowerGlyph(glyphMap[k][0], gx3, gy3, 13, glyphMap[k][1], 26, c);
+      drawPowerGlyph(glyphMap[k][0], gx3, gy3, 11, glyphMap[k][1], 22, c);
       c.restore();
     });
   }
@@ -6383,13 +6434,12 @@ function fxIconLabel(k, v){
   if(k === "graceMs") return "+" + (v/1000).toFixed(2) + "s";
   return v + "s";
 }
-/* 道具包圖標：單品=大圖標；組合包=內含道具小圖標＋數量/秒數，一眼看清內容 */
+/* 道具包圖標：單品與組合包同一排版——每個道具一組圖標＋數量/秒數標籤，
+   n{件數} 決定圖標大小（4 件縮小、6 件手機折兩排），標籤完整不被遮。 */
 function packSwatchHtml(pk){
   var keys = Object.keys(pk.fx);
-  if(!pk.bundle)
-    return "<div class='icon-sw pack-sw r-" + pk.rarity + "'><span class='fx-ic big'>" +
-      FX_ICON_SVG[keys[0]] + "</span></div>";
-  return "<div class='icon-sw pack-sw bundle r-" + pk.rarity + "'>" +
+  return "<div class='icon-sw pack-sw n" + keys.length +
+    (pk.bundle ? " bundle" : "") + " r-" + pk.rarity + "'>" +
     keys.map(function(k){
       return "<span class='fx-cell'><span class='fx-ic'>" + FX_ICON_SVG[k] +
         "</span><small>" + fxIconLabel(k, pk.fx[k]) + "</small></span>";
@@ -6410,11 +6460,12 @@ function shopSwatch(catId, it){
       : it.pattern === "dots"
       ? ",radial-gradient(circle at 10px 8px,rgba(255,255,255,.8) 2.6px,transparent 3.4px)"
       : "";
+    /* 紋理層必須排在不透明漸層之上，否則條紋/鱗片/電路紋全被蓋住看不見 */
     return "<div class='sw skin-sw r-" + it.rarity + "' style='" +
-      swatchStyle(it.stops) + (pat ? ";background-image:" +
+      swatchStyle(it.stops) + (pat ? ";background-image:" + pat.slice(1) + "," +
       (it.stops ? "linear-gradient(90deg," + it.stops.join(",") + ")" :
-        "linear-gradient(90deg,#f87171,#fbbf24,#34d399,#38bdf8,#a78bfa)") + pat +
-      ";background-size:auto,26px 26px" : "") + "'></div>";
+        "linear-gradient(90deg,#f87171,#fbbf24,#34d399,#38bdf8,#a78bfa)") +
+      ";background-size:26px 26px,auto" : "") + "'></div>";
   }
   if(catId === "theme")
     return "<div class='sw theme-sw' style='background:" +
