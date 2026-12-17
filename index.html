@@ -831,7 +831,8 @@
     #choiceOverlay p{ font-size:10px; line-height:1.35; }
     .skill-row{ gap:5px; }
     .skill-card{ padding:6px 8px; gap:2px; }
-    .menu-hint{ font-size:11px !important; line-height:1.45; }
+    /* 矮螢幕主選單常駐每日題目列，操作提示讓位（圖鑑有完整說明） */
+    .menu-hint{ display:none; }
     .menu-daily-note{ font-size:11.5px !important; line-height:1.45 !important; }
     .skill-card{ padding:6px 8px; }
     .skill-card .ds{ font-size:9.5px; line-height:1.28; }
@@ -990,6 +991,7 @@
         <span class="fx-chip" id="fxGold" title="金蘋果：基礎分 · 剩餘秒數"><svg class="fx-ic" viewBox="1.5 1.5 45 45" aria-hidden="true"><path d="M24 15c-2-3-6-4-9-2C9 16 8 25 11 33c2.4 6.4 6 10 9 10 1.6 0 2.4-.8 4-.8s2.4.8 4 .8c3 0 6.6-3.6 9-10 3-8 2-17-4-20-3-2-7-1-9 2z" fill="#f59e0b"/><path d="M24 14c0-4 2-7 5-9" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 8c4-3 9-3 12 0-2 4-7 6-12 3z" fill="#34d399"/><ellipse cx="17" cy="24" rx="3" ry="5" fill="rgba(255,255,255,.7)" transform="rotate(-18 17 24)"/></svg><span id="fxGoldText">50·6s</span><span class="bar"><i id="fxGoldBar" style="background:#fbbf24"></i></span></span>
         <span class="fx-chip" id="fxTrade" title="已選交易卡張數"><svg class="fx-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7v30M14 41h20M8 13h32" stroke="#c4b5fd" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="7" r="3" fill="#c4b5fd"/><path d="M8 13L3 25h10zM40 13l-5 12h10z" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linejoin="round"/><path d="M2 25a6 4 0 0 0 12 0zM34 25a6 4 0 0 0 12 0z" fill="#a78bfa"/></svg><span id="fxTradeText">×1</span></span>
         <span class="fx-chip" id="fxZone" title="安全區縮小倒數"><svg class="fx-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6L45 41H3z" fill="#f59e0b" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 19v11" stroke="#451a03" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="35.5" r="2.6" fill="#451a03"/></svg><span id="fxZoneText">14s</span></span>
+        <span class="fx-chip" id="fxDaily" title="每日挑戰目標進度">📅<span id="fxDailyText"></span></span>
       </div>
 
       <div class="pad" aria-label="螢幕方向鍵">
@@ -1455,7 +1457,9 @@ function fruitWeight(kind){
     return FRUITS[kind].weight * (G && G.mods ? G.mods.luckMult : 1) *
       (G && G.evolutions && G.evolutions.evo_luck ? 2 : 1);
   if(kind === "mushroom")
-    return FRUITS.mushroom.weight + Math.min(20, Math.max(0, ((G ? G.level : 1) - 1)) * 1.0);
+    return (FRUITS.mushroom.weight +
+      Math.min(20, Math.max(0, ((G ? G.level : 1) - 1)) * 1.0)) *
+      ((G && G.dailyChallenge && G.dailyChallenge.mushroomMult) || 1);
   return FRUITS[kind].weight;
 }
 function pickWeightedKind(pool){
@@ -1621,7 +1625,7 @@ function defaultStats(){
     totalScore:0, coinsEarnedTotal:0, coinsSpent:0, coinsHeldBest:0,
     orbs:0, magnetEats:0, fruitKindMask:0, powerKindMask:0,
     killChainBest:0, killsRunBest:0, foodsRunBest:0, goldsRunBest:0,
-    dailyGames:0, dailyWins:0, best_daily:0,
+    dailyGames:0, dailyWins:0, best_daily:0, dailyStreakBest:0,
     bestTimeSec:0, totalTimeSec:0,
     skillsPicked:0, tradesPicked:0, fusionsGot:0, evosGot:0,
     fusionMask:0, evoMask:0, fusionsRunBest:0, evosRunBest:0,
@@ -1646,9 +1650,20 @@ var STAT_KEYS = Object.keys(defaultStats()).filter(function(k){ return k !== "da
 
 var leaderboard = [];
 /* 排行榜依「模式＋難度」分榜，每日挑戰獨立一榜。
-   每筆成績記錄 modeKey/diffKey（或 daily），查詢時只取該組合。 */
+   每筆成績記錄 modeKey/diffKey（或 daily），查詢時只取該組合。
+   雲端榜走部署站的 /api/leaderboard（GET 分榜前 20、POST 登錄回名次）；
+   舊版只把成績 push 進本機 leaderboard 陣列、從未呼叫 API，
+   重新整理就消失，帳號最高分有存、排行榜卻永遠收不到——這是
+   「30 萬分沒被記錄」的主因。現在每局成績先進 localStorage 待送
+   佇列再送出：結算/退出/重來/登出立即送，遊玩中每 0.5 秒更新
+   快照（切背景/關頁/程式被殺，下次開頁補送），送出失敗自動重試，
+   同一局以 runId 去重、不重複送。 */
 function currentCat(){
-  return (G && G.daily) ? "daily" : settings.mode + "|" + settings.diff;
+  if(G && G.daily) return "daily";
+  /* 用開局定格的 modeKey/diffKey，不用目前設定：結算後改選模式/
+     難度不能把本局成績記到別的分榜。 */
+  return ((G && G.modeKey) || settings.mode) + "|" +
+         ((G && G.diffKey) || settings.diff);
 }
 function entryCat(e){
   if(e.daily) return "daily";
@@ -1663,6 +1678,281 @@ function catLabel(cat){
 function entriesFor(cat){
   return leaderboard.filter(function(e){ return entryCat(e) === cat; })
     .sort(function(a,b){ return b.score - a.score; }).slice(0, 10);
+}
+/* ---------- 排行榜送出佇列（localStorage 待送，下次開頁補送） ---------- */
+var RANK_QUEUE_KEY = "neonSnakeRankQueueV1";
+var rankQueue = [], rankFlushing = false, rankRetryTimer = null,
+    rankRetryMs = 5000, rankWarnedAt = 0;
+var rankServer = {};      /* cat -> { list:[正規化成績], at:抓取時間 } */
+var rankServerState = {}; /* cat -> "loading" | "ok" | "error" */
+var rankServerTryAt = {}; /* cat -> 上次抓取時刻（失敗不無限重抓） */
+function makeRunId(){
+  return "r" + Date.now().toString(36) + "-" +
+    Math.floor(Math.random() * 1e9).toString(36);
+}
+function saveRankQueue(){
+  try{ localStorage.setItem(RANK_QUEUE_KEY,
+    JSON.stringify(rankQueue.slice(-50))); }catch(e){}
+}
+function loadRankQueue(){
+  try{
+    var raw = JSON.parse(localStorage.getItem(RANK_QUEUE_KEY) || "[]");
+    if(Array.isArray(raw)) rankQueue = raw.filter(function(e){
+      return e && e.runId && e.name && e.score > 0 && e.mode;
+    });
+  }catch(e){ rankQueue = []; }
+  /* 上次開頁留下的佇列＝那一局已被關頁/切走結束，快照即最終成績，
+     轉正式待送並先登錄本機榜（標「待送」），開頁立刻補送。 */
+  rankQueue.forEach(function(e){
+    e.provisional = false; e.recovered = true;
+    upsertLocalRank(e, true, false);
+  });
+  if(rankQueue.length){
+    var last = rankQueue[rankQueue.length - 1];
+    leaderboard.forEach(function(e){ e.latest = e.runId === last.runId; });
+    saveRankQueue();
+  }
+}
+function rankCatOf(e){
+  return (e.daily || e.mode === "daily" || e.modeKey === "daily")
+    ? "daily" : (e.mode || e.modeKey) + "|" + (e.diff || e.diffKey || "");
+}
+function upsertLocalRank(entry, pending, latest){
+  var found = null;
+  leaderboard.forEach(function(e){ if(e.runId === entry.runId) found = e; });
+  if(!found){
+    found = { runId:entry.runId };
+    leaderboard.push(found);
+  }
+  if(latest) leaderboard.forEach(function(e){ e.latest = false; });
+  found.id = entry.name; found.score = entry.score;
+  found.modeKey = entry.mode; found.diffKey = entry.diff || null;
+  found.daily = entry.mode === "daily";
+  found.mode = found.daily ? "每日挑戰" : (MODES[entry.mode] || entry.mode);
+  found.diff = found.daily ? "普通" : ((DIFFS[entry.diff] || {}).name || entry.diff);
+  found.level = entry.level; found.length = entry.length;
+  found.foods = entry.foods; found.kills = entry.kills;
+  found.aiCount = entry.aiCount || 0;
+  found.dailyName = entry.dailyName || "";
+  found.pending = !!pending;
+  if(latest) found.latest = true;
+  /* 每個分榜本機保留前十名，最新一局未進前十也留著算名次 */
+  var keep = [], cats = {};
+  leaderboard.forEach(function(e){ cats[entryCat(e)] = true; });
+  Object.keys(cats).forEach(function(c){ keep = keep.concat(entriesFor(c)); });
+  leaderboard.forEach(function(e){
+    if((e.latest || e.pending) && keep.indexOf(e) < 0) keep.push(e);
+  });
+  leaderboard = keep;
+  return found;
+}
+function localRankEntry(runId){
+  for(var i=0;i<leaderboard.length;i++)
+    if(leaderboard[i].runId === runId) return leaderboard[i];
+  return null;
+}
+/* 本局成績快照：玩家/模式/難度全用開局定格值（訪客也送，玩家 ID
+   開局必填）；0 分不登錄。 */
+function makeRankEntry(provisional){
+  if(!G || !G.runActive || !(G.score > 0)) return null;
+  var name = G.playerName || playerId;
+  if(!name) return null;
+  if(!G.runId) G.runId = makeRunId();
+  var mode = G.daily ? "daily" : (G.modeKey || settings.mode);
+  var diff = G.daily ? "" : (G.diffKey || settings.diff);
+  if(mode !== "daily" && !MODES[mode]) return null;
+  if(mode !== "daily" && !DIFFS[diff]) return null;
+  return { runId:G.runId, name:String(name).slice(0, 12),
+    score:Math.round(G.score), mode:mode, diff:diff,
+    level:G.level || 1, length:G.snake ? G.snake.length : 0,
+    foods:G.foodsEaten || 0, kills:G.kills || 0,
+    aiCount:G.aiCount || 0,
+    dailyName:(G.daily && G.dailyChallenge) ? G.dailyChallenge.name : "",
+    provisional:!!provisional,
+    queuedAt:Date.now() };
+}
+/* 遊玩中快照進佇列（不送出）：切背景/關頁/被系統殺掉時，
+   下次開頁把最後快照補送；回到遊戲繼續玩則被最終成績取代。 */
+function snapshotCurrentRunRank(force){
+  if(!G || !G.runActive || G.runClosed || G.rankFinalQueued) return;
+  var entry = makeRankEntry(true);
+  if(!entry){
+    /* 分數歸零（毒蘑菇扣到 0）：撤掉先前快照，不登錄 0 分 */
+    if(G.runId && rankQueue.some(function(e){ return e.runId === G.runId; })){
+      rankQueue = rankQueue.filter(function(e){ return e.runId !== G.runId; });
+      saveRankQueue();
+    }
+    return;
+  }
+  var sig = entry.score + "|" + entry.level + "|" + entry.length;
+  if(!force && G._rankSnapSig === sig) return;
+  G._rankSnapSig = sig;
+  var i = rankQueue.findIndex(function(e){ return e.runId === entry.runId; });
+  if(i >= 0){
+    if(!rankQueue[i].provisional) return; /* 已轉正式，不回頭改 */
+    entry.attemptedAt = rankQueue[i].attemptedAt || 0;
+    rankQueue[i] = entry;
+  } else rankQueue.push(entry);
+  saveRankQueue();
+}
+/* 本局結束（結算/退出/重來/登出）：快照轉正式成績並立即送出。
+   同一局只排一次（runClosed 守衛＋rankFinalQueued 雙保險）。 */
+function queueFinalRank(){
+  if(!G || !G.runActive || G.rankFinalQueued) return;
+  G.rankFinalQueued = true;
+  var entry = makeRankEntry(false);
+  rankQueue = rankQueue.filter(function(e){ return e.runId !== G.runId; });
+  if(!entry){ saveRankQueue(); return; } /* 0 分不登錄 */
+  rankQueue.push(entry);
+  saveRankQueue();
+  upsertLocalRank(entry, true, true);
+  flushRankQueue();
+}
+function fetchRankCat(cat){
+  var mode = cat === "daily" ? "daily" : cat.split("|")[0];
+  var diff = cat === "daily" ? "" : (cat.split("|")[1] || "");
+  rankServerState[cat] = "loading";
+  rankServerTryAt[cat] = Date.now();
+  return fetch("/api/leaderboard?mode=" + encodeURIComponent(mode) +
+               "&diff=" + encodeURIComponent(diff))
+    .then(function(res){
+      if(!res.ok) throw new Error("rank-get-" + res.status);
+      return res.json();
+    }).then(function(rows){
+      if(!Array.isArray(rows)) throw new Error("rank-get-shape");
+      var list = rows.map(function(r){
+        return { id:r.name, score:Math.round(Number(r.score) || 0),
+          modeKey:r.mode, diffKey:r.diff || null,
+          daily:r.mode === "daily", level:r.level, length:r.length,
+          kills:null, foods:null, aiCount:0, at:r.at || null,
+          server:true };
+      });
+      rankServer[cat] = { list:list, at:Date.now() };
+      rankServerState[cat] = "ok";
+      return list;
+    }).catch(function(err){
+      rankServerState[cat] = "error";
+      throw err;
+    });
+}
+function rankSameEntry(a, b){
+  return a.name === (b.id || b.name) && a.score === b.score &&
+    a.mode === (b.modeKey || b.mode) &&
+    (a.diff || "") === (b.diffKey || b.diff || "") &&
+    Number(a.level) === Number(b.level) &&
+    Number(a.length) === Number(b.length);
+}
+/* 送出一筆。曾送出但回應遺失（attemptedAt 有值）時，先查雲端榜
+   有沒有完全相同的成績（同玩家/分數/模式/難度/等級/長度且時間
+   接近送出時刻），有就視為已登錄、不重複送；查不到才再送。 */
+function submitRankEntry(entry, keepalive){
+  var post = function(){
+    entry.attemptedAt = Date.now();
+    saveRankQueue();
+    return fetch("/api/leaderboard", { method:"POST",
+      keepalive:!!keepalive,
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({ name:entry.name, score:entry.score,
+        mode:entry.mode, diff:entry.diff, level:entry.level,
+        length:entry.length, runId:entry.runId }) })
+      .then(function(res){
+        return res.text().then(function(txt){
+          var json = null;
+          try{ json = txt ? JSON.parse(txt) : null; }catch(e){}
+          if(!res.ok || !json || json.ok === false)
+            throw new Error("rank-post-" + res.status);
+          return { rank:Math.round(Number(json.rank) || 0) };
+        });
+      });
+  };
+  if(!entry.attemptedAt) return post();
+  return fetchRankCat(rankCatOf(entry)).then(function(list){
+    for(var i=0;i<list.length;i++){
+      if(!rankSameEntry(entry, list[i])) continue;
+      var at = list[i].at
+        ? Date.parse(String(list[i].at).replace(" ", "T") + "Z") : NaN;
+      if(isNaN(at) || Math.abs(at - entry.attemptedAt) < 3600000)
+        return { rank:i + 1, deduped:true };
+    }
+    return post();
+  });
+}
+function scheduleRankRetry(){
+  clearTimeout(rankRetryTimer);
+  rankRetryTimer = setTimeout(function(){ flushRankQueue(); }, rankRetryMs);
+  rankRetryMs = Math.min(rankRetryMs * 2, 60000);
+}
+/* 依序送佇列：進行中本局的快照不送（等最終成績），其餘全送。
+   成功移除佇列並提示名次；失敗留佇列、退避重試（5 秒起、上限
+   60 秒），下次開頁/連上網路/開排行榜也會補送。 */
+function flushRankQueue(keepalive){
+  if(rankFlushing) return;
+  var entry = null;
+  for(var i=0;i<rankQueue.length;i++){
+    var e = rankQueue[i];
+    if(e.provisional && G && G.runActive && !G.runClosed &&
+       e.runId === G.runId) continue;
+    entry = e; break;
+  }
+  if(!entry) return;
+  rankFlushing = true;
+  submitRankEntry(entry, keepalive).then(function(r){
+    rankFlushing = false;
+    rankRetryMs = 5000;
+    rankQueue = rankQueue.filter(function(e){ return e.runId !== entry.runId; });
+    saveRankQueue();
+    var local = localRankEntry(entry.runId);
+    if(local){ local.pending = false; local.rank = r.rank; }
+    var cat = rankCatOf(entry);
+    /* 雲端榜已變：清快取連同抓取節流一起清，否則面板 15 秒內
+       不重抓、只剩本機筆，看起來像高分不見了 */
+    delete rankServer[cat];
+    delete rankServerState[cat];
+    rankServerTryAt[cat] = 0;
+    toast("📊 排行榜已登錄：" + catLabel(cat) + "榜" +
+      (r.rank > 0 ? "第 " + r.rank + " 名" : "已上榜") +
+      "（" + fmtNum(entry.score) + " 分）", 3000);
+    if(G && entry.runId === G.runId && state === "over"){
+      $("overRank").textContent = catLabel(cat) + "榜 " +
+        (r.rank > 0 && r.rank <= 10 ? "第 " + r.rank + " 名"
+                                    : "未進前十名") + "（雲端）";
+      var op = $("overPlayer");
+      op.innerHTML = op.innerHTML.replace("排行榜送出中…", "已登錄排行榜");
+    }
+    if(panelName === "rank" && !$("modalBack").hidden) renderRank();
+    flushRankQueue(keepalive);
+  }).catch(function(){
+    rankFlushing = false;
+    var t = Date.now();
+    if(t - rankWarnedAt > 30000){
+      rankWarnedAt = t;
+      toast("📊 排行榜送出失敗，成績已排隊、會自動重試補送", 3000);
+    }
+    scheduleRankRetry();
+  });
+}
+/* 排行榜顯示：雲端前 20 為準，合併本機待送/最新一局（雲端已有
+   完全相同成績就不重複列，改把最新/擊殺等本機資訊標上去）。 */
+function mergedEntriesFor(cat){
+  var server = (rankServer[cat] && rankServer[cat].list) || [];
+  var out = server.map(function(e){ return Object.assign({}, e); });
+  leaderboard.filter(function(e){ return entryCat(e) === cat; })
+    .forEach(function(local){
+      var probe = { name:local.id, score:local.score,
+        mode:local.modeKey, diff:local.diffKey || "",
+        level:local.level, length:local.length };
+      var hit = null;
+      for(var i=0;i<out.length;i++)
+        if(rankSameEntry(probe, out[i])){ hit = out[i]; break; }
+      if(hit && !local.pending){
+        hit.latest = !!local.latest;
+        hit.kills = local.kills; hit.aiCount = local.aiCount;
+        hit.runId = local.runId;
+      } else if(!hit || local.pending){
+        out.push(Object.assign({}, local));
+      }
+    });
+  return out.sort(function(a,b){ return b.score - a.score; }).slice(0, 10);
 }
 /* 玩家 ID：開局前必填，成績以此 ID 登錄排行榜，方便判斷是誰的紀錄 */
 var playerId = "";
@@ -1755,7 +2045,7 @@ function liveRunScore(){
 }
 function liveDailyWins(){
   var base = Math.max(stats.dailyWins || 0, stats.dailyDone ? 1 : 0);
-  if(G && G.runActive && G.daily && G.score >= daily.target && !G.dailyWinCounted)
+  if(G && G.runActive && dailyGoalMet(G) && !daily.done && !G.dailyWinCounted)
     base = Math.max(base, (stats.dailyWins || 0) + 1);
   return base;
 }
@@ -2070,7 +2360,8 @@ function collectAccountData(){
   var d = { coins: wallet.coins, best: best,
     achDone: Object.assign({}, achDone),
     stats: Object.assign({}, stats),
-    daily: { date: daily.date, done: !!daily.done } };
+    daily: { date: daily.date, done: !!daily.done,
+      streak: daily.streak || 0, lastDoneDate: daily.lastDoneDate || "" } };
   SHOP_CATS.forEach(function(cat){
     d[cat.ownKey] = Object.assign({}, wallet[cat.ownKey]);
     if(cat.equipKey) d[cat.equipKey] = wallet[cat.equipKey];
@@ -2103,8 +2394,10 @@ function normalizeAccountData(data){
               best: Math.max(0, Math.round(numOr(d.best, 0))),
               achDone: {}, stats: {},
               daily: (d.daily && typeof d.daily === "object")
-                ? { date:d.daily.date, done:!!d.daily.done }
-                : { date:daily.date, done:false } };
+                ? { date:d.daily.date, done:!!d.daily.done,
+                    streak:Math.max(0, Math.round(numOr(d.daily.streak, 0))),
+                    lastDoneDate:String(d.daily.lastDoneDate || "") }
+                : { date:daily.date, done:false, streak:0, lastDoneDate:"" } };
   if(d.achDone) ACHIEVEMENTS.forEach(function(a){
     if(d.achDone[a.id]) out.achDone[a.id] = true;
   });
@@ -2135,9 +2428,17 @@ function mergeAccountData(localData, serverData){
       ? !!(a.stats[k] || b.stats[k])
       : Math.max(numOr(a.stats[k],0), numOr(b.stats[k],0));
   });
-  if(b.daily.date === daily.date && a.daily.date === daily.date)
-    m.daily = { date:daily.date, done: !!(a.daily.done || b.daily.done) };
-  else if(b.daily.date === daily.date) m.daily = b.daily;
+  /* 每日連勝合併：取最後完成日較新的一邊，同日取連勝較大者 */
+  var dailySrc = (b.daily.lastDoneDate || "") > (a.daily.lastDoneDate || "")
+    ? b.daily : a.daily;
+  m.daily = { date:daily.date,
+    done: dailySrc.lastDoneDate === daily.date ||
+      ((a.daily.date === daily.date && a.daily.done) ||
+       (b.daily.date === daily.date && b.daily.done)),
+    streak: (a.daily.lastDoneDate || "") === (b.daily.lastDoneDate || "")
+      ? Math.max(a.daily.streak || 0, b.daily.streak || 0)
+      : (dailySrc.streak || 0),
+    lastDoneDate: dailySrc.lastDoneDate || "" };
   SHOP_CATS.forEach(function(cat){
     var owned = {};
     [b[cat.ownKey], a[cat.ownKey]].forEach(function(src){
@@ -2185,9 +2486,13 @@ function applyAccountData(data){
     stats[k] = Math.max(stats[k] || 0, numOr(st[k], 0));
   });
   stats.dailyDone = !!st.dailyDone;
+  daily.streak = Math.max(0, Math.round(numOr(data.daily && data.daily.streak, 0)));
+  daily.lastDoneDate = String((data.daily && data.daily.lastDoneDate) || "");
   if(data.daily && data.daily.date === daily.date) daily.done = !!data.daily.done;
-  else daily.done = false;
+  else daily.done = daily.lastDoneDate === daily.date;
   if(daily.done) stats.dailyDone = true;
+  if(daily.streak > (stats.dailyStreakBest || 0))
+    stats.dailyStreakBest = daily.streak;
   deriveStats(); /* 舊帳號缺的統計欄位由既有資料推導下限，登入補發不漏 */
   applyTheme();
   refreshDailyNote();
@@ -2196,17 +2501,23 @@ function applyAccountData(data){
 }
 function resetLocalData(){
   applyAccountData({ coins:150, best:0, achDone:{}, stats:{},
-    daily:{ date:daily.date, done:false } });
+    daily:{ date:daily.date, done:false, streak:0, lastDoneDate:"" } });
 }
 function syncAccountUI(){
-  var bar = $("accountBar"), logged = account.mode === "account" || account.mode === "local";
+  var bar = $("accountBar"), logged = account.mode !== "none";
   bar.hidden = !logged;
-  bar.classList.toggle("local", account.mode === "local");
+  bar.classList.toggle("local",
+    account.mode === "local" || account.mode === "guest");
   $("accountStatus").textContent = account.mode === "account"
     ? "✓ 已登入：" + account.name +
-      (equippedTitle() ? "「" + equippedTitle() + "」" : "") + "（自動保存）"
+      (equippedTitle() ? "「" + equippedTitle() + "」" : "") +
+      " · 金幣 " + fmtNum(wallet.coins) + "（自動保存）"
     : account.mode === "local"
-    ? "本機模式：" + account.name + "（帳號服務未連上，資料只暫存本頁）" : "";
+    ? "本機模式：" + account.name + " · 金幣 " + fmtNum(wallet.coins) +
+      "（帳號服務未連上，資料只暫存本頁）"
+    : account.mode === "guest"
+    ? "訪客模式：" + account.name + " · 金幣 " + fmtNum(wallet.coins) +
+      "（資料不會長期保存）" : "";
   $("idHint").style.display = logged ? "none" : "";
   $("playerIdInput").disabled = logged;
   $("pinInput").disabled = logged;
@@ -2222,8 +2533,8 @@ function accountApi(path, payload, keepalive){
     });
   });
 }
-/* 登入/註冊。回傳 Promise<boolean>：true 可開局（已登入或降級本機），
-   false 密碼錯誤或驗證失敗、不開局。 */
+/* 登入/註冊。回傳 Promise<boolean>：true 登入完成（停留主選單，
+   不自動開局，玩家自己按開始才開局），false 密碼錯誤。 */
 function loginAccount(name, pin){
   if(account.busy) return Promise.resolve(false);
   account.busy = true;
@@ -2256,14 +2567,14 @@ function loginAccount(name, pin){
       account.savedSnapshot = accountSnapshot();
       /* 新成就上線後，舊帳號已達標的成就登入即補發（achDone 已含的不重複） */
       checkAchievements();
-      toast("✓ 已登入：" + name + "，帳號資料已載入（🪙 " +
-            fmtNum(wallet.coins) + "）", 3000);
+      toast("✓ 已登入 " + name + "（🪙" + fmtNum(wallet.coins) +
+            "），按開始才開局", 3200);
     } else {
       /* 新註冊（或後端未回資料）：以目前本機進度作為帳號初始資料保存 */
       account.savedSnapshot = null;
       checkAchievements(); /* 新帳號沿用本機進度，已達標成就立刻補發 */
-      toast(isNew ? "✓ 已註冊並登入：" + name + "，資料長期保存"
-                  : "✓ 已登入：" + name, 2800);
+      toast((isNew ? "✓ 已註冊並登入 " : "✓ 已登入 ") + name +
+            "（🪙" + fmtNum(wallet.coins) + "），按開始才開局", 3200);
       scheduleAccountSave(300);
     }
     syncAccountUI();
@@ -2274,7 +2585,8 @@ function loginAccount(name, pin){
     account.baseRev = null; account.savedSnapshot = null;
     syncAccountUI();
     checkAchievements(); /* 降級本機模式也全掃補發，不因連不上就漏解鎖 */
-    toast("帳號服務未連上，本機模式：資料不長期保存", 3200);
+    toast("本機模式（🪙" + fmtNum(wallet.coins) +
+          "），按開始才開局", 3200);
     return done(true);
   });
 }
@@ -2427,7 +2739,166 @@ function seededRng(seedStr){
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-var daily = { date: todayStr(), target: 350, reward: 150, done:false };
+/* 每日挑戰多樣化：15 種模板依日期輪換（步進 4 與 15 互質，
+   15 天一輪全出現、相鄰兩天不重複），模式/難度/特殊規則/
+   目標/獎勵由日期種子決定，同一天所有人同一題、棋盤種子固定。
+   目標分級：簡單 250、普通 300–400、困難 450–550、地獄 650，
+   連續完成再加連勝獎勵（第 2 天起每天 +50、上限 +300）。 */
+function dailyOrdinal(dateStr){
+  var p = dateStr.split("-");
+  return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+}
+function shiftDateStr(dateStr, days){
+  var p = dateStr.split("-");
+  var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + days));
+  return d.getUTCFullYear() + "-" +
+    ("0" + (d.getUTCMonth() + 1)).slice(-2) + "-" +
+    ("0" + d.getUTCDate()).slice(-2);
+}
+function dailyChallengeFor(dateStr){
+  var rng = seededRng("daily-challenge-v2-" + dateStr);
+  function ri(min, max, step){
+    step = step || 1;
+    return min + step * Math.floor(rng() * ((max - min) / step + 1));
+  }
+  function pick(arr){ return arr[Math.floor(rng() * arr.length)]; }
+  var T = [
+    function(){ var hard = rng() < .5, sec = pick([90, 120]);
+      return { id:"timeRush", name:"限時衝分", mode:"classic",
+        diff:hard ? "hard" : "normal", rule:"timeLimit", timeLimit:sec,
+        ruleDesc:sec + " 秒到自動結算", goalType:"score",
+        goal:hard ? ri(4000, 5500, 500) : ri(2500, 3500, 500),
+        reward:hard ? 400 : 300 }; },
+    function(){ var kind = pick(["apple","cherry","banana","grape","lemon","watermelon"]);
+      return { id:"fruitFocus", name:"指定果實", mode:"classic",
+        diff:pick(["easy","normal"]), rule:"onlyFruit", onlyFruit:kind,
+        ruleDesc:"場上只出現" + FRUITS[kind].name + "（毒蘑菇除外）",
+        goalType:"foods", goal:ri(18, 26, 2), reward:300 }; },
+    function(){ return { id:"noShield", name:"無護盾一命",
+        mode:pick(["classic","arcade"]), diff:pick(["normal","hard"]),
+        rule:"noShield", ruleDesc:"只有 1 條命、護盾與加命不生效",
+        goalType:"score", goal:ri(4000, 6000, 500), reward:500 }; },
+    function(){ return { id:"speed", name:"高速狂飆", mode:"classic",
+        diff:"normal", rule:"fast", speedMult:1.35,
+        ruleDesc:"移動速度 +35%", goalType:"score",
+        goal:ri(3500, 5000, 500), reward:400 }; },
+    function(){ return { id:"shrinkFast", name:"縮圈加速", mode:"shrink",
+        diff:"normal", rule:"shrinkFast", shrinkSec:8,
+        ruleDesc:"毒圈每 8 秒縮小（平常 14 秒）", goalType:"survive",
+        goal:ri(70, 90, 5), reward:450 }; },
+    function(){ var n = ri(3, 5);
+      return { id:"battle", name:"AI 獵手", mode:"battle", diff:"normal",
+        rule:"battle", aiCount:n, ruleDesc:"對手 ×" + n + " 條敵蛇",
+        goalType:"kills", goal:ri(2, 3), reward:450 }; },
+    function(){ return { id:"combo", name:"連擊挑戰", mode:"arcade",
+        diff:"normal", rule:"combo", comboMs:2200,
+        ruleDesc:"連擊維持時間縮短為 2.2 秒", goalType:"combo",
+        goal:ri(7, 9), reward:400 }; },
+    function(){ return { id:"length", name:"長度挑戰",
+        mode:pick(["zen","classic"]), diff:"easy", rule:"grow",
+        growMult:1.6, ruleDesc:"成長速度 +60%", goalType:"length",
+        goal:ri(30, 38, 2), reward:300 }; },
+    function(){ return { id:"mushroom", name:"毒蘑菇大增",
+        mode:pick(["classic","maze"]), diff:"normal", rule:"mushroom",
+        mushroomMult:4, ruleDesc:"毒蘑菇出現率 ×4", goalType:"foods",
+        goal:ri(24, 32, 2), reward:400 }; },
+    function(){ return { id:"goldRush", name:"金蘋果狂潮", mode:"classic",
+        diff:"normal", rule:"goldRush", goldDiv:4,
+        ruleDesc:"金蘋果出現間隔縮短為 1/4", goalType:"golds",
+        goal:3, reward:400 }; },
+    function(){ return { id:"maze", name:"迷宮探險", mode:"maze",
+        diff:"hard", rule:"none", ruleDesc:"固定牆陣、困難速度",
+        goalType:"score", goal:ri(4500, 6000, 500), reward:450 }; },
+    function(){ return { id:"arcade", name:"街機障礙", mode:"arcade",
+        diff:"hard", rule:"none", ruleDesc:"障礙隨等級漸增",
+        goalType:"score", goal:ri(5000, 7000, 500), reward:500 }; },
+    function(){ return { id:"zenSurvive", name:"禪模式耐力", mode:"zen",
+        diff:"normal", rule:"none", ruleDesc:"穿牆而過、拚存活",
+        goalType:"survive", goal:ri(100, 130, 10), reward:300 }; },
+    function(){ return { id:"hell", name:"地獄試煉", mode:"classic",
+        diff:"hell", rule:"none", ruleDesc:"地獄速度、得分 ×3",
+        goalType:"score", goal:ri(7000, 9000, 500), reward:650 }; },
+    function(){ return { id:"levelUp", name:"升級挑戰", mode:"arcade",
+        diff:pick(["easy","normal"]), rule:"walls", walls:true,
+        ruleDesc:"日期種子牆陣", goalType:"level", goal:ri(6, 8),
+        reward:350 }; }
+  ];
+  var idx = ((dailyOrdinal(dateStr) * 4 + 3) % T.length + T.length) % T.length;
+  var c = T[idx]();
+  c.date = dateStr;
+  c.goalText = dailyGoalText(c);
+  return c;
+}
+function dailyGoalText(c){
+  switch(c.goalType){
+    case "score": return "分數達到 " + fmtNum(c.goal);
+    case "foods": return c.onlyFruit
+      ? "吃掉 " + c.goal + " 顆" + FRUITS[c.onlyFruit].name
+      : "吃掉 " + c.goal + " 顆果實";
+    case "combo": return "連擊達到 ×" + c.goal;
+    case "length": return "蛇身長度達到 " + c.goal;
+    case "survive": return "存活 " + c.goal + " 秒";
+    case "kills": return "擊敗 " + c.goal + " 條敵蛇";
+    case "golds": return "吃掉 " + c.goal + " 顆金蘋果";
+    case "level": return "到達等級 " + c.goal;
+  }
+  return "";
+}
+function dailyGoalValue(g){
+  if(!g || !g.dailyChallenge) return 0;
+  switch(g.dailyChallenge.goalType){
+    case "score": return g.score;
+    case "foods": return g.foodsEaten;
+    case "combo": return g.maxCombo;
+    case "length": return g.snake.length;
+    case "survive": return currentRunSec();
+    case "kills": return g.kills;
+    case "golds": return g.goldsRun || 0;
+    case "level": return g.level;
+  }
+  return 0;
+}
+function dailyGoalMet(g){
+  return !!(g && g.daily && g.dailyChallenge &&
+            dailyGoalValue(g) >= g.dailyChallenge.goal);
+}
+function dailyProgressText(g){
+  var c = g.dailyChallenge, v = dailyGoalValue(g);
+  var unit = { score:"分", foods:"顆", combo:"", length:"節",
+               survive:"秒", kills:"條", golds:"顆", level:"級" }[c.goalType];
+  return (c.goalType === "combo" ? "×" : "") + fmtNum(v) + unit +
+    " / " + (c.goalType === "combo" ? "×" : "") + fmtNum(c.goal) + unit;
+}
+var daily = { date: todayStr(), challenge:null, target:0, reward:0,
+              done:false, streak:0, lastDoneDate:"" };
+function setDailyDate(dateStr){
+  daily.date = dateStr;
+  daily.challenge = dailyChallengeFor(dateStr);
+  daily.target = daily.challenge.goalType === "score"
+    ? daily.challenge.goal : 0;
+  daily.reward = daily.challenge.reward;
+}
+setDailyDate(daily.date);
+/* 跨午夜開著頁面：選單/開局前換成今天的題目（進行中本局用開局
+   定格的 dailyChallenge，不受影響）。 */
+function ensureDailyDate(){
+  var t = todayStr();
+  if(t <= daily.date) return; /* 只在跨午夜日期落後時換題 */
+  setDailyDate(t);
+  daily.done = daily.lastDoneDate === t;
+  refreshDailyNote();
+}
+function dailyStreakBonus(streak){
+  return Math.min(Math.max(streak - 1, 0), 6) * 50;
+}
+/* 本局實際模式/難度：一般局＝開局選擇，每日局＝今日題目定格值。
+   所有玩法判定（縮圈/禪穿牆/AI/速度/倍率）都走這裡，不再用
+   settings 猜，避免每日題目模式與選單設定不一致。 */
+function effMode(){ return (G && G.modeKey) || settings.mode; }
+function dailyNoShield(){
+  return !!(G && G.dailyChallenge && G.dailyChallenge.rule === "noShield");
+}
+function effDiff(){ return (G && G.diffKey) || settings.diff; }
 function rand(){ return (G && G.daily && G.rng) ? G.rng() : Math.random(); }
 
 function skinDef(id){
@@ -2620,11 +3091,24 @@ function updateFx(){
   toggleFx("fxSlow","fxSlowBar", G && G.slowUntil > t, G ? (G.slowUntil - t)/(fxT.slow || 6000) : 0);
   toggleFx("fxDouble","fxDoubleBar", G && G.doubleUntil > t, G ? (G.doubleUntil - t)/(fxT.double || G.mods.doubleTime) : 0);
   toggleFx("fxMagnet","fxMagnetBar", G && G.magnetUntil > t, G ? (G.magnetUntil - t)/(fxT.magnet || G.mods.magnetTime) : 0);
-  var zoneOn = !!(G && settings.mode === "shrink" && !G.daily && (state==="playing"||state==="paused"||state==="choice"||state==="buffer"));
+  var zoneOn = !!(G && effMode() === "shrink" && (state==="playing"||state==="paused"||state==="choice"||state==="buffer"));
   $("fxZone").classList.toggle("show", zoneOn);
   if(zoneOn && G){
     var remain = Math.max(0, Math.ceil((G.nextShrinkAt - t)/1000));
     $("fxZoneText").textContent = G.zoneInset >= 8 ? "最小" : remain + "s";
+  }
+  var dailyOn = !!(G && G.daily && G.dailyChallenge &&
+    (state==="playing"||state==="paused"||state==="choice"||state==="buffer"));
+  $("fxDaily").classList.toggle("show", dailyOn);
+  if(dailyOn){
+    var dc = G.dailyChallenge;
+    $("fxDaily").title = "每日挑戰「" + dc.name + "」：" + dc.goalText +
+      (daily.done ? "（今日已完成）" : "，獎勵 " + dc.reward + " 金幣");
+    $("fxDailyText").textContent = daily.done ? "已完成✓"
+      : dailyGoalMet(G) ? "目標達成✓"
+      : (dc.timeLimit
+          ? Math.max(0, dc.timeLimit - currentRunSec()) + "s·"
+          : "") + dailyProgressText(G);
   }
   /* 晶片 ≥8 顆時縮一級（.many），360 寬也塞得進固定兩列不被裁切 */
   $("fxRow").classList.toggle("many",
@@ -2702,6 +3186,7 @@ function extendAtLeast(key, untilKey, minDurMs, addDurMs){
 }
 /* 護盾加層（上限 MAX_SHIELD）：回傳溢出層數，呼叫端轉金幣不浪費 */
 function addShieldCharges(n){
+  if(dailyNoShield()) return n; /* 每日無護盾：全部溢出轉金幣 */
   var before = G.shieldCharges;
   G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + n);
   return n - (G.shieldCharges - before);
@@ -2732,7 +3217,7 @@ function syncLiveStats(){
   if(G.score > (stats.bestScore || 0)) stats.bestScore = G.score;
   if(G.daily){
     if(G.score > (stats.best_daily || 0)) stats.best_daily = G.score;
-    if(G.score >= daily.target && !G.dailyWinCounted){
+    if(dailyGoalMet(G) && !daily.done && !G.dailyWinCounted){
       G.dailyWinCounted = true;
       stats.dailyWins = (stats.dailyWins || 0) + 1;
     }
@@ -2849,14 +3334,34 @@ function finalizeRun(reason){
       stats[dk] = (stats[dk] || 0) + 1;
     }
   }
-  if(G.daily && !daily.done && G.score >= daily.target){
+  if(G.daily && !daily.done && dailyGoalMet(G)){
+    var ch = G.dailyChallenge;
+    /* 連續完成天數：昨天有完成就連勝 +1，斷一天重算；獎勵 =
+       題目分級獎勵 + 連勝加成（第 2 天起 +50/天、上限 +300） */
+    daily.streak = daily.lastDoneDate === shiftDateStr(daily.date, -1)
+      ? (daily.streak || 0) + 1 : 1;
+    daily.lastDoneDate = daily.date;
     daily.done = true; stats.dailyDone = true; G.dailyRewardGranted = true;
-    wallet.coins += daily.reward; G.coinsEarned += daily.reward;
-    stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + daily.reward;
+    if(daily.streak > (stats.dailyStreakBest || 0))
+      stats.dailyStreakBest = daily.streak;
+    var bonus = dailyStreakBonus(daily.streak);
+    G.dailyRewardTotal = ch.reward + bonus;
+    G.dailyStreak = daily.streak;
+    wallet.coins += G.dailyRewardTotal;
+    G.coinsEarned += G.dailyRewardTotal;
+    stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + G.dailyRewardTotal;
     if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
-    if(state !== "over") toast("📅 每日挑戰完成！🪙 +" + daily.reward + " 金幣", 3000);
+    if(state !== "over") toast("📅 每日挑戰「" + ch.name + "」完成！🪙 +" +
+      G.dailyRewardTotal + " 金幣" +
+      (daily.streak > 1 ? "（連續 " + daily.streak + " 天，含連勝 +" + bonus + "）" : ""), 3200);
+    refreshDailyNote();
   }
   if(reason === "close") G.runClosed = true;
+  /* 排行榜：本局真的結束（結算/退出/重來/登出）就把成績排入待送
+     佇列並立即送出；切背景/關頁（hide）只更新快照，下次開頁補送，
+     回來繼續玩則由最終成績取代、不重複送同一局。 */
+  if(reason === "close") queueFinalRank();
+  else snapshotCurrentRunRank(true);
   checkAchievements();
   scheduleAccountSave(300);
 }
@@ -2946,7 +3451,7 @@ function pickFreeCell(inset){
   return cells.length ? cells[(rand()*cells.length)|0] : null;
 }
 function freeCell(){
-  var inset = settings.mode === "shrink" ? G.zoneInset : 0;
+  var inset = effMode() === "shrink" ? G.zoneInset : 0;
   return pickFreeCell(inset);
 }
 /* 保底果實專用找格：先安全區內、再全盤任意空格（縮圈後期安全區被
@@ -2995,7 +3500,9 @@ function foodRefillDelay(level){
 function spawnOneFood(pool, guaranteed){
   var c = guaranteed ? forcedFruitCell() : freeCell();
   if(!c) return false;
-  var kind = pickWeightedKind(pool || ALL_FRUITS);
+  /* 每日「指定果實」：只生成指定種（保底果實也一樣） */
+  var only = G.dailyChallenge && G.dailyChallenge.onlyFruit;
+  var kind = only ? only : pickWeightedKind(pool || ALL_FRUITS);
   var f = { x:c.x, y:c.y, kind:kind };
   if(SPECIAL_FRUITS.indexOf(kind) >= 0){
     f.special = true;
@@ -3014,7 +3521,7 @@ function edibleFruitCount(){
    只要安全區內有空格就搬回去（磁吸飛行中的不搬，避免跟磁吸打架）。
    重生蛇身壓到果實、磁吸把果實拖到敵蛇身上等路徑都靠這裡回收。 */
 function relocateStrandedFruit(){
-  var ins = (settings.mode === "shrink" && !G.daily) ? G.zoneInset : 0;
+  var ins = effMode() === "shrink" ? G.zoneInset : 0;
   for(var i=0;i<G.foods.length;i++){
     var f = G.foods[i];
     if(f.kind === "mushroom") continue;
@@ -3054,7 +3561,8 @@ function ensureFoods(pool, force){
       for(var i=0;i<G.foods.length;i++)
         if(G.foods[i].kind === "mushroom"){ m = G.foods[i]; break; }
       if(!m){ G.foodReadyAt = 0; return; }
-      m.kind = "apple"; delete m.until; delete m.special;
+      m.kind = (G.dailyChallenge && G.dailyChallenge.onlyFruit) || "apple";
+      delete m.until; delete m.special;
     }
     if(G.foods.length >= want){ G.foodReadyAt = 0; return; }
     if(delay > 0){
@@ -3087,6 +3595,8 @@ function goldGap(){
   var f = 1 + Math.min(2.2, Math.max(0, G.level - 1) * 0.12);
   var luckDiv = 1 + 0.3 * ((G.mods.luckMult || 1) - 1); /* 幸運草：金蘋果更常來 */
   if(G.evolutions.evo_luck) luckDiv *= 1.3;
+  if(G.dailyChallenge && G.dailyChallenge.goldDiv)
+    luckDiv *= G.dailyChallenge.goldDiv; /* 每日金蘋果狂潮 */
   return (14000 + rand()*10000) * f / luckDiv;
 }
 function spawnGold(){
@@ -3109,7 +3619,7 @@ function spawnPower(){
   var c = freeCell(); if(!c) return;
   var weights = POWER_TYPES.map(function(t){
     if(t.id === "life" && G.lives >= G.mods.lifeCap) return 0;
-    if(t.id === "shield" && G.shieldCharges >= MAX_SHIELD) return 0;
+    if(t.id === "shield" && (G.shieldCharges >= MAX_SHIELD || dailyNoShield())) return 0;
     if(t.id === "cut") return cutPowerFactor();
     return 1;
   });
@@ -3199,15 +3709,21 @@ function makeAI(def, slot){
 
 function newGame(isDaily){
   var cx = (COLS/2)|0, cy = (ROWS/2)|0;
+  if(isDaily) ensureDailyDate();
   var rng = isDaily ? seededRng("daily-" + daily.date) : null;
+  /* 每日題目開局定格：模式/難度/規則全照今日題目，跨午夜或
+     改選單設定都不影響本局判定與獎勵 */
+  var ch = isDaily ? daily.challenge : null;
+  var modeKey = ch ? ch.mode : settings.mode;
+  var diffKey = ch ? ch.diff : settings.diff;
   G = {
-    daily: !!isDaily, rng: rng,
+    daily: !!isDaily, dailyChallenge: ch, rng: rng,
     snake: [{x:cx,y:cy},{x:cx-1,y:cy},{x:cx-2,y:cy},{x:cx-3,y:cy}],
     prev: null, dir:{x:1,y:0}, queue:[], grow:0,
     foods: [], gold:null, power:null, orbs:[], ais:[],
-    obstacles: isDaily ? dailyWalls(rng)
-             : settings.mode === "maze" ? mazeWalls() : [],
-    score:0, bestAtStart:best, lives:3, level:1, foodsEaten:0, kills:0, killChain:0, lastKillAt:0,
+    obstacles: modeKey === "maze" ? mazeWalls()
+             : (ch && ch.walls) ? dailyWalls(rng) : [],
+    score:0, bestAtStart:best, lives:(ch && ch.rule === "noShield") ? 1 : 3, level:1, foodsEaten:0, kills:0, killChain:0, lastKillAt:0,
     combo:1, comboUntil:0, maxCombo:1, orbBank:0,
     shieldCharges:0, ghostUntil:0, slowUntil:0, doubleUntil:0, magnetUntil:0,
     skillLv:{ magnet:0, combo:0, food:0, shield:0, coin:0, double:0, calm:0, score:0, heal:0,
@@ -3216,35 +3732,39 @@ function newGame(isDaily){
     skillPicks:{}, fusions:{}, evolutions:{}, mountainUntil:0, nextStasisAt:0,
     chiliUntil:0, lemonUntil:0, chiliStart:0, lemonStart:0, invulnUntil:0, startedAt:now(), elapsed:0,
     grace:null, dodgeSlowUntil:0, honeyReadyAt:0, slimSaveReadyAt:0, growCarry:0,
-    zoneInset:0, nextShrinkAt: now() + 14000, outsideSince:0,
+    zoneInset:0, nextShrinkAt: now() + ((ch && ch.shrinkSec) || 14) * 1000, outsideSince:0,
     nextGoldAt: now() + 9000 + rand()*6000,
     nextPowerAt: now() + 5500 + rand()*4500,
     boostAcc:0, coinsEarned:0, foodReadyAt:0, magnetAcc:0, magnetTargets:[],
     goldsRun:0, orbsRun:0, deathsRun:0, packsUsedRun:0,
     /* 成就結算快照：模式/難度在開局定格（選單預覽 runActive=false 不計），
        結算旗標保證退出/重來/切背景/結算重複呼叫不重複計數 */
-    runActive:false, modeKey:settings.mode, diffKey:settings.diff,
+    runActive:false, modeKey:modeKey, diffKey:diffKey,
+    runId:null, playerName:"", rankFinalQueued:false,
     dailyWinCounted:false, gamesCounted:false, timeCountedSec:0,
-    runClosed:false, dailyRewardGranted:false, dailyBannerShown:false,
+    runClosed:false, dailyRewardGranted:false, dailyBannerShown:false, dailyRewardTotal:0, dailyStreak:0, dailyTimeUp:false,
     fxTotal:{ ghost:5000, slow:6000, double:10000, magnet:5000 },
-    mods:{ magnetRange:3, magnetTime:5000, comboTime:COMBO_BASE_MS, extraFood:0,
+    mods:{ magnetRange:3, magnetTime:5000,
+           comboTime:(ch && ch.comboMs) || COMBO_BASE_MS, extraFood:0,
            coinMult:1, calmMult:1, scoreMult:1, doubleMult:2, doubleTime:10000,
            /* 交易卡代價/收益狀態（本局永久，newGame 重置） */
-           speedMult:1, fruitDelayMult:1, lifeCap:5, magnetSpeedMult:1,
+           speedMult:1, fruitDelayMult:1,
+           lifeCap:(ch && ch.rule === "noShield") ? 1 : 5, magnetSpeedMult:1,
            darkness:0, poisonLv:0, fruitScoreMult:1, comboMaxMult:COMBO_MAX_MULT, visionBonus:0,
-           graceMs:100, luckMult:1, growMult:1 }
+           graceMs:100, luckMult:1, growMult:(ch && ch.growMult) || 1 }
   };
   G.prev = G.snake.map(function(s){ return {x:s.x,y:s.y}; });
   /* 第一顆蘋果放在正前方讓玩家立刻有目標，第二顆隨機常駐果實；
      總顆數與原本蘋果版相同（2 顆），限時種類之後生成時才隨機出現 */
   /* 迷宮/每日牆可能正好壓在正前方格子（蘋果生在牆裡吃不到），壓到就不放、交給隨機生成補齊 */
   if(!G.obstacles.some(function(o){ return o.x===cx+6 && o.y===cy; }))
-    G.foods.push({ x:cx+6, y:cy, kind:"apple" });
+    G.foods.push({ x:cx+6, y:cy, kind:(ch && ch.onlyFruit) || "apple" });
+  if(ch && ch.rule === "goldRush") G.nextGoldAt = now() + 2500 + rand()*3000;
   ensureFoods(MAIN_FRUITS);
   /* 對手數量開局時快照進 G：結算/排行榜顯示本局實際對手數，
      遊玩中改設定（已鎖定）也不影響本局 */
-  G.aiCount = (settings.mode === "battle" && !isDaily)
-    ? Math.max(1, Math.min(5, settings.aiCount || 3)) : 0;
+  G.aiCount = modeKey === "battle"
+    ? Math.max(1, Math.min(5, (ch && ch.aiCount) || settings.aiCount || 3)) : 0;
   for(var aiI=0; aiI<G.aiCount; aiI++) G.ais.push(makeAI(AI_DEFS[aiI], aiI));
   aiAcc = 0;
   updateHUD();
@@ -3303,8 +3823,12 @@ function updateAiCountUI(){
     b.classList.toggle("active", parseInt(b.getAttribute("data-count"), 10) === settings.aiCount);
   });
 }
-function modeLabel(){ return G && G.daily ? "每日挑戰" : MODES[settings.mode]; }
-function diffLabel(){ return G && G.daily ? "普通" : DIFFS[settings.diff].name; }
+function modeLabel(){
+  return G && G.daily && G.dailyChallenge
+    ? "每日「" + G.dailyChallenge.name + "」·" + MODES[effMode()]
+    : MODES[effMode()];
+}
+function diffLabel(){ return DIFFS[effDiff()].name; }
 
 /* 選模式/每日挑戰只做選擇、不直接開局：停在主選單，等玩家按開始。
    每日挑戰選定後開始按鈕改字、按鈕高亮，棋盤預覽換成每日棋盤。 */
@@ -3319,6 +3843,7 @@ function selectDaily(){
     toast("遊戲進行中，結束本局後再選擇每日挑戰");
     return;
   }
+  ensureDailyDate();
   pendingDaily = true;
   document.querySelectorAll("#modeSeg button").forEach(function(b){ b.classList.remove("active"); });
   state = "menu";
@@ -3328,7 +3853,24 @@ function selectDaily(){
   updateHUD();
   updateDailySelection();
   SFX.click();
-  toast("已選擇每日挑戰，按「開始每日挑戰」才開局", 2600);
+  toast("已選擇每日「" + daily.challenge.name + "」：" +
+    daily.challenge.goalText + "，按「開始每日挑戰」才開局", 2800);
+}
+/* 登入/訪客確認後停留主選單：顯示已登入身分與金幣，棋盤回到
+   預覽，玩家自己再按開始才開局（每日選擇保留）。 */
+function stayMenuAfterLogin(isDaily){
+  pendingDaily = !!isDaily;
+  if(G && G.runActive) toMenu(); /* 結算舊局成績後回選單 */
+  else {
+    state = "menu";
+    newGame(pendingDaily);
+    showOverlay("menuOverlay");
+  }
+  syncAccountUI();
+  refreshDailyNote();
+  updateDailySelection();
+  updateHUD();
+  $("startBtn").focus();
 }
 function startGame(isDaily){
   pendingDaily = !!isDaily;
@@ -3336,16 +3878,23 @@ function startGame(isDaily){
   if(!confirmPlayerId()) return;
   if(account.busy) return;
   var pin = $("pinInput").value;
-  var loggedIn = (account.mode === "account" || account.mode === "local") &&
-                 account.name === playerId;
-  if(!loggedIn && pin){
-    /* 填了密碼：先登入/註冊，成功（或降級本機）才開局；密碼錯誤不開局 */
-    loginAccount(playerId, pin).then(function(ok){ if(ok) beginGame(isDaily); });
+  var identified = account.mode !== "none" && account.name === playerId;
+  if(!identified && pin){
+    /* 填了密碼：這一次只登入/註冊（或降級本機），成功停留主選單
+       顯示已登入與金幣，不自動開局；玩家再按開始才開局。 */
+    loginAccount(playerId, pin).then(function(ok){
+      if(ok) stayMenuAfterLogin(isDaily);
+    });
     return;
   }
-  if(!loggedIn && !pin && !account.guestWarned){
+  if(!identified && !pin){
+    /* 訪客同理：這一次只確認訪客身分並停留主選單，再按開始才開局 */
+    account.mode = "guest"; account.name = playerId; account.pin = "";
     account.guestWarned = true;
-    toast("訪客模式：資料不會長期保存（填密碼可綁定帳號）", 3400);
+    stayMenuAfterLogin(isDaily);
+    toast("訪客 " + playerId + "（🪙" + fmtNum(wallet.coins) +
+          "），按開始才開局", 3400);
+    return;
   }
   beginGame(isDaily);
 }
@@ -3359,7 +3908,7 @@ function applyStartPacks(){
   PACK_SHOP.forEach(function(pk){
     if(!(wallet.packs[pk.id] > 0)) return;
     var fx = pk.fx, useful = false;
-    if(fx.shield && G.shieldCharges < MAX_SHIELD) useful = true;
+    if(fx.shield && G.shieldCharges < MAX_SHIELD && !dailyNoShield()) useful = true;
     if(fx.life && G.lives < G.mods.lifeCap) useful = true;
     if(fx.comboSec && G.mods.comboTime < COMBO_MAX_MS) useful = true;
     if(fx.graceMs && G.mods.graceMs < 350) useful = true;
@@ -3416,6 +3965,11 @@ function beginGame(isDaily){
   closePanel();
   newGame(!!isDaily);
   G.runActive = true;
+  /* 排行榜身分開局定格：這一局的 runId/玩家 ID 之後不變，
+     結算/退出/重來/登出都以此送出同一筆、不重複。 */
+  G.runId = makeRunId();
+  G.playerName = playerId;
+  flushRankQueue(); /* 上一局若有待送成績，開新局順便補送 */
   applyStartPacks();
   checkAchievements(); /* 沒用道具包也全掃（收藏/持有金幣等開局即達標） */
   /* 開局 2 秒無敵緩衝（同重生）：迷宮牆離出生點近，先給玩家反應轉向的時間 */
@@ -3424,8 +3978,13 @@ function beginGame(isDaily){
   lastTickMs = 0; lastAiTickMs = 0;
   particles = []; floaters = []; trailAcc = 0; shake = 0; boosting = false;
   showOverlay(null);
-  if(isDaily)
-    toast("📅 每日挑戰 " + daily.date + "：目標 " + daily.target + " 分，獎勵 🪙" + daily.reward, 3000);
+  if(isDaily){
+    var dc = G.dailyChallenge;
+    toast("📅 每日「" + dc.name + "」" + MODES[dc.mode] + "·" +
+      DIFFS[dc.diff].name + "：" + dc.ruleDesc + "；目標 " + dc.goalText +
+      "，獎勵 🪙" + dc.reward +
+      (daily.done ? "（今日已完成，再玩不發獎）" : ""), 3400);
+  }
   else if(settings.mode === "battle")
     toast("AI 對戰（對手 ×" + G.aiCount + "）：逼敵蛇撞你得分，加速消耗長度", 3200);
   else if(settings.mode === "shrink")
@@ -3462,6 +4021,9 @@ function pauseGame(){
     (equippedTitle() ? "「" + equippedTitle() + "」" : "") + " · 分數 " + fmtNum(G.score) + " · 等級 " + G.level +
     " · 生命 " + G.lives + " · " + modeLabel() +
     (G.aiCount ? "（對手 ×" + G.aiCount + "）" : "") + " / " + diffLabel() +
+    (G.daily && G.dailyChallenge
+      ? " · 📅目標 " + G.dailyChallenge.goalText + "（" +
+        dailyProgressText(G) + "）" : "") +
     (ownedFusion.length ? " · 🧬融合：" + ownedFusion.join("、") : "") +
     (ownedEvo.length ? " · ⬆進化：" + ownedEvo.join("、") : "");
   checkAchievements(); /* 暫停當下先補發已達標成就（存活/倍率/分數峰值） */
@@ -3528,35 +4090,31 @@ function gameOver(){
   var gotBonus = bonus > 0 ? earnCoins(bonus) : 0;
   G.coinsEarned += gotBonus;
   var cat = currentCat();
-  var entry = { id:playerId, score:G.score, mode:modeLabel(), diff:diffLabel(),
-                modeKey: G.daily ? "daily" : settings.mode,
-                diffKey: G.daily ? null : settings.diff, daily: !!G.daily,
-                foods:G.foodsEaten, level:G.level, kills:G.kills,
-                aiCount:G.aiCount || 0,
-                when:new Date(), latest:true };
-  leaderboard.forEach(function(e){ e.latest = false; });
-  leaderboard.push(entry);
-  /* 每個「模式＋難度」組合各保留前十名，不互相排擠 */
-  var keep = [];
-  var cats = {};
-  leaderboard.forEach(function(e){ cats[entryCat(e)] = true; });
-  Object.keys(cats).forEach(function(c){ keep = keep.concat(entriesFor(c)); });
-  if(keep.indexOf(entry) < 0) keep.push(entry); /* 本局未進前十也要能算名次顯示 */
-  leaderboard = keep;
-  var catEntries = leaderboard.filter(function(e){ return entryCat(e) === cat; })
-    .sort(function(a,b){ return b.score - a.score; });
-  var myRank = catEntries.indexOf(entry) + 1;
+  /* finalizeRun 已把本局成績排入待送佇列並開始送出（本機榜同步
+     登錄、標待送）；這裡只取那一筆算暫定名次，雲端回名次後
+     flushRankQueue 會更新結算畫面與提示。 */
+  var entry = localRankEntry(G.runId);
+  var catEntries = mergedEntriesFor(cat);
+  var myRank = entry ? catEntries.indexOf(
+    catEntries.filter(function(e){ return e.runId === G.runId; })[0]) + 1 : 0;
   if(G.dailyRewardGranted && !G.dailyBannerShown){
     G.dailyBannerShown = true;
-    banner("每日挑戰完成！", "🪙 +" + daily.reward + " 金幣");
+    banner("每日「" + G.dailyChallenge.name + "」完成！",
+      "🪙 +" + G.dailyRewardTotal + " 金幣" +
+      (G.dailyStreak > 1 ? " · 連續 " + G.dailyStreak + " 天" : ""));
     SFX.buy();
   }
   $("overScore").textContent = fmtNum(G.score);
-  $("overPlayer").innerHTML = "玩家 ID：<b>" + escapeHtml(playerId) + "</b>" +
+  $("overPlayer").innerHTML = "玩家 ID：<b>" +
+    escapeHtml(G.playerName || playerId) + "</b>" +
     (equippedTitle() ? "「" + escapeHtml(equippedTitle()) + "」" : "") +
-    (G.aiCount ? " · AI 對戰 對手 ×" + G.aiCount : "") + " · 已登錄排行榜";
-  $("overRank").textContent = catLabel(cat) + "榜 " +
-    (myRank > 0 && myRank <= 10 ? "第 " + myRank + " 名" : "未進前十名");
+    (G.aiCount ? " · AI 對戰 對手 ×" + G.aiCount : "") +
+    (G.score > 0 ? " · 排行榜送出中…" : " · 0 分不登錄排行榜");
+  $("overRank").textContent = G.score > 0
+    ? catLabel(cat) + "榜 " +
+      (myRank > 0 && myRank <= 10 ? "第 " + myRank + " 名" : "未進前十名") +
+      "（送出中）"
+    : "";
   $("overBest").textContent = fmtNum(best);
   $("overFoods").textContent = fmtNum(G.foodsEaten);
   $("overCombo").textContent = "×" + fmtNum(G.maxCombo);
@@ -3565,7 +4123,14 @@ function gameOver(){
   var s = Math.floor(G.elapsed/1000);
   $("overTime").textContent = ((s/60)|0) + ":" + ("0"+(s%60)).slice(-2);
   $("overCoins").innerHTML = "本局共獲得 " + COIN_SVG + " " + fmtNum(G.coinsEarned) + " 金幣" +
-    (G.daily ? (daily.done ? " · 每日挑戰已完成" : " · 每日目標 " + fmtNum(daily.target) + " 分未達成") : "");
+    (G.daily && G.dailyChallenge
+      ? (G.dailyRewardGranted
+          ? " · 每日「" + G.dailyChallenge.name + "」完成 🪙+" + G.dailyRewardTotal +
+            (G.dailyStreak > 1 ? "（連續 " + G.dailyStreak + " 天）" : "")
+          : daily.done ? " · 每日今日已完成（再玩不發獎）"
+          : " · 每日目標 " + G.dailyChallenge.goalText + " 未達成（" +
+            dailyProgressText(G) + "）")
+      : "");
   $("newBest").hidden = !isBest;
   showOverlay("overOverlay");
   fitHudText($("overScore")); /* 結算大分數破百萬也縮到塞得下，仍顯示完整數字 */
@@ -3575,14 +4140,33 @@ function gameOver(){
   scheduleAccountSave(300);
 }
 function refreshDailyNote(){
-  $("dailySummary").textContent = daily.done ? "今日已完成 ✓" : "目標 " + daily.target + " 分";
-  $("dailyNote").innerHTML = "📅 <b>" + daily.date + "</b> 每日挑戰：日期種子固定棋盤與食物順序，" +
-    "達到 <b>" + daily.target + " 分</b>得 " + COIN_SVG + daily.reward + "。" +
-    (daily.done ? " 今日已完成，可以再玩但不再發獎。" : "") +
-    (pendingDaily && state === "menu" ? " <b>已選擇每日挑戰，按開始才開局。</b>" : "");
+  var c = daily.challenge;
+  var nextStreak = daily.done ? (daily.streak || 0)
+    : daily.lastDoneDate === shiftDateStr(daily.date, -1)
+      ? (daily.streak || 0) + 1 : 1;
+  var bonus = dailyStreakBonus(nextStreak);
+  $("dailySummary").textContent = "「" + c.name + "」" +
+    (daily.done ? "今日已完成 ✓" : c.goalText);
+  $("dailyNote").innerHTML = "📅 <b>" + daily.date + "</b> 每日挑戰「<b>" +
+    c.name + "</b>」" + MODES[c.mode] + " · " + DIFFS[c.diff].name +
+    "：" + c.ruleDesc + "。目標 <b>" + c.goalText + "</b>，獎勵 " +
+    COIN_SVG + c.reward +
+    (bonus && !daily.done ? "＋連勝 " + COIN_SVG + bonus : "") + "。" +
+    (daily.done
+      ? " <b>今日已完成 ✓</b>（連續 " + (daily.streak || 1) +
+        " 天），可以再玩但不再發獎。"
+      : (daily.streak && daily.lastDoneDate === shiftDateStr(daily.date, -1)
+          ? " 已連續完成 " + daily.streak + " 天，今天完成連勝 +" + bonus + "。"
+          : " 連續完成每天多 +" + "50 金幣（上限 +300）。")) +
+    (pendingDaily && state === "menu" ? " <b>已選擇，按開始才開局。</b>" : "");
+  /* 主選單常駐顯示今日題目（精簡版），不用先點每日才看得到 */
   var menuNote = $("menuDailyNote");
-  menuNote.innerHTML = $("dailyNote").innerHTML;
-  menuNote.hidden = !pendingDaily;
+  menuNote.innerHTML = "📅 今日「<b>" + c.name + "</b>」" + MODES[c.mode] +
+    "·" + DIFFS[c.diff].name + "｜" + c.goalText + "｜獎勵 " +
+    COIN_SVG + (c.reward + (daily.done ? 0 : bonus)) + "｜" +
+    (daily.done ? "已完成 ✓ 連續 " + (daily.streak || 1) + " 天"
+                : "未完成" + (nextStreak > 1 ? " · 連勝第 " + nextStreak + " 天" : ""));
+  menuNote.hidden = false;
 }
 
 function queueDir(x, y){
@@ -3621,13 +4205,15 @@ function rampMult(start, until, peak, t){
   return 1 + (peak - 1) * p;
 }
 function tickMs(){
-  var base = G.daily ? DIFFS.normal.tick : DIFFS[settings.diff].tick;
+  var base = DIFFS[effDiff()].tick;
   var ms = base / levelSpeedMult(G.level);
   var t = now();
   if(t < G.chiliUntil) ms *= rampMult(G.chiliStart, G.chiliUntil, 0.62, t);
   if(boosting && canBoost()) ms *= 0.52;
   ms = Math.max(36, ms);
   ms /= G.mods.speedMult;                    /* 狂暴：永久速度 +15%/次 */
+  if(G.dailyChallenge && G.dailyChallenge.speedMult)
+    ms /= G.dailyChallenge.speedMult;        /* 每日高速狂飆 */
   if(t < G.magnetUntil) ms /= G.mods.magnetSpeedMult; /* 磁力過載：磁吸中速度 +20%/次 */
   if(t < G.lemonUntil) ms *= rampMult(G.lemonStart, G.lemonUntil, 1.4, t);
   if(t < G.mountainUntil) ms /= 0.8; /* 不動如山融合：護盾擋撞後 3 秒速度再降 20%（只影響玩家） */
@@ -3646,8 +4232,9 @@ function tickMs(){
 /* 目前永久因素下的每格間隔（不含辣椒/檸檬/慢動作/加速等暫時效果），
    給烏龜晶片與卡面顯示實際數字。 */
 function calmIntervalMs(){
-  var base = G.daily ? DIFFS.normal.tick : DIFFS[settings.diff].tick;
-  return base / levelSpeedMult(G.level) / G.mods.speedMult / G.mods.calmMult;
+  var base = DIFFS[effDiff()].tick;
+  return base / levelSpeedMult(G.level) / G.mods.speedMult / G.mods.calmMult /
+    ((G.dailyChallenge && G.dailyChallenge.speedMult) || 1);
 }
 function honeyCooldownMs(){
   var lv = G.skillLv.honey || 0;
@@ -3658,19 +4245,19 @@ function honeyCooldownMs(){
 /* AI 敵蛇步進節奏獨立於玩家速度：只受等級加速與慢動作（全場減速）影響，
    辣椒/檸檬/速度掌控/狂暴/加速/磁力過載都是玩家自己的速度，不連帶加速或拖慢敵蛇。 */
 function aiTickMs(){
-  var ms = DIFFS[settings.diff].tick / levelSpeedMult(G.level);
+  var ms = DIFFS[effDiff()].tick / levelSpeedMult(G.level);
   if(now() < G.slowUntil) ms *= 1.75;
   return Math.max(36, Math.min(400, ms));
 }
 function canBoost(){
-  return !(settings.mode === "battle" && !G.daily && G.snake.length <= 6);
+  return !(effMode() === "battle" && G.snake.length <= 6);
 }
 /* 總得分倍率 = 難度 × 連擊 × 得分強化 × 雙倍分（啟動時），硬上限 ×20。
    再怎麼堆技能，單顆果實價值封頂，高分要靠存活與走位、不是堆倍率。 */
 /* 永久倍率 = 難度 × 得分強化（含交易卡得分收益）：本局永久，死亡不消失。
    總倍率掉下來是因為連擊歸 1、雙倍分到期，不是技能倍率歸零。 */
 function permanentScoreMult(){
-  return (G.daily ? DIFFS.normal.mult : DIFFS[settings.diff].mult) * G.mods.scoreMult;
+  return DIFFS[effDiff()].mult * G.mods.scoreMult;
 }
 function rawScoreMult(t){
   var v = permanentScoreMult() * G.combo;
@@ -3798,7 +4385,7 @@ function die(cause){
 function respawn(){
   var deathLen = G.snake.length;
   var want = Math.max(4, Math.floor(deathLen / 2));
-  var inset = settings.mode === "shrink" ? G.zoneInset : 0;
+  var inset = effMode() === "shrink" ? G.zoneInset : 0;
   var lo = inset, hiX = COLS - 1 - inset, hiY = ROWS - 1 - inset;
   var blocked = {};
   G.obstacles.forEach(function(o){ blocked[key(o)] = 1; });
@@ -3884,9 +4471,9 @@ function afterEat(){
     G.level = newLevel;
     if(G.level > stats.maxLevel) stats.maxLevel = G.level;
     SFX.level();
-    if(settings.mode === "arcade" && !G.daily) addObstacles(3);
-    if(settings.mode === "maze" && !G.daily && G.level % 2 === 0) addObstacles(2);
-    if(G.skillLv.shield > 0 && G.shieldCharges < Math.min(G.skillLv.shield, MAX_SHIELD)){
+    if(effMode() === "arcade") addObstacles(3);
+    if(effMode() === "maze" && G.level % 2 === 0) addObstacles(2);
+    if(!dailyNoShield() && G.skillLv.shield > 0 && G.shieldCharges < Math.min(G.skillLv.shield, MAX_SHIELD)){
       G.shieldCharges = Math.min(G.skillLv.shield, MAX_SHIELD);
       toast("護盾充能：自動補到 " + G.shieldCharges + " 層");
     }
@@ -4004,6 +4591,9 @@ function applyPower(p){
   burst(p.x+.5, p.y+.5, p.type.color, 24, 3);
   switch(p.type.id){
     case "shield":
+      if(dailyNoShield()){
+        G.coinsEarned += earnCoins(20, "每日無護盾轉金幣"); break;
+      }
       if(G.shieldCharges >= MAX_SHIELD){ /* 拾取途中護盾已被技能補滿：轉金幣不浪費 */
         G.coinsEarned += earnCoins(20, "護盾已滿轉金幣"); break;
       }
@@ -4253,7 +4843,7 @@ function pickSkill(id){
     case "shield":
       if(lv > MAX_SHIELD){ /* 已滿級、被撞掉後重選：直接補滿，Lv. 維持 2 */
         G.skillLv.shield = MAX_SHIELD; lv = MAX_SHIELD;
-        G.shieldCharges = MAX_SHIELD;
+        if(!dailyNoShield()) G.shieldCharges = MAX_SHIELD;
         toast("🛡️ 護盾補滿：" + G.shieldCharges + "/" + MAX_SHIELD + " 層");
       } else {
         var shieldOv = addShieldCharges(1);
@@ -4435,7 +5025,7 @@ var AI_BRAIN = {
   hard:   { replan:3, mistake:0,    safety:1,  distCost:6, noise:1,  react:4 },
   hell:   { replan:2, mistake:0,    safety:1,  distCost:5, noise:0,  react:5 }
 };
-function aiBrain(){ return AI_BRAIN[settings.diff] || AI_BRAIN.normal; }
+function aiBrain(){ return AI_BRAIN[effDiff()] || AI_BRAIN.normal; }
 var AI_DIRS = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
 function aiIdx(x, y){ return y * COLS + x; }
 function aiManhattan(a, b){ return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
@@ -4483,7 +5073,7 @@ function aiDangerGrid(ai){
     if(w > g[k]) g[k] = w;
   }
   var ph = G.snake[0], pd = G.dir;
-  var hellLonger = settings.diff === "hell" && ai.segs.length > G.snake.length + 2;
+  var hellLonger = effDiff() === "hell" && ai.segs.length > G.snake.length + 2;
   /* 玩家正前方：對撞通常 AI 吃虧（玩家較長時 AI 死），強避；
      地獄且明顯較長時降低避讓，改走卡位（見 fallback 加分） */
   add({x:ph.x+pd.x, y:ph.y+pd.y}, hellLonger ? 10 : (G.snake.length >= ai.segs.length ? 95 : 55));
@@ -4644,7 +5234,7 @@ function aiFallbackCell(ai, blocked, danger, brain, targets){
     if(nearTarget < 1e9) score -= nearTarget * 1.2;
     if(d.x === ai.dir.x && d.y === ai.dir.y) score += 2;
     /* 地獄卡位：明顯較長時站到玩家正前方，逼玩家轉向或撞上來 */
-    if(settings.diff === "hell" && ai.segs.length > G.snake.length + 2 &&
+    if(effDiff() === "hell" && ai.segs.length > G.snake.length + 2 &&
        c.x === ph.x + G.dir.x && c.y === ph.y + G.dir.y) score += 55;
     score += Math.random() * brain.noise;
     if(score > bestScore){ bestScore = score; best = c; }
@@ -4669,18 +5259,18 @@ function aiPlan(ai){
       if(dist > stepsLeft) return; /* 限時目標趕不到，放棄 */
       if(dist > stepsLeft * .8) tg.value *= .6;
     }
-    var util = (settings.diff === "easy" ? tg.value * .55 : tg.value)
+    var util = (effDiff() === "easy" ? tg.value * .55 : tg.value)
                - dist * brain.distCost;
     /* 競速：我比玩家近就加分搶，玩家明顯更近就降權（地獄不輕易放棄） */
     var playerDist = aiManhattan(G.snake[0], tg);
     if(dist < playerDist) util += Math.min(70, (playerDist - dist) * 7);
     else if(dist > playerDist + 3)
-      util -= Math.min(90, (dist - playerDist) * (settings.diff === "hell" ? 2 : 5));
+      util -= Math.min(90, (dist - playerDist) * (effDiff() === "hell" ? 2 : 5));
     /* 其他敵蛇已鎖定同一目標且更近：降權分流，不全擠一顆 */
     G.ais.forEach(function(o){
       if(o === ai || !o.alive || !o.plan || o.plan.targetKey !== tg.key) return;
       if(aiManhattan(o.segs[0], tg) < dist)
-        util *= (settings.diff === "hell" && tg.kind === "gold") ? .8 : .45;
+        util *= (effDiff() === "hell" && tg.kind === "gold") ? .8 : .45;
     });
     tg.dist = dist; tg.util = util;
     cands.push(tg);
@@ -4693,7 +5283,7 @@ function aiPlan(ai){
     if(danger[aiIdx(path[0].x, path[0].y)] >= 85) continue; /* 第一步就對撞 */
     if(brain.safety >= 1 || Math.random() < brain.safety){
       var safe = aiPathSafety(ai, path, tg2.grow, blocked);
-      var needSpace = Math.max(26, safe.len * (settings.diff === "hell" ? 1 : 1.15));
+      var needSpace = Math.max(26, safe.len * (effDiff() === "hell" ? 1 : 1.15));
       if(!safe.tail && safe.space < needSpace) continue; /* 吃完會被困死 */
     }
     ai.plan = { path:path, targetKey:tg2.key, bornStep:ai.stepCount,
@@ -4969,7 +5559,7 @@ function fatalCause(cell){
   return null;
 }
 function wrapCell(cell){
-  if((settings.mode === "zen" && !G.daily) || now() < G.ghostUntil){
+  if(effMode() === "zen" || now() < G.ghostUntil){
     cell.x = (cell.x + COLS) % COLS;
     cell.y = (cell.y + ROWS) % ROWS;
   }
@@ -5048,7 +5638,7 @@ function step(){
   }
 
   /* AI 對戰加速消耗長度 */
-  if(boosting && settings.mode === "battle" && !G.daily && G.snake.length > 6){
+  if(boosting && effMode() === "battle" && G.snake.length > 6){
     G.boostAcc += tickMs();
     if(G.boostAcc > 850){
       G.boostAcc = 0;
@@ -5104,11 +5694,28 @@ function timers(){
   var t = now();
   if(state !== "playing") return;
   G.elapsed = t - G.startedAt;
+  /* 每日限時衝分：時間到自動結算（達標獎勵在 finalizeRun 發） */
+  if(G.dailyChallenge && G.dailyChallenge.timeLimit && !G.dailyTimeUp &&
+     G.elapsed >= G.dailyChallenge.timeLimit * 1000){
+    G.dailyTimeUp = true;
+    banner("⏰ 每日挑戰時間到！", dailyGoalMet(G)
+      ? "目標達成，結算領獎" : "目標 " + G.dailyChallenge.goalText + " 未達成");
+    gameOver();
+    return;
+  }
   /* 保險定期重掃：存活時間、長度成長、倍率峰值等沒有專屬事件的
      達標，0.5 秒內必解鎖，不必等吃東西/結算。 */
   if(t - (timers._achAt || 0) > 500){
     timers._achAt = t;
     checkAchievements();
+    snapshotCurrentRunRank(); /* 成績快照進待送佇列，關頁/被殺不遺失 */
+    if(G.daily && !daily.done && !G.dailyGoalToasted && dailyGoalMet(G)){
+      G.dailyGoalToasted = true;
+      toast("📅 每日目標達成！結束本局領獎勵 🪙" +
+        (G.dailyChallenge.reward + dailyStreakBonus(
+          daily.lastDoneDate === shiftDateStr(daily.date, -1)
+            ? (daily.streak || 0) + 1 : 1)), 3000);
+    }
   }
   if(G.combo > 1 && t >= G.comboUntil){
     if((G.skillLv.honey || 0) > 0 && G.combo >= 3 && t >= G.honeyReadyAt){
@@ -5154,12 +5761,12 @@ function timers(){
     }
   });
   /* 縮圈 */
-  if(settings.mode === "shrink" && !G.daily){
+  if(effMode() === "shrink"){
     if(G.zoneInset < 8 && t >= G.nextShrinkAt){
       G.zoneInset++;
       if(G.zoneInset > (stats.shrinkInsetBest || 0))
         stats.shrinkInsetBest = G.zoneInset;
-      G.nextShrinkAt = t + 14000;
+      G.nextShrinkAt = t + ((G.dailyChallenge && G.dailyChallenge.shrinkSec) || 14) * 1000;
       SFX.warn();
       banner("⚠ 安全區縮小！", "快回到圈內，毒圈外停留 2.5 秒會扣命");
       /* 把圈外的果實/金蘋果/道具搬回圈內（保留種類與剩餘時間），
@@ -6326,7 +6933,7 @@ function draw(alpha, t, aiAlpha){
   if(!G){ ctx.restore(); return; }
 
   /* 縮圈毒區 */
-  if(settings.mode === "shrink" && !G.daily && G.zoneInset > 0){
+  if(effMode() === "shrink" && G.zoneInset > 0){
     var ins = G.zoneInset * cell;
     ctx.save();
     ctx.fillStyle = "rgba(190,24,93," + (.22 + .08*Math.sin(t/240)) + ")";
@@ -7156,9 +7763,10 @@ function frame(ts){
 
 /* ---------- 商店 / 成就 / 排行榜面板 ---------- */
 var panelWasPaused = false;
+var panelName = null;
 function openPanel(name){
   audio(); SFX.click();
-  if(name === "rank") rankSel = null; /* 預設顯示目前選的模式/難度 */
+  if(name === "rank"){ rankSel = null; flushRankQueue(); } /* 預設顯示目前選的模式/難度，順便補送待送成績 */
   if(state === "playing" || state === "buffer"){ pauseGame(); panelWasPaused = true; }
   checkAchievements(); /* 開面板先全掃補發，進度滿格卻未解鎖的畫面不再出現 */
   renderPanel(name);
@@ -7168,6 +7776,7 @@ function closePanel(){
   stopShopPreview();
   $("modalBack").hidden = true;
   panelWasPaused = false;
+  panelName = null;
 }
 function swatchStyle(stops){
   if(!stops) return "background:linear-gradient(90deg,#f87171,#fbbf24,#34d399,#38bdf8,#a78bfa)";
@@ -7179,9 +7788,30 @@ function renderRank(){
     ? { mode:"daily", diff:settings.diff }
     : { mode:settings.mode, diff:settings.diff };
   var cat = rankSel.mode === "daily" ? "daily" : rankSel.mode + "|" + rankSel.diff;
-  var list = entriesFor(cat);
+  /* 雲端榜為準：快取逾 15 秒就重抓，抓到後若還停在同一榜就重繪；
+     連不上時顯示本機紀錄＋待送筆，不假裝是雲端名次。 */
+  var cached = rankServer[cat];
+  if(rankServerState[cat] !== "loading" &&
+     Date.now() - (rankServerTryAt[cat] || 0) > 15000){
+    fetchRankCat(cat).then(function(){
+      if(panelName === "rank" && !$("modalBack").hidden &&
+         rankSel && (rankSel.mode === "daily" ? "daily"
+           : rankSel.mode + "|" + rankSel.diff) === cat) renderRank();
+    }).catch(function(){
+      if(panelName === "rank" && !$("modalBack").hidden) renderRank();
+    });
+  }
+  var list = mergedEntriesFor(cat);
+  var pendingN = rankQueue.filter(function(e){
+    return rankCatOf(e) === cat && !e.provisional;
+  }).length;
   $("modalTitle").textContent = "📊 排行榜";
   $("modalSub").textContent = "依模式＋難度分榜（每日獨立一榜），每榜前十名。" +
+    (rankServerState[cat] === "loading" ? "雲端排行榜載入中…"
+     : rankServerState[cat] === "error"
+       ? "雲端排行榜連不上，顯示本機紀錄，待送成績會自動補送。"
+       : "雲端全服榜。") +
+    (pendingN ? "本榜有 " + pendingN + " 筆待送。" : "") +
     (playerId ? "高亮列是「" + playerId + "」，金框是最新一局。" : "");
   var modeBtns = Object.keys(MODES).map(function(m){
     return "<button data-rank-mode='" + m + "'" + (rankSel.mode === m ? " class='active'" : "") +
@@ -7196,8 +7826,12 @@ function renderRank(){
   var html = "<div class='rank-filter'><div class='seg'>" + modeBtns +
     "</div><div class='seg'>" + diffBtns + "</div></div>";
   if(!list.length){
-    html += "<div class='empty-note'>「" + catLabel(cat) + "」還沒有成績紀錄。<br>" +
-      "輸入玩家 ID 完成一局後，分數會登上這一榜！</div>";
+    html += "<div class='empty-note'>「" + catLabel(cat) + "」" +
+      (rankServerState[cat] === "loading" ? "雲端排行榜載入中…"
+       : rankServerState[cat] === "error"
+         ? "雲端排行榜連不上，本機也還沒有這一榜的紀錄。"
+         : "還沒有成績紀錄。<br>輸入玩家 ID 完成一局後，分數會登上這一榜！") +
+      "</div>";
   } else {
     var medals = ["🥇","🥈","🥉"];
     html += "<table class='rank-table'><thead><tr>" +
@@ -7211,11 +7845,18 @@ function renderRank(){
           "<td><span class='rank-medal'>" + (medals[i] || (i+1)) + "</span></td>" +
           "<td class='pid' title='" + escapeHtml(e.id || "") + "'>" + escapeHtml(e.id || "—") +
             (mine ? "<span class='you'>你</span>" : "") +
-            /* AI 對戰成績標對手數（舊紀錄無此欄，舊版固定 3 條） */
-            (e.modeKey === "battle"
-              ? "<span class='ai-tag'>對手×" + (e.aiCount || 3) + "</span>" : "") + "</td>" +
+            /* AI 對戰成績標對手數（雲端榜不存此欄，只有本機筆有） */
+            (e.modeKey === "battle" && e.aiCount
+              ? "<span class='ai-tag'>對手×" + e.aiCount + "</span>" : "") +
+            (e.dailyName ? "<span class='ai-tag'>" +
+              escapeHtml(e.dailyName) + "</span>" : "") +
+            (e.pending ? "<span class='ai-tag'>待送</span>" : "") + "</td>" +
           "<td class='sc'>" + fmtNum(e.score) + "</td>" +
-          "<td class='col-level'>Lv." + e.level + "</td><td class='col-kills'>" + e.kills + "</td></tr>";
+          "<td class='col-level'>" +
+            (e.level == null ? "—" : "Lv." + e.level) + "</td>" +
+          /* 雲端榜不存擊殺數，只有本機最新一局有 */
+          "<td class='col-kills'>" + (e.kills == null ? "—" : e.kills) +
+          "</td></tr>";
       }).join("") + "</tbody></table>";
   }
   var body = $("modalBody");
@@ -7683,6 +8324,7 @@ function renderAchievements(body){
   });
 }
 function renderPanel(name){
+  panelName = name;
   if(name !== "shop") stopShopPreview();
   $("modalWallet").innerHTML = COIN_SVG + " " + fmtNum(wallet.coins);
   var body = $("modalBody");
@@ -7804,14 +8446,21 @@ window.addEventListener("pagehide", function(){
   finalizeRun("hide"); /* 關頁/切走前先結算本局並補發，保存的資料含達標成就 */
   checkAchievements();
   saveAccountNow(true);
+  /* 已結束局的待送成績用 keepalive 搶送；進行中本局只留快照在
+     佇列，下次開頁補送（回來繼續玩不重複送同一局）。 */
+  flushRankQueue(true);
 });
 document.addEventListener("visibilitychange", function(){
   if(document.visibilityState === "hidden"){
     finalizeRun("hide");
     checkAchievements();
     saveAccountNow(true);
+    flushRankQueue(true);
+  } else {
+    flushRankQueue(); /* 回到前景：補送先前失敗的成績 */
   }
 });
+window.addEventListener("online", function(){ flushRankQueue(); });
 $("startBtn").addEventListener("click", function(){ startGame(pendingDaily); });
 $("againBtn").addEventListener("click", function(){ startGame(G && G.daily); });
 $("resumeBtn").addEventListener("click", function(){ SFX.click(); resumeGame(); });
@@ -7877,7 +8526,7 @@ segWire("aiCountSeg", "data-count", function(v){
 segWire("diffSeg", "data-diff", function(v){
   settings.diff = v;
   if(pendingDaily){
-    pendingDaily = false; /* 每日挑戰固定普通難度，改難度即回到一般模式 */
+    pendingDaily = false; /* 每日難度由題目決定，改難度即回到一般模式 */
     document.querySelectorAll("#modeSeg button").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-mode") === settings.mode);
     });
@@ -7897,6 +8546,8 @@ refreshDailyNote();
 updateDailySelection();
 syncAccountUI();
 updateHUD();
+loadRankQueue();   /* 上次關頁/切走留下的待送成績先登錄本機榜 */
+flushRankQueue();  /* 並立刻補送雲端，成功提示名次 */
 checkAchievements(true); /* 開頁即全掃：免費收藏已達標等成就不再等第一個事件 */
 /* 視窗變寬/變窄、Orbitron 字體載入完成後，重新量測 HUD 數字避免超格 */
 window.addEventListener("resize", refitHud);
