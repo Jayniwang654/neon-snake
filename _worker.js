@@ -73,6 +73,54 @@ export default {
       }
       return Response.json({ ok: true, rev: newRev });
     }
+    if (url.pathname === '/api/room') {
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY, offer TEXT, answer TEXT, host TEXT, guest TEXT, updated_at TEXT DEFAULT (datetime('now')))`).run();
+      if (request.method === 'GET') {
+        const code = (url.searchParams.get('code') || '').toUpperCase().slice(0,8);
+        const row = await env.DB.prepare(`SELECT code, offer, answer, host, guest FROM rooms WHERE code=?`).bind(code).first();
+        return Response.json(row || { ok:false, error:'not found' });
+      }
+      if (request.method === 'POST') {
+        let body; try { body = await request.json(); } catch(e){ return Response.json({ok:false},{status:400}); }
+        const code = String(body.code||'').toUpperCase().slice(0,8);
+        if (!/^[A-Z0-9]{4,8}$/.test(code)) return Response.json({ok:false,error:'bad code'},{status:400});
+        if (body.action === 'create') {
+          await env.DB.prepare(`INSERT OR REPLACE INTO rooms (code, offer, answer, host, guest, updated_at) VALUES (?,?,NULL,?,NULL,datetime('now'))`)
+            .bind(code, String(body.offer||'').slice(0,20000), String(body.host||'').slice(0,16)).run();
+          return Response.json({ok:true});
+        }
+        if (body.action === 'join') {
+          const res = await env.DB.prepare(`UPDATE rooms SET answer=?, guest=?, updated_at=datetime('now') WHERE code=? AND answer IS NULL`)
+            .bind(String(body.answer||'').slice(0,20000), String(body.guest||'').slice(0,16), code).run();
+          return Response.json({ok: !!(res && res.meta && res.meta.changes===1)});
+        }
+        if (body.action === 'close') {
+          await env.DB.prepare(`DELETE FROM rooms WHERE code=?`).bind(code).run();
+          return Response.json({ok:true});
+        }
+      }
+      return Response.json({ok:false},{status:405});
+    }
+    if (url.pathname === '/api/rankings') {
+      const type = url.searchParams.get('type') || 'achievements';
+      try {
+        const { results } = await env.DB.prepare(`SELECT name, data FROM accounts`).all();
+        const rows = [];
+        for (const r of results) {
+          let d = {};
+          try { d = JSON.parse(r.data || '{}'); } catch (e) {}
+          let v = 0;
+          if (type === 'achievements') v = Object.keys(d.achDone || {}).length;
+          else if (type === 'coins') v = d.coins || 0;
+          else if (type === 'best') v = d.best || 0;
+          else if (type === 'total') v = (d.stats && d.stats.totalScore) || 0;
+          else if (type === 'collection') v = ['skins','themes','heads','trails','fruitPacks','titles'].reduce((a,k)=>a+Object.keys(d[k]||{}).length,0);
+          if (v > 0) rows.push({ name: r.name, value: v });
+        }
+        rows.sort((a,b)=>b.value-a.value);
+        return Response.json(rows.slice(0,20));
+      } catch (e) { return Response.json([]); }
+    }
     if (url.pathname === '/api/leaderboard') {
       await env.DB.prepare(
         `CREATE TABLE IF NOT EXISTS leaderboard (
@@ -90,22 +138,31 @@ export default {
 
       if (request.method === 'GET') {
         const mode = url.searchParams.get('mode') || '';
+        const period = url.searchParams.get('period') || '';
         const diff = url.searchParams.get('diff') || '';
+        const since = period === 'week' ? " AND created_at >= datetime('now','-7 days')" : '';
         let stmt;
         if (mode) {
           stmt = env.DB.prepare(
             `SELECT name, score, mode, diff, level, length, created_at AS at
-             FROM leaderboard WHERE mode = ? AND COALESCE(diff,'') = ?
-             ORDER BY score DESC, id ASC LIMIT 20`
+             FROM leaderboard WHERE mode = ? AND COALESCE(diff,'') = ?` + since + `
+             ORDER BY score DESC, id ASC LIMIT 200`
           ).bind(mode, diff);
         } else {
           stmt = env.DB.prepare(
             `SELECT name, score, mode, diff, level, length, created_at AS at
-             FROM leaderboard ORDER BY score DESC, id ASC LIMIT 20`
+             FROM leaderboard WHERE 1=1` + since + ` ORDER BY score DESC, id ASC LIMIT 200`
           );
         }
         const { results } = await stmt.all();
-        return Response.json(results);
+        const seen = {};
+        const top = [];
+        for (const r of results) {
+          seen[r.name] = (seen[r.name] || 0) + 1;
+          if (seen[r.name] <= 3) top.push(r);
+          if (top.length >= 20) break;
+        }
+        return Response.json(top);
       }
 
       if (request.method === 'POST') {
