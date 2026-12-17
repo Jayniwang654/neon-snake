@@ -462,7 +462,7 @@
     background:linear-gradient(180deg,rgba(46,34,16,.85),rgba(10,15,34,.85)); }
   .shop-item.equipped{ border-color:var(--green); box-shadow:0 0 12px rgba(52,211,153,.45); }
   .shop-item.previewing{ outline:2px solid var(--cyan); outline-offset:1px; }
-  .shop-item.cant{ filter:grayscale(.75); opacity:.72; }
+  .shop-item.cant{ filter:grayscale(.3); opacity:.88; }
   .shop-item .nm-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
   .rarity-tag{ font-size:10.5px; font-weight:900; border-radius:999px; padding:1px 7px;
     border:1px solid currentColor; white-space:nowrap; }
@@ -470,6 +470,37 @@
   .shop-item .icon-sw{ height:34px; border-radius:8px; display:grid; place-items:center;
     font-size:22px; background:radial-gradient(circle at 35% 30%,#18234d,#0b1020); }
   .shop-item button .short{ display:block; font-size:11px; font-weight:800; }
+  .shop-preview canvas{ height:108px; }
+  .shop-item .sw.skin-sw{ height:22px; border-radius:11px;
+    box-shadow:inset 0 3px 5px rgba(255,255,255,.45),inset 0 -4px 6px rgba(0,0,0,.4),0 2px 8px rgba(0,0,0,.4); }
+  .shop-item .sw.theme-sw{ height:34px; border-radius:9px; position:relative; overflow:hidden; }
+  .shop-item .sw.theme-sw i{ position:absolute; left:0; right:0; bottom:0; height:5px; display:block; }
+  .shop-item .icon-sw.r-rare{ box-shadow:inset 0 0 14px rgba(56,189,248,.35); }
+  .shop-item .icon-sw.r-epic{ box-shadow:inset 0 0 16px rgba(192,132,252,.45); }
+  .shop-item .icon-sw.r-legend{ box-shadow:inset 0 0 18px rgba(251,191,36,.55);
+    background:radial-gradient(circle at 35% 30%,#3a2a10,#141002); }
+  .shop-item.r-legend{ position:relative; overflow:hidden; }
+  .shop-item.r-legend::after{ content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(115deg,transparent 30%,rgba(251,191,36,.22) 48%,transparent 62%);
+    background-size:250% 100%; animation:legendShine 2.8s ease-in-out infinite; }
+  @keyframes legendShine{ 0%{ background-position:120% 0; } 60%,100%{ background-position:-120% 0; } }
+  @media (prefers-reduced-motion: reduce){ .shop-item.r-legend::after{ animation:none; } }
+  .bundle-tag{ font-size:10.5px; font-weight:900; color:#1a1002; white-space:nowrap;
+    background:linear-gradient(90deg,#fbbf24,#f97316); border-radius:999px; padding:1px 7px; }
+  .price-line{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; }
+  .price-line s{ color:var(--dim); font-weight:700; }
+  .price-line .off-tag{ color:#fff; background:#dc2626; font-weight:900;
+    border-radius:6px; padding:1px 6px; }
+  .price-line .save{ color:var(--green); font-weight:900; }
+  .price-line .unit-note{ color:var(--dim); font-weight:700; }
+  .shop-item .icon-sw.pack-sw{ height:52px; display:flex; align-items:center;
+    justify-content:center; gap:7px; padding:4px 6px; }
+  .fx-ic{ display:inline-grid; place-items:center; }
+  .fx-ic svg{ width:30px; height:30px; display:block;
+    filter:drop-shadow(0 0 5px rgba(255,255,255,.25)); }
+  .fx-ic.big svg{ width:40px; height:40px; }
+  .fx-cell{ display:flex; flex-direction:column; align-items:center; gap:1px; }
+  .fx-cell small{ font-size:9.5px; font-weight:900; color:var(--dim); line-height:1; }
   .ach-list{ display:flex; flex-direction:column; gap:8px; }
   .ach{
     display:flex; gap:11px; align-items:center; border:1.5px solid var(--line);
@@ -1106,99 +1137,176 @@ var RARITY = {
   common:{ name:"普通", color:"#94a3b8" }, rare:{ name:"稀有", color:"#38bdf8" },
   epic:{ name:"史詩", color:"#c084fc" }, legend:{ name:"傳說", color:"#fbbf24" }
 };
+/* 皮膚：pattern=蛇身紋理（stripes 條紋/scales 鱗片/dots 圓點/circuit 電路/
+   crystal 切面/cracks 裂紋），fx=動態特效。稀有度越高層次越多。 */
 var SKIN_SHOP = [
   { id:"emerald", name:"翡翠", rarity:"common", price:0,    stops:["#6ee7b7","#34d399","#0ea5a4"], desc:"經典青綠霓虹，免費使用。" },
   { id:"pink",    name:"霓粉", rarity:"common", price:300,  stops:["#fbcfe8","#f472b6","#e11d78"], desc:"粉紅電光，夜店主場。" },
-  { id:"lime",    name:"青檸", rarity:"common", price:400,  stops:["#ecfccb","#a3e635","#65a30d"], desc:"酸甜青檸，清爽登場。" },
-  { id:"orange",  name:"橘子", rarity:"common", price:500,  stops:["#fed7aa","#f97316","#9a3412"], desc:"活力橘光，元氣滿滿。" },
+  { id:"lime",    name:"青檸", rarity:"common", price:400,  stops:["#ecfccb","#a3e635","#65a30d"], pattern:"stripes", desc:"酸甜青檸，帶清爽條紋。" },
+  { id:"orange",  name:"橘子", rarity:"common", price:500,  stops:["#fed7aa","#f97316","#9a3412"], pattern:"dots", desc:"活力橘光，斑點紋理。" },
   { id:"blue",    name:"小藍", rarity:"common", price:600,  stops:["#dbeafe","#3b82f6","#1e3a8a"], desc:"沉穩深藍，冷靜獵手。" },
-  { id:"red",     name:"小紅", rarity:"common", price:700,  stops:["#fee2e2","#ef4444","#7f1d1d"], desc:"熱血紅光，衝鋒陷陣。" },
-  { id:"sakuraSkin", name:"櫻花", rarity:"rare", price:1200, stops:["#fdf2f8","#f9a8d4","#db2777"], fx:"petal", desc:"櫻花粉身，飄著花瓣光點。" },
-  { id:"frost",   name:"冰霜", rarity:"rare", price:1400, stops:["#e0f2fe","#38bdf8","#2563eb"], fx:"sparkle", desc:"冰藍寒光，閃爍冰晶。" },
-  { id:"violet",  name:"紫電", rarity:"rare", price:1600, stops:["#e9d5ff","#a78bfa","#7c3aed"], fx:"sparkle", desc:"紫色電弧，神秘莫測。" },
-  { id:"gold",    name:"黃金", rarity:"rare", price:2000, stops:["#fde68a","#fbbf24","#ea580c"], fx:"sparkle", desc:"金光閃閃的身價象徵。" },
-  { id:"oceanSkin", name:"深海", rarity:"rare", price:2200, stops:["#ccfbf1","#2dd4bf","#155e75"], fx:"bubble", desc:"深海青光，氣泡浮動。" },
-  { id:"magma",   name:"熔火", rarity:"rare", price:2600, stops:["#fef3c7","#f97316","#991b1b"], fx:"flame", desc:"熔岩裂紋，火光閃爍。" },
-  { id:"candy",   name:"糖果", rarity:"epic", price:3500, stops:["#fce7f3","#f472b6","#38bdf8"], fx:"candy", desc:"粉藍糖果條紋，甜到發光。" },
-  { id:"starry",  name:"星空", rarity:"epic", price:4200, stops:["#c7d2fe","#6366f1","#1e1b4b"], fx:"star", desc:"深邃星空，星點閃爍。" },
-  { id:"aurora",  name:"極光", rarity:"epic", price:5000, stops:["#a7f3d0","#34d399","#8b5cf6"], fx:"sparkle", desc:"綠紫極光流動。" },
-  { id:"robot",   name:"機器人", rarity:"epic", price:6000, stops:["#e2e8f0","#94a3b8","#334155"], fx:"robot", desc:"金屬鉚釘蛇身，機械感十足。" },
-  { id:"dragon",  name:"龍鱗", rarity:"epic", price:7500, stops:["#bbf7d0","#16a34a","#713f12"], fx:"dragon", desc:"青金龍鱗，鱗片層層。" },
-  { id:"blackgold", name:"黑金", rarity:"epic", price:9000, stops:["#fde68a","#92400e","#111827"], fx:"sparkle", desc:"黑金交錯，低調奢華。" },
-  { id:"rainbow", name:"彩虹流光", rarity:"legend", price:12000, stops:null, fx:"rainbow", desc:"流動彩虹，場上最亮的一條。" },
-  { id:"galaxy",  name:"銀河", rarity:"legend", price:15000, stops:["#e9d5ff","#7c3aed","#0f172a"], fx:"galaxy", desc:"銀河星塵在身上流轉。" },
-  { id:"flameKing", name:"火焰君王", rarity:"legend", price:18000, stops:["#fef9c3","#f97316","#7f1d1d"], fx:"flame", desc:"烈焰加身，君臨棋盤。" },
-  { id:"voidDragon", name:"虛空龍", rarity:"legend", price:22000, stops:["#ddd6fe","#6d28d9","#030712"], fx:"dragon", desc:"虛空紫龍，鱗光幽暗。" },
-  { id:"genesis", name:"創世神光", rarity:"legend", price:30000, stops:["#ffffff","#fde68a","#f59e0b"], fx:"galaxy", desc:"創世之光，蛇界巔峰。" }
+  { id:"red",     name:"小紅", rarity:"common", price:700,  stops:["#fee2e2","#ef4444","#7f1d1d"], pattern:"stripes", desc:"熱血紅光，衝鋒條紋。" },
+  { id:"sakuraSkin", name:"櫻花", rarity:"rare", price:1200, stops:["#fdf2f8","#f9a8d4","#db2777"], fx:"petal", pattern:"dots", desc:"櫻花粉身，花瓣在鱗間飄動。" },
+  { id:"frost",   name:"冰霜", rarity:"rare", price:1400, stops:["#e0f2fe","#38bdf8","#2563eb"], fx:"sparkle", pattern:"crystal", desc:"冰晶切面，寒光閃爍。" },
+  { id:"violet",  name:"紫電", rarity:"rare", price:1600, stops:["#e9d5ff","#a78bfa","#7c3aed"], fx:"electric", desc:"紫色電弧在節間竄動。" },
+  { id:"gold",    name:"黃金", rarity:"rare", price:2000, stops:["#fde68a","#fbbf24","#ea580c"], fx:"sparkle", pattern:"scales", desc:"金鱗層層，身價象徵。" },
+  { id:"oceanSkin", name:"深海", rarity:"rare", price:2200, stops:["#ccfbf1","#2dd4bf","#155e75"], fx:"bubble", pattern:"scales", desc:"深海青鱗，氣泡浮動。" },
+  { id:"magma",   name:"熔火", rarity:"rare", price:2600, stops:["#fef3c7","#f97316","#991b1b"], fx:"flame", pattern:"cracks", desc:"熔岩裂紋，火光從裂縫透出。" },
+  { id:"candy",   name:"糖果", rarity:"epic", price:3500, stops:["#fce7f3","#f472b6","#38bdf8"], fx:"candy", pattern:"stripes", desc:"粉藍糖果條紋，甜到發光。" },
+  { id:"starry",  name:"星空", rarity:"epic", price:4200, stops:["#c7d2fe","#6366f1","#1e1b4b"], fx:"star", desc:"深邃星空，星點在身上閃爍。" },
+  { id:"aurora",  name:"極光", rarity:"epic", price:5000, stops:["#a7f3d0","#34d399","#8b5cf6"], fx:"aurora", desc:"綠紫極光沿蛇身流動。" },
+  { id:"robot",   name:"機器人", rarity:"epic", price:6000, stops:["#e2e8f0","#94a3b8","#334155"], fx:"robot", pattern:"circuit", desc:"金屬裝甲＋電路紋＋鉚釘。" },
+  { id:"crystalSkin", name:"水晶", rarity:"epic", price:6800, stops:["#ecfeff","#67e8f9","#0e7490"], fx:"sparkle", pattern:"crystal", desc:"通透水晶切面，折射彩光。" },
+  { id:"dragon",  name:"龍鱗", rarity:"epic", price:7500, stops:["#bbf7d0","#16a34a","#713f12"], fx:"dragon", pattern:"scales", desc:"青金龍鱗，金邊鱗片層層。" },
+  { id:"blackgold", name:"黑金", rarity:"epic", price:9000, stops:["#fde68a","#92400e","#111827"], fx:"sparkle", pattern:"scales", desc:"黑金交錯，低調奢華。" },
+  { id:"rainbow", name:"彩虹流光", rarity:"legend", price:12000, stops:null, fx:"rainbow", desc:"流動彩虹＋光粒，場上最亮的一條。" },
+  { id:"galaxy",  name:"銀河", rarity:"legend", price:15000, stops:["#e9d5ff","#7c3aed","#0f172a"], fx:"galaxy", desc:"銀河星塵在身上流轉閃爍。" },
+  { id:"thunder", name:"雷霆", rarity:"legend", price:17000, stops:["#fef9c3","#facc15","#1e3a8a"], fx:"electric", pattern:"circuit", desc:"雷電纏身，電弧噼啪竄動。" },
+  { id:"flameKing", name:"火焰君王", rarity:"legend", price:18000, stops:["#fef9c3","#f97316","#7f1d1d"], fx:"flame", pattern:"cracks", desc:"烈焰加身，火舌沿身燃燒。" },
+  { id:"phoenixSkin", name:"鳳凰", rarity:"legend", price:20000, stops:["#ffe4e6","#fb7185","#7f1d1d"], fx:"phoenix", pattern:"scales", desc:"鳳羽金鱗，火羽光點飛舞。" },
+  { id:"voidDragon", name:"虛空龍", rarity:"legend", price:22000, stops:["#ddd6fe","#6d28d9","#030712"], fx:"dragon", pattern:"scales", desc:"虛空紫龍，鱗光幽暗流轉。" },
+  { id:"genesis", name:"創世神光", rarity:"legend", price:30000, stops:["#ffffff","#fde68a","#f59e0b"], fx:"galaxy", pattern:"crystal", desc:"創世之光，神聖光塵環繞。" }
 ];
+/* 主題：ambient=氛圍粒子種類，每個主題的背景都活著，不是只換底色 */
 var THEME_SHOP = [
-  { id:"space",  name:"深空", rarity:"common", price:0,    desc:"深藍星空棋盤。",
+  { id:"space",  name:"深空", rarity:"common", price:0,    desc:"深藍星空，星點緩緩閃爍。", ambient:"stars",
     bg0:"#0a1128", bg1:"#05070f", grid:"rgba(56,80,160,.16)", frame:["#22d3ee","#a78bfa","#f472b6"] },
-  { id:"forest", name:"森林夜", rarity:"common", price:600,  desc:"墨綠林間夜色。",
+  { id:"forest", name:"森林夜", rarity:"common", price:600,  desc:"墨綠林間，螢火蟲飛舞。", ambient:"fireflies",
     bg0:"#071a10", bg1:"#030d07", grid:"rgba(52,211,153,.15)", frame:["#34d399","#a3e635","#fbbf24"] },
-  { id:"sakura", name:"櫻花夜", rarity:"common", price:800,  desc:"粉紫夜櫻氛圍。",
+  { id:"sakura", name:"櫻花夜", rarity:"common", price:800,  desc:"粉紫夜櫻，花瓣飄落。", ambient:"petals",
     bg0:"#1d0f26", bg1:"#0d0616", grid:"rgba(244,114,182,.15)", frame:["#f9a8d4","#c084fc","#fb7185"] },
-  { id:"ocean",  name:"深海", rarity:"rare", price:1200, desc:"青藍海底光影。",
+  { id:"ocean",  name:"深海", rarity:"rare", price:1200, desc:"青藍海底，氣泡上浮。", ambient:"bubbles",
     bg0:"#04202e", bg1:"#02121c", grid:"rgba(45,212,191,.16)", frame:["#2dd4bf","#38bdf8","#818cf8"] },
-  { id:"desert", name:"沙漠黃昏", rarity:"rare", price:1600, desc:"暖橙黃昏沙丘。",
+  { id:"desert", name:"沙漠黃昏", rarity:"rare", price:1600, desc:"暖橙黃昏，沙塵飄移。", ambient:"sand",
     bg0:"#2a1607", bg1:"#160b03", grid:"rgba(251,191,36,.15)", frame:["#fbbf24","#f97316","#ef4444"] },
-  { id:"lava",   name:"熔岩", rarity:"rare", price:2000, desc:"熾熱熔岩裂谷。",
+  { id:"lava",   name:"熔岩", rarity:"rare", price:2000, desc:"熾熱裂谷，火星升騰。", ambient:"embers",
     bg0:"#260f08", bg1:"#140604", grid:"rgba(249,115,22,.17)", frame:["#fbbf24","#f97316","#ef4444"] },
-  { id:"neonCity", name:"霓虹都市", rarity:"epic", price:3500, desc:"賽博霓虹街區。",
+  { id:"snow",   name:"雪原", rarity:"rare", price:2200, desc:"靜謐雪原，雪花紛飛。", ambient:"snow",
+    bg0:"#0e1a2e", bg1:"#060d1a", grid:"rgba(186,230,253,.18)", frame:["#bae6fd","#e0f2fe","#7dd3fc"] },
+  { id:"neonCity", name:"霓虹都市", rarity:"epic", price:3500, desc:"賽博街區，霓虹光點閃爍。", ambient:"neon",
     bg0:"#120826", bg1:"#070312", grid:"rgba(34,211,238,.18)", frame:["#22d3ee","#e879f9","#facc15"] },
-  { id:"candyLand", name:"糖果樂園", rarity:"epic", price:4500, desc:"粉藍糖果世界。",
+  { id:"candyLand", name:"糖果樂園", rarity:"epic", price:4500, desc:"粉藍糖果世界，糖粒漂浮。", ambient:"candy",
     bg0:"#22102e", bg1:"#12081c", grid:"rgba(249,168,212,.17)", frame:["#f9a8d4","#7dd3fc","#fde68a"] },
-  { id:"abyss",  name:"深淵", rarity:"epic", price:6000, desc:"幽暗深淵微光。",
+  { id:"abyss",  name:"深淵", rarity:"epic", price:6000, desc:"幽暗深淵，浮游生物微光。", ambient:"plankton",
     bg0:"#050914", bg1:"#010204", grid:"rgba(99,102,241,.2)", frame:["#6366f1","#312e81","#22d3ee"] },
-  { id:"royal",  name:"皇家紫金", rarity:"epic", price:8000, desc:"紫金皇室氣派。",
+  { id:"auroraNight", name:"極光夜", rarity:"epic", price:7000, desc:"極光光幕在棋盤上流動。", ambient:"aurora",
+    bg0:"#04141c", bg1:"#020a10", grid:"rgba(52,211,153,.16)", frame:["#34d399","#22d3ee","#a78bfa"] },
+  { id:"royal",  name:"皇家紫金", rarity:"epic", price:8000, desc:"紫金皇室，金粉閃耀。", ambient:"goldDust",
     bg0:"#1c1030", bg1:"#0d0618", grid:"rgba(251,191,36,.16)", frame:["#fbbf24","#a78bfa","#f59e0b"] },
-  { id:"galaxyTheme", name:"銀河核心", rarity:"legend", price:12000, desc:"銀河旋臂棋盤。",
+  { id:"galaxyTheme", name:"銀河核心", rarity:"legend", price:12000, desc:"銀河旋臂，星塵緩緩旋轉。", ambient:"galaxy",
     bg0:"#160b33", bg1:"#05020f", grid:"rgba(167,139,250,.2)", frame:["#a78bfa","#f472b6","#38bdf8"] },
-  { id:"voidTheme", name:"虛空裂隙", rarity:"legend", price:18000, desc:"虛空裂隙紫光。",
+  { id:"voidTheme", name:"虛空裂隙", rarity:"legend", price:18000, desc:"虛空裂隙，紫電與碎片漂浮。", ambient:"void",
     bg0:"#0b0318", bg1:"#000000", grid:"rgba(147,51,234,.22)", frame:["#9333ea","#ec4899","#22d3ee"] },
-  { id:"genesisTheme", name:"創世神殿", rarity:"legend", price:26000, desc:"金白神殿光輝。",
+  { id:"genesisTheme", name:"創世神殿", rarity:"legend", price:26000, desc:"金白神殿，聖光塵埃升騰。", ambient:"holy",
     bg0:"#241a05", bg1:"#0f0a02", grid:"rgba(253,224,71,.18)", frame:["#fde047","#ffffff","#f59e0b"] }
 ];
 var HEAD_SHOP = [
   { id:"none", name:"素顏", rarity:"common", price:0, icon:"🐍", desc:"原汁原味的蛇頭。" },
-  { id:"bow", name:"蝴蝶結", rarity:"common", price:300, icon:"🎀", desc:"粉色蝴蝶結，可愛加倍。" },
-  { id:"cap", name:"棒球帽", rarity:"common", price:500, icon:"🧢", desc:"反戴棒球帽，街頭風。" },
+  { id:"bow", name:"蝴蝶結", rarity:"common", price:300, icon:"🎀", desc:"粉色蝴蝶結，緞帶垂落。" },
+  { id:"cap", name:"棒球帽", rarity:"common", price:500, icon:"🧢", desc:"棒球帽＋帽簷，街頭風。" },
+  { id:"bunny", name:"兔耳", rarity:"common", price:700, icon:"🐰", desc:"長長兔耳，隨移動輕晃。" },
   { id:"catears", name:"貓耳", rarity:"rare", price:1000, icon:"🐱", desc:"粉色貓耳，萌力全開。" },
-  { id:"demon", name:"惡魔角", rarity:"rare", price:1800, icon:"😈", desc:"暗紅惡魔雙角。" },
-  { id:"crown", name:"小皇冠", rarity:"epic", price:3500, icon:"👑", desc:"金色小皇冠，王者風範。" },
-  { id:"antenna", name:"機器人天線", rarity:"epic", price:4200, icon:"🤖", desc:"發光天線，接收宇宙訊號。" },
-  { id:"halo", name:"天使光環", rarity:"epic", price:5500, icon:"😇", desc:"金色光環懸浮頭頂。" },
-  { id:"dragonhorn", name:"龍角", rarity:"legend", price:10000, icon:"🐲", desc:"青金龍角，龍族血統。" },
-  { id:"kingcrown", name:"王者冠冕", rarity:"legend", price:16000, icon:"♛", desc:"寶石冠冕，蛇王加冕。" }
+  { id:"panda", name:"熊貓耳", rarity:"rare", price:1300, icon:"🐼", desc:"黑白熊貓圓耳。" },
+  { id:"demon", name:"惡魔角", rarity:"rare", price:1800, icon:"😈", desc:"暗紅惡魔雙角，尖端發光。" },
+  { id:"shark", name:"鯊魚鰭", rarity:"rare", price:2200, icon:"🦈", desc:"鯊魚背鰭＋利齒，獵食者。" },
+  { id:"wizard", name:"巫師帽", rarity:"epic", price:3200, icon:"🧙", desc:"尖頂巫師帽，星月裝飾。" },
+  { id:"crown", name:"小皇冠", rarity:"epic", price:3500, icon:"👑", desc:"金色小皇冠，寶石點綴。" },
+  { id:"antenna", name:"機器人天線", rarity:"epic", price:4200, icon:"🤖", desc:"發光天線＋耳罩，接收宇宙訊號。" },
+  { id:"pirate", name:"海盜帽", rarity:"epic", price:4800, icon:"🏴‍☠️", desc:"海盜三角帽＋骷髏徽記。" },
+  { id:"halo", name:"天使光環", rarity:"epic", price:5500, icon:"😇", desc:"金色光環懸浮，聖光閃爍。" },
+  { id:"unicorn", name:"獨角獸", rarity:"legend", price:9000, icon:"🦄", desc:"螺旋獨角＋彩虹鬃毛。" },
+  { id:"dragonhorn", name:"龍角", rarity:"legend", price:10000, icon:"🐲", desc:"青金龍角＋龍鬚，龍族血統。" },
+  { id:"phoenixHead", name:"鳳冠", rarity:"legend", price:13000, icon:"🦚", desc:"鳳凰羽冠，火羽搖曳。" },
+  { id:"kingcrown", name:"王者冠冕", rarity:"legend", price:16000, icon:"♛", desc:"寶石冠冕＋絨布，蛇王加冕。" }
 ];
+/* 拖尾：shape=粒子形狀，密度/大小依稀有度升級 */
 var TRAIL_SHOP = [
   { id:"none", name:"無拖尾", rarity:"common", price:0, icon:"—", desc:"乾淨俐落，不留痕跡。" },
-  { id:"bubble", name:"泡泡", rarity:"common", price:600, icon:"🫧", color:"#7dd3fc", desc:"身後冒出藍色泡泡。" },
-  { id:"petalTrail", name:"櫻花瓣", rarity:"rare", price:1500, icon:"🌸", color:"#f9a8d4", desc:"櫻花瓣隨行飄落。" },
-  { id:"stardust", name:"星塵", rarity:"rare", price:2000, icon:"✨", color:"#fde68a", desc:"金色星塵拖尾。" },
-  { id:"flameTrail", name:"火焰", rarity:"epic", price:4000, icon:"🔥", color:"#f97316", desc:"烈焰拖尾，燃燒棋盤。" },
-  { id:"lightning", name:"閃電", rarity:"epic", price:5500, icon:"⚡", color:"#facc15", desc:"電光火石，速度感拉滿。" },
-  { id:"rainbowTrail", name:"彩虹", rarity:"epic", price:7000, icon:"🌈", color:null, desc:"彩虹色粒子拖尾。" },
-  { id:"galaxyTrail", name:"銀河星塵", rarity:"legend", price:12000, icon:"🌌", color:"#c084fc", desc:"紫色銀河星塵。" },
-  { id:"phoenix", name:"鳳凰火", rarity:"legend", price:18000, icon:"🦚", color:"#fb7185", desc:"鳳凰烈焰，涅槃重生。" }
+  { id:"bubble", name:"泡泡", rarity:"common", price:600, icon:"🫧", color:"#7dd3fc", shape:"bubble", desc:"身後冒出透明泡泡上浮。" },
+  { id:"heartTrail", name:"愛心", rarity:"rare", price:1300, icon:"💗", color:"#fb7185", shape:"heart", desc:"粉色愛心隨行飄散。" },
+  { id:"petalTrail", name:"櫻花瓣", rarity:"rare", price:1500, icon:"🌸", color:"#f9a8d4", shape:"petal", desc:"櫻花瓣旋轉飄落。" },
+  { id:"snowTrail", name:"雪花", rarity:"rare", price:1700, icon:"❄️", color:"#e0f2fe", shape:"snow", desc:"晶瑩雪花緩緩飄落。" },
+  { id:"stardust", name:"星塵", rarity:"rare", price:2000, icon:"✨", color:"#fde68a", shape:"star", desc:"金色星星拖尾閃爍。" },
+  { id:"musicTrail", name:"音符", rarity:"epic", price:3600, icon:"🎵", color:"#a78bfa", shape:"note", desc:"紫色音符跳躍跟隨。" },
+  { id:"flameTrail", name:"火焰", rarity:"epic", price:4000, icon:"🔥", color:"#f97316", shape:"flame", desc:"烈焰火舌，燃燒棋盤。" },
+  { id:"lightning", name:"閃電", rarity:"epic", price:5500, icon:"⚡", color:"#facc15", shape:"bolt", desc:"電光火石，速度感拉滿。" },
+  { id:"rainbowTrail", name:"彩虹", rarity:"epic", price:7000, icon:"🌈", color:null, shape:"star", desc:"彩虹星粒拖尾。" },
+  { id:"galaxyTrail", name:"銀河星塵", rarity:"legend", price:12000, icon:"🌌", color:"#c084fc", shape:"galaxy", desc:"紫色銀河星塵＋星點。" },
+  { id:"phoenix", name:"鳳凰火", rarity:"legend", price:18000, icon:"🦚", color:"#fb7185", shape:"flame", desc:"鳳凰烈焰，涅槃重生。" },
+  { id:"crownDust", name:"王者金粉", rarity:"legend", price:22000, icon:"👑", color:"#fbbf24", shape:"crown", desc:"金粉與小皇冠，王者之路。" }
 ];
+/* 果實包：style=整套果實外觀風格 */
 var FRUIT_PACK_SHOP = [
-  { id:"classic", name:"經典果實", rarity:"common", price:0, icon:"🍎", color:null, desc:"原本的果實造型。" },
-  { id:"candyFruit", name:"糖果果實包", rarity:"rare", price:1200, icon:"🍬", color:"#f472b6", desc:"果實環繞粉色糖果光圈。" },
-  { id:"gemFruit", name:"寶石果實包", rarity:"epic", price:3500, icon:"💎", color:"#38bdf8", desc:"果實閃爍寶石藍光。" },
-  { id:"starFruitPack", name:"星空果實包", rarity:"epic", price:5500, icon:"🌟", color:"#a78bfa", desc:"果實帶星空紫色星點。" },
-  { id:"goldFruit", name:"黃金果實包", rarity:"legend", price:10000, icon:"👑", color:"#fbbf24", desc:"所有果實鍍上黃金光環。" },
-  { id:"rainbowFruit", name:"彩虹果實包", rarity:"legend", price:15000, icon:"🌈", color:"rainbow", desc:"果實彩虹流光環繞。" }
+  { id:"classic", name:"經典果實", rarity:"common", price:0, icon:"🍎", color:null, style:"classic", desc:"原本的果實造型。" },
+  { id:"candyFruit", name:"糖果果實包", rarity:"rare", price:1200, icon:"🍬", color:"#f472b6", style:"candy", desc:"果實變糖果：糖紙扭結＋糖霜光澤。" },
+  { id:"pixelFruit", name:"像素果實包", rarity:"rare", price:1800, icon:"👾", color:"#4ade80", style:"pixel", desc:"復古像素方塊果實，8-bit 風。" },
+  { id:"gemFruit", name:"寶石果實包", rarity:"epic", price:3500, icon:"💎", color:"#38bdf8", style:"gem", desc:"果實切面如寶石，稜線閃光。" },
+  { id:"neonFruit", name:"霓虹果實包", rarity:"epic", price:4500, icon:"💡", color:"#22d3ee", style:"neon", desc:"霓虹燈管描邊，夜店光暈。" },
+  { id:"starFruitPack", name:"星空果實包", rarity:"epic", price:5500, icon:"🌟", color:"#a78bfa", style:"star", desc:"果實環繞星點與小星星。" },
+  { id:"crystalFruit", name:"水晶果實包", rarity:"legend", price:9000, icon:"🔮", color:"#67e8f9", style:"crystal", desc:"水晶稜柱環繞，折射彩光。" },
+  { id:"goldFruit", name:"黃金果實包", rarity:"legend", price:10000, icon:"👑", color:"#fbbf24", style:"gold", desc:"所有果實鍍金＋金粉閃爍。" },
+  { id:"rainbowFruit", name:"彩虹果實包", rarity:"legend", price:15000, icon:"🌈", color:"rainbow", style:"rainbow", desc:"果實彩虹流光環繞。" }
 ];
-/* 開局道具包：消耗品，可疊買；每局開局自動使用 1 個（有才用） */
+/* 開局道具包（消耗品，可疊買；每局開局自動使用 1 個，效果疊加）。
+   定價原則：先定「單位價值表」，單品包價格 = 內容單位價值總和；
+   組合包一律打折（off），價格由程式算出，保證比單買總價便宜，
+   商店同時標示原價（單買總和）劃線與折扣%。 */
+var PACK_UNIT = { shield:300, life:900, magnetSec:40, doubleSec:60, ghostSec:120,
+                  slowSec:80, comboSec:150, coinPct:12, scorePct:20, graceMs:2 };
+var PACK_FX_LABEL = {
+  shield:function(v){ return "護盾 ×" + v; },
+  life:function(v){ return "生命 +" + v; },
+  magnetSec:function(v){ return "磁吸 " + v + " 秒"; },
+  doubleSec:function(v){ return "雙倍分 " + v + " 秒"; },
+  ghostSec:function(v){ return "幽靈穿牆 " + v + " 秒"; },
+  slowSec:function(v){ return "慢動作 " + v + " 秒"; },
+  comboSec:function(v){ return "連擊維持 +" + v + " 秒"; },
+  coinPct:function(v){ return "本局金幣 +" + v + "%"; },
+  scorePct:function(v){ return "本局得分 +" + v + "%"; },
+  graceMs:function(v){ return "撞擊寬限 +" + (v/1000).toFixed(2) + " 秒"; }
+};
+function packUnitPrice(fx){
+  var sum = 0;
+  for(var k in fx) sum += (PACK_UNIT[k] || 0) * fx[k];
+  return sum;
+}
+function packContents(fx){
+  return Object.keys(fx).map(function(k){ return PACK_FX_LABEL[k](fx[k]); }).join("＋");
+}
 var PACK_SHOP = [
-  { id:"shieldPack", name:"護盾包", rarity:"common", price:400, icon:"🛡️", desc:"開局自帶 1 層護盾。", fx:{ shield:1 } },
-  { id:"magnetPack", name:"磁吸包", rarity:"common", price:500, icon:"🧲", desc:"開局磁吸啟動 10 秒。", fx:{ magnetSec:10 } },
-  { id:"doublePack", name:"雙倍包", rarity:"rare", price:800, icon:"✖️", desc:"開局雙倍分 10 秒。", fx:{ doubleSec:10 } },
-  { id:"lifePack", name:"生命包", rarity:"rare", price:1500, icon:"❤️", desc:"開局生命 +1（上限 5）。", fx:{ life:1 } },
-  { id:"allPack", name:"全能包", rarity:"epic", price:3000, icon:"🎒", desc:"開局護盾＋磁吸 10 秒＋雙倍 10 秒。", fx:{ shield:1, magnetSec:10, doubleSec:10 } },
-  { id:"immortalPack", name:"不死包", rarity:"legend", price:8000, icon:"♾️", desc:"開局護盾 2 層＋生命 +1＋磁吸 15 秒。", fx:{ shield:2, life:1, magnetSec:15 } }
+  { id:"shieldPack", name:"護盾包", rarity:"common", icon:"🛡️", fx:{ shield:1 } },
+  { id:"gracePack", name:"羽毛包", rarity:"common", icon:"🪶", fx:{ graceMs:150 } },
+  { id:"magnetPack", name:"磁吸包", rarity:"common", icon:"🧲", fx:{ magnetSec:10 } },
+  { id:"comboPack", name:"連擊包", rarity:"rare", icon:"🔥", fx:{ comboSec:3 } },
+  { id:"slowPack", name:"慢動作包", rarity:"rare", icon:"⏳", fx:{ slowSec:6 } },
+  { id:"doublePack", name:"雙倍包", rarity:"rare", icon:"✖️", fx:{ doubleSec:10 } },
+  { id:"ghostPack", name:"幽靈包", rarity:"rare", icon:"👻", fx:{ ghostSec:5 } },
+  { id:"coinPack", name:"金幣包", rarity:"rare", icon:"🪙", fx:{ coinPct:50 } },
+  { id:"lifePack", name:"生命包", rarity:"rare", icon:"❤️", fx:{ life:1 } },
+  { id:"rookiePack", name:"新手包", rarity:"common", icon:"🌱", bundle:true, off:.30,
+    fx:{ shield:1, magnetSec:10 } },
+  { id:"survivePack", name:"生存包", rarity:"rare", icon:"🛟", bundle:true, off:.30,
+    fx:{ shield:2, life:1 } },
+  { id:"ghostWalkPack", name:"穿牆包", rarity:"epic", icon:"🌫️", bundle:true, off:.30,
+    fx:{ ghostSec:8, slowSec:6, graceMs:150 } },
+  { id:"richPack", name:"財富包", rarity:"epic", icon:"💰", bundle:true, off:.30,
+    fx:{ coinPct:50, magnetSec:15, doubleSec:10 } },
+  { id:"scorePack", name:"衝分包", rarity:"epic", icon:"🚀", bundle:true, off:.30,
+    fx:{ doubleSec:15, scorePct:30, comboSec:3 } },
+  { id:"allPack", name:"全能包", rarity:"epic", icon:"🎒", bundle:true, off:.32,
+    fx:{ shield:1, magnetSec:10, doubleSec:10, life:1 } },
+  { id:"immortalPack", name:"不死包", rarity:"legend", icon:"♾️", bundle:true, off:.35,
+    fx:{ shield:2, life:1, ghostSec:5, slowSec:6 } },
+  { id:"godPack", name:"神級包", rarity:"legend", icon:"🌌", bundle:true, off:.40,
+    fx:{ shield:2, life:1, magnetSec:20, doubleSec:20, coinPct:50, scorePct:30 } }
 ];
+PACK_SHOP.forEach(function(pk){
+  pk.unitPrice = packUnitPrice(pk.fx);
+  pk.price = pk.bundle
+    ? Math.round(pk.unitPrice * (1 - pk.off) / 10) * 10
+    : pk.unitPrice;
+  pk.desc = "開局：" + packContents(pk.fx) + "。";
+});
 var TITLE_SHOP = [
   { id:"none", name:"無頭銜", rarity:"common", price:0, icon:"—", desc:"低調行事。" },
   { id:"rookie", name:"新手蛇", rarity:"common", price:200, icon:"🌱", desc:"初入蛇界。" },
@@ -2575,6 +2683,12 @@ function applyStartPacks(){
     if(pk.fx.life) G.lives = Math.min(G.mods.lifeCap, G.lives + pk.fx.life);
     if(pk.fx.magnetSec) G.magnetUntil = Math.max(G.magnetUntil, now() + pk.fx.magnetSec*1000);
     if(pk.fx.doubleSec) G.doubleUntil = Math.max(G.doubleUntil, now() + pk.fx.doubleSec*1000);
+    if(pk.fx.ghostSec) G.ghostUntil = Math.max(G.ghostUntil, now() + pk.fx.ghostSec*1000);
+    if(pk.fx.slowSec) G.slowUntil = Math.max(G.slowUntil, now() + pk.fx.slowSec*1000);
+    if(pk.fx.comboSec) G.mods.comboTime = Math.min(COMBO_MAX_MS, G.mods.comboTime + pk.fx.comboSec*1000);
+    if(pk.fx.coinPct) G.mods.coinMult += pk.fx.coinPct/100;
+    if(pk.fx.scorePct) G.mods.scoreMult += pk.fx.scorePct/100;
+    if(pk.fx.graceMs) G.mods.graceMs = Math.min(350, G.mods.graceMs + pk.fx.graceMs);
     used.push(pk.icon + pk.name);
   });
   if(used.length){
@@ -4183,16 +4297,30 @@ function step(){
       vx:-G.dir.x*.8+(Math.random()-.5), vy:-G.dir.y*.8+(Math.random()-.5),
       life:.7, decay:.05, color:"#22d3ee", r:2 });
   }
-  /* 裝備拖尾：蛇尾持續冒出對應顏色粒子 */
+  /* 裝備拖尾：形狀粒子，密度/大小依稀有度升級 */
   var trailDef = shopItem("trail", wallet.trail);
-  if(trailDef.id !== "none" && Math.random() < .85){
-    var tt = G.snake[G.snake.length-1];
-    particles.push({ x:tt.x+.5+(Math.random()-.5)*.5, y:tt.y+.5+(Math.random()-.5)*.5,
-      vx:-G.dir.x*.5+(Math.random()-.5)*.7,
-      vy:-G.dir.y*.5+(Math.random()-.5)*.7 - (trailDef.id === "bubble" ? .45 : 0),
-      life:.85, decay:.038,
-      color: trailDef.color || ("hsl(" + ((now()*0.12) % 360) + ",95%,65%)"),
-      r: 2.6 });
+  if(trailDef.id !== "none"){
+    var tTier = trailDef.rarity === "legend" ? 3 : trailDef.rarity === "epic" ? 2
+              : trailDef.rarity === "rare" ? 1 : 0;
+    var spawnN = Math.random() < [.65,.9,1,1][tTier] ? 1 : 0;
+    if(tTier >= 2 && Math.random() < .55) spawnN++;
+    if(tTier >= 3 && Math.random() < .5) spawnN++;
+    for(var tn=0; tn<spawnN; tn++){
+      var tt = G.snake[G.snake.length-1];
+      var tColor = trailDef.color ||
+        ("hsl(" + ((now()*0.12 + tn*40) % 360) + ",95%,65%)");
+      if(trailDef.id === "phoenix")
+        tColor = ["#fb7185","#f97316","#fbbf24"][Math.floor(Math.random()*3)];
+      particles.push({ x:tt.x+.5+(Math.random()-.5)*.55, y:tt.y+.5+(Math.random()-.5)*.55,
+        vx:-G.dir.x*.5+(Math.random()-.5)*.7,
+        vy:-G.dir.y*.5+(Math.random()-.5)*.7
+           - (trailDef.shape === "bubble" ? .5 : trailDef.shape === "flame" ? .35 : 0)
+           + (trailDef.shape === "petal" || trailDef.shape === "snow" ? .22 : 0),
+        life:.9, decay:.03 - tTier*.004,
+        color:tColor, shape:trailDef.shape || "dot",
+        rot:Math.random()*Math.PI*2, vr:(Math.random()-.5)*.14,
+        r: 2.3 + tTier*.75 + Math.random()*1.1 });
+    }
   }
 }
 
@@ -4313,117 +4441,422 @@ function roundRect(x,y,w,h,r){
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r);
   ctx.closePath();
 }
-/* 蛇頭造型：在蛇頭局部座標（+x 前方、-y 上方）繪製，c 為 canvas context */
+/* 蛇頭造型：在蛇頭局部座標（+x 前方、-y 上方）繪製，c 為 canvas context。
+   每種造型都有輪廓陰影＋高光＋細節，轉向時跟著蛇頭方向旋轉。 */
 function drawHeadStyle(c, hx, hy, cell, dir, style, t){
   if(!style || style === "none") return;
   c.save();
   c.translate(hx, hy);
   c.rotate(Math.atan2(dir.y, dir.x));
   var u = cell;
+  function ell(x,y,rx,ry,rot,fill){ c.fillStyle=fill; c.beginPath();
+    c.ellipse(x*u,y*u,rx*u,ry*u,rot||0,0,Math.PI*2); c.fill(); }
+  function circ(x,y,r,fill){ ell(x,y,r,r,0,fill); }
+  function tri(pts,fill){ c.fillStyle=fill; c.beginPath();
+    c.moveTo(pts[0][0]*u,pts[0][1]*u);
+    for(var i=1;i<pts.length;i++) c.lineTo(pts[i][0]*u,pts[i][1]*u);
+    c.closePath(); c.fill(); }
   if(style === "bow"){
-    c.fillStyle = "#f472b6"; c.shadowColor = "#f472b6"; c.shadowBlur = 8;
+    c.shadowColor="#ec4899"; c.shadowBlur=8;
     [-1,1].forEach(function(sd){
-      c.beginPath(); c.ellipse(-.08*u, (-.42 + .14*sd)*u, .2*u, .13*u, .6*sd, 0, Math.PI*2); c.fill();
+      ell(-.14,-.44+.15*sd,.24,.15,.55*sd,"#f472b6");
+      ell(-.16,-.46+.15*sd,.14,.08,.55*sd,"#fbcfe8");
+      tri([[-.1,-.36+.1*sd],[.02,-.14+.16*sd],[-.2,-.16+.14*sd]],"#ec4899");
     });
-    c.fillStyle = "#fbcfe8";
-    c.beginPath(); c.arc(-.08*u, -.42*u, .1*u, 0, Math.PI*2); c.fill();
+    circ(-.14,-.44,.11,"#be185d"); circ(-.17,-.47,.05,"#fbcfe8");
   } else if(style === "cap"){
-    c.fillStyle = "#2563eb"; c.shadowColor = "#38bdf8"; c.shadowBlur = 8;
-    c.beginPath(); c.arc(0, -.18*u, .42*u, Math.PI, 0); c.closePath(); c.fill();
-    c.fillStyle = "#1d4ed8";
-    c.beginPath(); c.ellipse(.42*u, -.18*u, .3*u, .09*u, 0, 0, Math.PI*2); c.fill();
-  } else if(style === "catears"){
+    c.shadowColor="#38bdf8"; c.shadowBlur=8;
+    c.fillStyle="#2563eb"; c.beginPath();
+    c.arc(-.02*u,-.16*u,.44*u,Math.PI,0); c.closePath(); c.fill();
+    c.fillStyle="#3b82f6"; c.beginPath();
+    c.arc(-.1*u,-.2*u,.34*u,Math.PI*1.05,Math.PI*1.75); c.lineTo(-.02*u,-.16*u);
+    c.closePath(); c.fill();
+    ell(.44,-.16,.32,.1,0,"#1d4ed8"); ell(.44,-.19,.3,.07,0,"#2563eb");
+    circ(-.02,-.6,.07,"#facc15");
+    c.strokeStyle="rgba(255,255,255,.5)"; c.lineWidth=Math.max(1.4,.04*u);
+    c.beginPath(); c.arc(-.02*u,-.16*u,.44*u,Math.PI*1.15,Math.PI*1.6); c.stroke();
+  } else if(style === "bunny"){
+    var sway = Math.sin(t/260)*.06;
     [-1,1].forEach(function(sd){
-      c.fillStyle = "#f9a8d4"; c.shadowColor = "#f472b6"; c.shadowBlur = 8;
-      c.beginPath();
-      c.moveTo((-.3)*u, (-.28 + .3*sd)*u); c.lineTo((-.52)*u, (-.62 + .34*sd)*u);
-      c.lineTo((-.02)*u, (-.44 + .3*sd)*u); c.closePath(); c.fill();
-      c.fillStyle = "#fdf2f8";
-      c.beginPath();
-      c.moveTo((-.28)*u, (-.34 + .3*sd)*u); c.lineTo((-.42)*u, (-.54 + .33*sd)*u);
-      c.lineTo((-.12)*u, (-.42 + .3*sd)*u); c.closePath(); c.fill();
+      c.save(); c.translate(-.12*u,(-.3+.24*sd)*u); c.rotate(-.5+.35*sd+sway*sd);
+      ell(0,-.3,.13,.34,0,"#f8fafc"); ell(0,-.3,.07,.24,0,"#f9a8d4");
+      c.restore();
     });
+  } else if(style === "catears" || style === "panda"){
+    [-1,1].forEach(function(sd){
+      if(style === "panda"){
+        circ(-.26,-.34+.3*sd,.17,"#1e293b"); circ(-.3,-.38+.3*sd,.07,"#475569");
+      } else {
+        c.shadowColor="#f472b6"; c.shadowBlur=8;
+        tri([[-.34,-.24+.3*sd],[-.56,-.68+.36*sd],[0,-.46+.3*sd]],"#f472b6");
+        tri([[-.32,-.32+.3*sd],[-.46,-.56+.34*sd],[-.12,-.44+.3*sd]],"#fdf2f8");
+      }
+    });
+    if(style === "catears") circ(-.05,-.52,.06,"#fbbf24");
   } else if(style === "demon" || style === "dragonhorn"){
     var col = style === "demon" ? "#dc2626" : "#d4a017";
-    c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10;
+    var lite = style === "demon" ? "#fca5a5" : "#fde68a";
+    c.shadowColor=col; c.shadowBlur=10;
     [-1,1].forEach(function(sd){
-      c.beginPath();
-      c.moveTo((-.05)*u, (-.3 + .26*sd)*u);
-      c.quadraticCurveTo((-.5)*u, (-.55 + .34*sd)*u, (-.62)*u, (-.3 + .42*sd)*u);
-      c.quadraticCurveTo((-.34)*u, (-.3 + .3*sd)*u, (-.28)*u, (-.12 + .24*sd)*u);
+      c.fillStyle=col; c.beginPath();
+      c.moveTo(-.02*u,(-.28+.26*sd)*u);
+      c.quadraticCurveTo(-.52*u,(-.58+.36*sd)*u,-.66*u,(-.26+.46*sd)*u);
+      c.quadraticCurveTo(-.36*u,(-.28+.3*sd)*u,-.26*u,(-.1+.24*sd)*u);
       c.closePath(); c.fill();
+      c.strokeStyle=lite; c.lineWidth=Math.max(1.4,.045*u); c.lineCap="round";
+      c.beginPath();
+      c.moveTo(-.14*u,(-.3+.27*sd)*u);
+      c.quadraticCurveTo(-.42*u,(-.48+.34*sd)*u,-.56*u,(-.3+.42*sd)*u);
+      c.stroke();
+      if(style === "dragonhorn"){ /* 龍鬚 */
+        c.strokeStyle="#fde68a"; c.lineWidth=Math.max(1.6,.05*u);
+        c.beginPath(); c.moveTo(.4*u,(.14*sd)*u);
+        c.quadraticCurveTo(.72*u,(.3*sd+.08*Math.sin(t/240+sd))*u,.9*u,(.12*sd)*u);
+        c.stroke();
+        circ(.42,.16*sd,.045,"#f59e0b");
+      }
     });
-  } else if(style === "crown" || style === "kingcrown"){
-    var big = style === "kingcrown", w = (big ? .52 : .4)*u, h = (big ? .44 : .34)*u, y0 = -.34*u;
-    c.fillStyle = "#fbbf24"; c.shadowColor = "#f59e0b"; c.shadowBlur = 12;
-    c.beginPath();
-    c.moveTo(-w/2, y0); c.lineTo(-w/2, y0-h*.55); c.lineTo(-w/4, y0-h*.25);
-    c.lineTo(0, y0-h); c.lineTo(w/4, y0-h*.25); c.lineTo(w/2, y0-h*.55); c.lineTo(w/2, y0);
+    if(style === "dragonhorn"){ circ(-.05,-.5,.07,"#34d399"); circ(-.07,-.52,.03,"#d1fae5"); }
+  } else if(style === "shark"){
+    c.shadowColor="#38bdf8"; c.shadowBlur=9;
+    c.fillStyle="#64748b"; c.beginPath();
+    c.moveTo(-.34*u,-.24*u);
+    c.quadraticCurveTo(-.3*u,-.78*u,.14*u,-.86*u);
+    c.quadraticCurveTo(-.02*u,-.5*u,.22*u,-.26*u);
     c.closePath(); c.fill();
-    if(big){
-      ["#ef4444","#38bdf8","#a78bfa"].forEach(function(gc, gi){
-        c.fillStyle = gc;
-        c.beginPath(); c.arc((gi-1)*w*.28, y0-h*.18, .07*u, 0, Math.PI*2); c.fill();
-      });
-    }
+    c.fillStyle="#94a3b8"; c.beginPath();
+    c.moveTo(-.26*u,-.3*u);
+    c.quadraticCurveTo(-.22*u,-.66*u,.05*u,-.76*u);
+    c.quadraticCurveTo(-.06*u,-.48*u,.1*u,-.3*u);
+    c.closePath(); c.fill();
+    /* 利齒 */
+    c.fillStyle="#f8fafc";
+    for(var ti=0;ti<3;ti++) tri([[.3+ti*.02,.3+ti*.1],[.46,.36+ti*.1],[.3,.42+ti*.1]],"#f8fafc");
+  } else if(style === "wizard"){
+    c.shadowColor="#8b5cf6"; c.shadowBlur=10;
+    ell(-.05,-.34,.52,.13,-.12,"#4c1d95");
+    c.fillStyle="#6d28d9"; c.beginPath();
+    c.moveTo(-.36*u,-.36*u);
+    c.quadraticCurveTo(-.3*u,-.85*u,-.62*u,-1.05*u);
+    c.quadraticCurveTo(-.18*u,-.95*u,.18*u,-.42*u);
+    c.closePath(); c.fill();
+    c.fillStyle="#8b5cf6"; c.beginPath();
+    c.moveTo(-.3*u,-.4*u);
+    c.quadraticCurveTo(-.24*u,-.78*u,-.48*u,-.95*u);
+    c.quadraticCurveTo(-.14*u,-.86*u,.06*u,-.44*u);
+    c.closePath(); c.fill();
+    ell(-.08,-.42,.3,.09,-.1,"#f59e0b");
+    circ(-.28,-.72,.05,"#fde68a"); circ(-.05,-.6,.04,"#fde68a");
+    c.fillStyle="#fef3c7"; c.beginPath();
+    c.arc(-.42*u,-.98*u,.07*u,0,Math.PI*2); c.fill();
+  } else if(style === "crown" || style === "kingcrown"){
+    var big = style === "kingcrown", w=(big?.58:.44)*u, h=(big?.5:.38)*u, y0=-.3*u;
+    c.shadowColor="#f59e0b"; c.shadowBlur=13;
+    if(big){ ell(0,-.42,.3,.26,0,"#7f1d1d"); ell(0,-.46,.24,.2,0,"#991b1b"); }
+    var cg=c.createLinearGradient(0,y0-h,0,y0);
+    cg.addColorStop(0,"#fde68a"); cg.addColorStop(.6,"#fbbf24"); cg.addColorStop(1,"#b45309");
+    c.fillStyle=cg; c.beginPath();
+    c.moveTo(-w/2,y0); c.lineTo(-w/2,y0-h*.55); c.lineTo(-w/4,y0-h*.22);
+    c.lineTo(0,y0-h); c.lineTo(w/4,y0-h*.22); c.lineTo(w/2,y0-h*.55); c.lineTo(w/2,y0);
+    c.closePath(); c.fill();
+    c.fillStyle="rgba(146,64,14,.85)"; c.fillRect(-w/2,y0-h*.14,w,h*.14);
+    [-w/2,0,w/2].forEach(function(px2,gi){
+      circ(px2/u,(y0-h*(gi===1?1:.55))/u-.04,.055,"#fef3c7");
+    });
+    ["#ef4444","#38bdf8","#a78bfa"].forEach(function(gc,gi){
+      circ((gi-1)*w*.27/u,(y0-h*.3)/u,big?.075:.055,gc);
+      circ((gi-1)*w*.27/u-.02,(y0-h*.3)/u-.02,.02,"rgba(255,255,255,.85)");
+    });
   } else if(style === "antenna"){
-    c.strokeStyle = "#94a3b8"; c.lineWidth = Math.max(2, .07*u); c.lineCap = "round";
-    c.beginPath(); c.moveTo(-.1*u, -.38*u);
-    c.quadraticCurveTo(-.16*u, -.66*u, -.3*u, -.78*u); c.stroke();
-    c.fillStyle = "#22d3ee"; c.shadowColor = "#22d3ee";
-    c.shadowBlur = 12 + 6*Math.sin(t/180);
-    c.beginPath(); c.arc(-.3*u, -.8*u, .13*u, 0, Math.PI*2); c.fill();
-  } else if(style === "halo"){
-    c.strokeStyle = "#fde68a"; c.lineWidth = Math.max(2.4, .09*u);
-    c.shadowColor = "#fbbf24"; c.shadowBlur = 14;
+    [-1,1].forEach(function(sd){ /* 耳罩 */
+      ell(-.3,.34*sd,.13,.17,0,"#475569"); ell(-.32,.34*sd,.08,.11,0,"#22d3ee");
+    });
+    c.strokeStyle="#94a3b8"; c.lineWidth=Math.max(2,.07*u); c.lineCap="round";
+    c.beginPath(); c.moveTo(-.08*u,-.4*u);
+    c.quadraticCurveTo(-.14*u,-.68*u,-.3*u,-.8*u); c.stroke();
+    c.fillStyle="#22d3ee"; c.shadowColor="#22d3ee";
+    c.shadowBlur=12+7*Math.sin(t/170);
+    circ(-.3,-.82,.14,"#22d3ee"); circ(-.34,-.86,.05,"#ecfeff");
+    if(Math.sin(t/170)>.6){ c.strokeStyle="rgba(34,211,238,.6)"; c.lineWidth=2;
+      c.beginPath(); c.arc(-.3*u,-.82*u,.26*u,-.8,.8); c.stroke(); }
+  } else if(style === "pirate"){
+    c.shadowColor="#0f172a"; c.shadowBlur=8;
+    c.fillStyle="#1e293b"; c.beginPath();
+    c.moveTo(-.58*u,-.28*u);
+    c.quadraticCurveTo(0,-.95*u,.58*u,-.28*u);
+    c.quadraticCurveTo(0,-.52*u,-.58*u,-.28*u);
+    c.closePath(); c.fill();
+    c.strokeStyle="#fbbf24"; c.lineWidth=Math.max(2,.06*u);
     c.beginPath();
-    c.ellipse(0, (-.72 + .05*Math.sin(t/300))*u, .34*u, .11*u, 0, 0, Math.PI*2);
+    c.moveTo(-.58*u,-.28*u);
+    c.quadraticCurveTo(0,-.95*u,.58*u,-.28*u);
     c.stroke();
+    circ(0,-.52,.13,"#f8fafc");
+    circ(-.05,-.54,.035,"#0f172a"); circ(.05,-.54,.035,"#0f172a");
+    c.strokeStyle="#f8fafc"; c.lineWidth=Math.max(1.8,.05*u); c.lineCap="round";
+    c.beginPath();
+    c.moveTo(-.14*u,-.34*u); c.lineTo(.14*u,-.42*u);
+    c.moveTo(.14*u,-.34*u); c.lineTo(-.14*u,-.42*u); c.stroke();
+  } else if(style === "halo"){
+    var bob = .05*Math.sin(t/300);
+    c.shadowColor="#fbbf24"; c.shadowBlur=16;
+    c.strokeStyle="#fde68a"; c.lineWidth=Math.max(2.6,.1*u);
+    c.beginPath(); c.ellipse(0,(-.74+bob)*u,.36*u,.12*u,0,0,Math.PI*2); c.stroke();
+    c.strokeStyle="rgba(255,255,255,.9)"; c.lineWidth=Math.max(1.2,.04*u);
+    c.beginPath(); c.ellipse(0,(-.76+bob)*u,.36*u,.12*u,0,Math.PI*1.1,Math.PI*1.7); c.stroke();
+    for(var hi=0;hi<3;hi++){
+      var ha=t/500+hi*2.1;
+      circ(Math.cos(ha)*.44,-.74+bob+Math.sin(ha)*.1,.035,"#fef3c7");
+    }
+  } else if(style === "unicorn"){
+    /* 彩虹鬃毛 */
+    ["#f472b6","#fbbf24","#34d399","#38bdf8"].forEach(function(mc,mi){
+      ell(-.34-mi*.07,-.3+mi*.16,.16,.24,.5,mc);
+    });
+    /* 螺旋獨角 */
+    c.shadowColor="#f9a8d4"; c.shadowBlur=12;
+    var ug=c.createLinearGradient(0,-1.1*u,0,-.3*u);
+    ug.addColorStop(0,"#ffffff"); ug.addColorStop(.6,"#fbcfe8"); ug.addColorStop(1,"#ec4899");
+    c.fillStyle=ug; c.beginPath();
+    c.moveTo(-.02*u,-.34*u); c.lineTo(.3*u,-1.12*u); c.lineTo(.24*u,-.3*u);
+    c.closePath(); c.fill();
+    c.strokeStyle="rgba(190,24,93,.65)"; c.lineWidth=Math.max(1.4,.04*u);
+    for(var ui2=0;ui2<3;ui2++){
+      c.beginPath();
+      c.moveTo((.03+ui2*.05)*u,(-.48-ui2*.2)*u);
+      c.lineTo((.24+ui2*.015)*u,(-.56-ui2*.2)*u); c.stroke();
+    }
+    circ(.3,-1.12,.05,"#fef3c7");
+  } else if(style === "phoenixHead"){
+    c.shadowColor="#fb7185"; c.shadowBlur=13;
+    var sway2=Math.sin(t/280)*.05;
+    [[-.5,-.85,"#f97316"],[-.28,-1.0,"#fb7185"],[-.02,-1.05,"#fbbf24"],
+     [.22,-.95,"#fb7185"],[.42,-.78,"#f97316"]].forEach(function(f){
+      c.save(); c.translate(-.05*u,-.32*u); c.rotate(sway2);
+      ell(f[0]*.62,f[1]*.62+.18,.11,.34,Math.atan2(f[0],1.4),f[2]);
+      ell(f[0]*.78,f[1]*.78+.24,.07,.16,Math.atan2(f[0],1.4),"#fef3c7");
+      c.restore();
+    });
+    circ(-.05,-.4,.09,"#f59e0b"); circ(-.08,-.43,.035,"#fef3c7");
   }
   c.restore();
 }
-/* 皮膚特效裝飾：星點/火焰/龍鱗/鉚釘/糖果點/氣泡/花瓣 */
+/* 皮膚特效裝飾：星點/火焰/龍鱗/鉚釘/糖果/氣泡/花瓣/電弧/極光/鳳羽 */
 function drawSkinFx(x, y, cell, fx, t, i, c){
   if(!fx || fx === "rainbow") return;
   c = c || ctx;
   c.save();
   if(fx === "star" || fx === "galaxy" || fx === "sparkle"){
     var tw = .5 + .5*Math.sin(t/200 + i*1.7);
-    c.globalAlpha = .35 + .6*tw;
+    c.globalAlpha = .3 + .65*tw;
     c.fillStyle = fx === "galaxy" ? "#e9d5ff" : "#ffffff";
-    c.shadowColor = c.fillStyle; c.shadowBlur = 7;
-    var r = cell*(fx === "sparkle" ? .07 : .1)*(0.7 + .5*tw);
+    c.shadowColor = c.fillStyle; c.shadowBlur = 8;
+    var r = cell*(fx === "sparkle" ? .07 : .105)*(0.7 + .55*tw);
     c.beginPath();
-    c.moveTo(x, y-r*1.8); c.lineTo(x+r*.5, y-r*.5); c.lineTo(x+r*1.8, y);
-    c.lineTo(x+r*.5, y+r*.5); c.lineTo(x, y+r*1.8); c.lineTo(x-r*.5, y+r*.5);
-    c.lineTo(x-r*1.8, y); c.lineTo(x-r*.5, y-r*.5);
+    c.moveTo(x, y-r*1.9); c.lineTo(x+r*.5, y-r*.5); c.lineTo(x+r*1.9, y);
+    c.lineTo(x+r*.5, y+r*.5); c.lineTo(x, y+r*1.9); c.lineTo(x-r*.5, y+r*.5);
+    c.lineTo(x-r*1.9, y); c.lineTo(x-r*.5, y-r*.5);
     c.closePath(); c.fill();
-  } else if(fx === "flame"){
-    var fl = .7 + .3*Math.sin(t/90 + i*2.3);
-    c.globalAlpha = .55;
-    c.fillStyle = i % 2 ? "#f97316" : "#facc15";
-    c.shadowColor = "#f97316"; c.shadowBlur = 10;
+    if(fx === "galaxy"){
+      c.globalAlpha *= .8; c.fillStyle = "#f0abfc";
+      c.beginPath(); c.arc(x+cell*.18, y+cell*.14, cell*.045, 0, Math.PI*2); c.fill();
+    }
+  } else if(fx === "flame" || fx === "phoenix"){
+    var fl = .75 + .35*Math.sin(t/85 + i*2.3);
+    c.globalAlpha = .6;
+    c.fillStyle = fx === "phoenix" ? (i%2 ? "#fb7185" : "#fbbf24")
+                                   : (i%2 ? "#f97316" : "#facc15");
+    c.shadowColor = c.fillStyle; c.shadowBlur = 12;
     c.beginPath();
-    c.ellipse(x, y-cell*.3*fl, cell*.13, cell*.24*fl, 0, 0, Math.PI*2); c.fill();
+    c.moveTo(x-cell*.13, y-cell*.08);
+    c.quadraticCurveTo(x-cell*.16, y-cell*.42*fl, x, y-cell*.62*fl);
+    c.quadraticCurveTo(x+cell*.16, y-cell*.42*fl, x+cell*.13, y-cell*.08);
+    c.quadraticCurveTo(x, y+cell*.06, x-cell*.13, y-cell*.08);
+    c.fill();
+    c.globalAlpha = .75; c.fillStyle = "#fef9c3";
+    c.beginPath();
+    c.ellipse(x, y-cell*.2*fl, cell*.055, cell*.14*fl, 0, 0, Math.PI*2); c.fill();
+  } else if(fx === "electric"){
+    /* 節間電弧：鋸齒折線，隨機抖動 */
+    var seed = Math.sin(t/70 + i*12.9898) * 43758.5453;
+    var rnd = seed - Math.floor(seed);
+    if(rnd > .35){
+      c.globalAlpha = .55 + .45*rnd;
+      c.strokeStyle = "#fef08a"; c.lineWidth = Math.max(1.4, cell*.05);
+      c.shadowColor = "#facc15"; c.shadowBlur = 9; c.lineCap = "round";
+      c.beginPath();
+      var ax = x-cell*.34, ay = y-cell*.3;
+      c.moveTo(ax, ay);
+      for(var k=1;k<=3;k++)
+        c.lineTo(ax + cell*.17*k, ay + cell*.15*k + (k%2 ? -1 : 1)*cell*.13*rnd);
+      c.stroke();
+    }
+  } else if(fx === "aurora"){
+    var wave = Math.sin(t/420 + i*.9);
+    c.globalAlpha = .34 + .2*wave;
+    c.fillStyle = i%3===0 ? "#a78bfa" : "#34d399";
+    c.shadowColor = c.fillStyle; c.shadowBlur = 12;
+    c.beginPath();
+    c.ellipse(x, y-cell*.22 + wave*cell*.08, cell*.3, cell*.13, wave*.5, 0, Math.PI*2);
+    c.fill();
   } else if(fx === "dragon"){
-    c.globalAlpha = .5; c.strokeStyle = "#fde68a"; c.lineWidth = Math.max(1.4, cell*.05);
+    c.globalAlpha = .55; c.strokeStyle = "#fde68a"; c.lineWidth = Math.max(1.4, cell*.05);
     c.beginPath(); c.arc(x, y, cell*.3, Math.PI*.15, Math.PI*.85); c.stroke();
     c.beginPath(); c.arc(x, y-cell*.12, cell*.3, Math.PI*.15, Math.PI*.85); c.stroke();
   } else if(fx === "robot"){
-    c.globalAlpha = .8; c.fillStyle = "#e2e8f0";
+    c.globalAlpha = .85; c.fillStyle = "#e2e8f0";
     c.beginPath(); c.arc(x, y, cell*.09, 0, Math.PI*2); c.fill();
     c.strokeStyle = "#334155"; c.lineWidth = Math.max(1.2, cell*.04);
     c.beginPath(); c.moveTo(x-cell*.07, y); c.lineTo(x+cell*.07, y); c.stroke();
+    c.globalAlpha = .5 + .5*Math.sin(t/300 + i);
+    c.fillStyle = "#22d3ee"; c.shadowColor = "#22d3ee"; c.shadowBlur = 7;
+    c.beginPath(); c.arc(x+cell*.2, y-cell*.18, cell*.04, 0, Math.PI*2); c.fill();
   } else if(fx === "candy"){
-    c.globalAlpha = .85; c.fillStyle = "#ffffff";
+    c.globalAlpha = .9; c.fillStyle = "#ffffff";
     c.beginPath(); c.arc(x, y, cell*.13, 0, Math.PI*2); c.fill();
+    c.fillStyle = i%4===0 ? "#f472b6" : "#38bdf8";
+    c.beginPath(); c.arc(x, y, cell*.065, 0, Math.PI*2); c.fill();
   } else if(fx === "bubble" || fx === "petal"){
-    c.globalAlpha = .55;
-    c.fillStyle = fx === "bubble" ? "#bae6fd" : "#fbcfe8";
+    var rise = ((t/900 + i*.37) % 1);
+    c.globalAlpha = .6*(1-rise*.6);
+    if(fx === "bubble"){
+      c.strokeStyle = "#bae6fd"; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(x, y-cell*(.15+rise*.4), cell*.1, 0, Math.PI*2); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.8)";
+      c.beginPath(); c.arc(x-cell*.035, y-cell*(.19+rise*.4), cell*.03, 0, Math.PI*2); c.fill();
+    } else {
+      c.fillStyle = "#fbcfe8";
+      c.beginPath();
+      c.ellipse(x+Math.sin(t/400+i)*cell*.12, y-cell*(.12+rise*.42),
+        cell*.12, cell*.07, t/500+i, 0, Math.PI*2);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+/* 蛇身紋理（每節）：條紋/鱗片/圓點/電路/切面/裂紋，稀有度越高越明顯 */
+function drawSkinPattern(c, x, y, cell, pattern, t, i, rarity){
+  if(!pattern) return;
+  var strong = rarity === "legend" ? 1 : rarity === "epic" ? .85 : .6;
+  c.save();
+  if(pattern === "stripes"){
+    if(i % 2 === 0){
+      c.globalAlpha = .4*strong; c.strokeStyle = "#ffffff";
+      c.lineWidth = cell*.16; c.lineCap = "round";
+      c.beginPath(); c.moveTo(x-cell*.2, y-cell*.2); c.lineTo(x+cell*.2, y+cell*.2); c.stroke();
+    }
+  } else if(pattern === "scales"){
+    c.globalAlpha = .5*strong;
+    c.strokeStyle = rarity === "common" ? "rgba(255,255,255,.8)" : "#fde68a";
+    c.lineWidth = Math.max(1.2, cell*.045);
+    c.beginPath(); c.arc(x-cell*.14, y, cell*.17, Math.PI*.1, Math.PI*.9); c.stroke();
+    c.beginPath(); c.arc(x+cell*.14, y, cell*.17, Math.PI*.1, Math.PI*.9); c.stroke();
+    c.beginPath(); c.arc(x, y-cell*.16, cell*.17, Math.PI*.1, Math.PI*.9); c.stroke();
+  } else if(pattern === "dots"){
+    c.globalAlpha = .45*strong; c.fillStyle = "#ffffff";
+    c.beginPath(); c.arc(x-cell*.13, y-cell*.1, cell*.07, 0, Math.PI*2); c.fill();
+    c.beginPath(); c.arc(x+cell*.15, y+cell*.13, cell*.055, 0, Math.PI*2); c.fill();
+  } else if(pattern === "circuit"){
+    c.globalAlpha = .65*strong; c.strokeStyle = "#22d3ee";
+    c.lineWidth = Math.max(1.2, cell*.04); c.lineCap = "round";
+    c.shadowColor = "#22d3ee"; c.shadowBlur = 5;
     c.beginPath();
-    c.ellipse(x, y-cell*.18, cell*.11, cell*(fx === "bubble" ? .11 : .07),
-      fx === "petal" ? .7 : 0, 0, Math.PI*2);
-    c.fill();
+    c.moveTo(x-cell*.26, y+cell*.12); c.lineTo(x, y+cell*.12); c.lineTo(x, y-cell*.16);
+    c.stroke();
+    c.fillStyle = "#a5f3fc";
+    c.beginPath(); c.arc(x, y-cell*.2, cell*.05, 0, Math.PI*2); c.fill();
+    c.beginPath(); c.arc(x-cell*.28, y+cell*.12, cell*.04, 0, Math.PI*2); c.fill();
+  } else if(pattern === "crystal"){
+    c.globalAlpha = .5*strong; c.strokeStyle = "#ffffff";
+    c.lineWidth = Math.max(1.1, cell*.04);
+    c.beginPath();
+    c.moveTo(x, y-cell*.3); c.lineTo(x+cell*.24, y); c.lineTo(x, y+cell*.3);
+    c.lineTo(x-cell*.24, y); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(x, y-cell*.3); c.lineTo(x, y+cell*.3);
+    c.moveTo(x-cell*.24, y); c.lineTo(x+cell*.24, y); c.stroke();
+    c.globalAlpha = .3*strong; c.fillStyle = "#ffffff";
+    c.beginPath();
+    c.moveTo(x, y-cell*.3); c.lineTo(x+cell*.24, y); c.lineTo(x, y); c.closePath(); c.fill();
+  } else if(pattern === "cracks"){
+    var pulse = .6 + .4*Math.sin(t/260 + i*1.3);
+    c.globalAlpha = .75*strong*pulse; c.strokeStyle = "#fde047";
+    c.lineWidth = Math.max(1.3, cell*.05); c.lineCap = "round";
+    c.shadowColor = "#f97316"; c.shadowBlur = 8;
+    c.beginPath();
+    c.moveTo(x-cell*.26, y-cell*.18); c.lineTo(x-cell*.05, y); c.lineTo(x+cell*.14, y-cell*.14);
+    c.moveTo(x-cell*.05, y); c.lineTo(x+cell*.06, y+cell*.24);
+    c.stroke();
+  }
+  c.restore();
+}
+/* 共用蛇身繪製：pts 為像素座標陣列（頭在最後一個或 pts[0]，由 headFirst 決定）。
+   層次：外光暈→深色描邊→主體漸層→流光帶（史詩/傳說）→高光→紋理→特效 */
+function drawBodyPath(c, pts, cell, skin, t, baseAlpha){
+  var n = pts.length;
+  if(n < 2) return;
+  var rarity = skin ? skin.rarity : "common";
+  var tier = rarity === "legend" ? 3 : rarity === "epic" ? 2 : rarity === "rare" ? 1 : 0;
+  c.save();
+  c.lineCap = "round"; c.lineJoin = "round";
+  function trace(){
+    c.beginPath();
+    c.moveTo(pts[n-1].x, pts[n-1].y);
+    for(var i=n-2;i>=0;i--){
+      if(Math.abs(pts[i].x-pts[i+1].x) > cell*1.6 ||
+         Math.abs(pts[i].y-pts[i+1].y) > cell*1.6) c.moveTo(pts[i].x, pts[i].y);
+      else c.lineTo(pts[i].x, pts[i].y);
+    }
+  }
+  /* 光暈 */
+  c.globalAlpha = baseAlpha * (.16 + tier*.05);
+  c.strokeStyle = stopsColor(skin ? skin.stops : null, Math.floor(n/2), n, t);
+  c.lineWidth = cell * (1.1 + tier*.08);
+  trace(); c.stroke();
+  /* 深色描邊（讓蛇身有立體邊界，不是一條色帶） */
+  c.globalAlpha = baseAlpha * .55;
+  c.strokeStyle = "rgba(2,6,18,.9)";
+  c.lineWidth = cell * .9;
+  trace(); c.stroke();
+  /* 主體：逐節漸層＋尾部收細 */
+  for(var i=n-1;i>=1;i--){
+    if(Math.abs(pts[i].x-pts[i-1].x) > cell*1.6 ||
+       Math.abs(pts[i].y-pts[i-1].y) > cell*1.6) continue;
+    var f = (n-1-i)/n;
+    c.globalAlpha = baseAlpha;
+    c.strokeStyle = stopsColor(skin ? skin.stops : null, n-1-i, n, t);
+    c.lineWidth = cell * .8 * (1 - f*.36);
+    c.beginPath(); c.moveTo(pts[i].x, pts[i].y); c.lineTo(pts[i-1].x, pts[i-1].y); c.stroke();
+  }
+  /* 流光帶：史詩以上，一道亮光沿蛇身流動 */
+  if(tier >= 2){
+    for(var j=n-1;j>=1;j--){
+      var wave = Math.pow(Math.max(0, Math.sin(t/380 - j*.55)), 6);
+      if(wave < .04) continue;
+      if(Math.abs(pts[j].x-pts[j-1].x) > cell*1.6) continue;
+      c.globalAlpha = baseAlpha * wave * (tier === 3 ? .75 : .5);
+      c.strokeStyle = "#ffffff";
+      c.lineWidth = cell * .8 * (1 - (n-1-j)/n*.36) * .92;
+      c.beginPath(); c.moveTo(pts[j].x, pts[j].y); c.lineTo(pts[j-1].x, pts[j-1].y); c.stroke();
+    }
+  }
+  /* 上方高光線（圓柱感） */
+  c.globalAlpha = baseAlpha * (.22 + tier*.07);
+  c.strokeStyle = "#ffffff";
+  c.lineWidth = cell * .24;
+  c.beginPath();
+  for(var k=n-1;k>=0;k--){
+    var hx2 = pts[k].x - cell*.1, hy2 = pts[k].y - cell*.17;
+    if(k === n-1) c.moveTo(hx2, hy2);
+    else if(Math.abs(pts[k].x-pts[k+1].x) > cell*1.6) c.moveTo(hx2, hy2);
+    else c.lineTo(hx2, hy2);
+  }
+  c.stroke();
+  /* 紋理＋特效 */
+  if(skin && (skin.pattern || skin.fx)){
+    for(var m=1;m<n;m++){
+      if(skin.pattern) drawSkinPattern(c, pts[m].x, pts[m].y, cell, skin.pattern, t, m, rarity);
+      if(skin.fx && m % 2 === 0) drawSkinFx(pts[m].x, pts[m].y, cell, skin.fx, t, m, c);
+    }
   }
   c.restore();
 }
@@ -4431,61 +4864,38 @@ function drawSnakeBody(segs, prev, stops, alpha, t, opts){
   opts = opts || {};
   var cell = view.cell, n = segs.length;
   if(!n) return;
-  ctx.save();
-  if(opts.alpha != null) ctx.globalAlpha = opts.alpha;
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  var skin = opts.skin || { stops:stops, fx:opts.fx, rarity:"common" };
+  var pts = [];
+  for(var i=0;i<n;i++){
+    var p = lerpSeg(segs, prev, i, alpha);
+    pts.push({ x:(p.x+.5)*cell, y:(p.y+.5)*cell });
+  }
   var baseAlpha = opts.alpha != null ? opts.alpha : 1;
-  /* 光暈層整條一次畫完：逐節畫圓頭線段會在邊緣形成一顆顆珠子狀鋸齒 */
-  ctx.globalAlpha = baseAlpha * .2;
-  ctx.strokeStyle = stopsColor(stops, Math.floor(n/2), n, t);
-  ctx.lineWidth = cell * 1.08;
-  ctx.beginPath();
-  for(var gi=n-1; gi>=0; gi--){
-    var gp = lerpSeg(segs, prev, gi, alpha);
-    if(gi === n-1) ctx.moveTo((gp.x+.5)*cell, (gp.y+.5)*cell);
-    else {
-      var gn = lerpSeg(segs, prev, gi+1, alpha);
-      if(Math.abs(gp.x-gn.x) > 1.5 || Math.abs(gp.y-gn.y) > 1.5)
-        ctx.moveTo((gp.x+.5)*cell, (gp.y+.5)*cell);
-      else ctx.lineTo((gp.x+.5)*cell, (gp.y+.5)*cell);
-    }
-  }
-  ctx.stroke();
-  for(var i=n-1; i>=1; i--){
-    var a = lerpSeg(segs, prev, i, alpha), b = lerpSeg(segs, prev, i-1, alpha);
-    if(Math.abs(a.x-b.x) > 1.5 || Math.abs(a.y-b.y) > 1.5) continue;
-    var f = i/n;
-    ctx.strokeStyle = stopsColor(stops, i, n, t);
-    ctx.globalAlpha = baseAlpha;
-    ctx.lineWidth = cell * .78 * (1 - f*.38);
-    ctx.beginPath();
-    ctx.moveTo((a.x+.5)*cell, (a.y+.5)*cell);
-    ctx.lineTo((b.x+.5)*cell, (b.y+.5)*cell);
-    ctx.stroke();
-  }
-  if(opts.fx){
-    for(var fi=1; fi<n; fi+=2){
-      var fp = lerpSeg(segs, prev, fi, alpha);
-      drawSkinFx((fp.x+.5)*cell, (fp.y+.5)*cell, cell, opts.fx, t, fi);
-    }
-  }
-  ctx.globalAlpha = opts.alpha != null ? opts.alpha : 1;
-  var hp = lerpSeg(segs, prev, 0, alpha);
-  var hx = (hp.x+.5)*cell, hy = (hp.y+.5)*cell;
+  drawBodyPath(ctx, pts.slice().reverse(), cell, skin, t, baseAlpha);
+  ctx.save();
+  ctx.globalAlpha = baseAlpha;
+  var hx = pts[0].x, hy = pts[0].y;
   var headColor = stopsColor(stops, 0, n, t);
+  /* 蛇頭：球體漸層＋描邊＋腮紅＋鼻孔 */
   ctx.save();
   ctx.shadowColor = headColor; ctx.shadowBlur = 18;
-  ctx.fillStyle = headColor;
-  ctx.beginPath(); ctx.arc(hx, hy, cell*.46, 0, Math.PI*2); ctx.fill();
+  var hg = ctx.createRadialGradient(hx-cell*.16, hy-cell*.2, cell*.08, hx, hy, cell*.52);
+  hg.addColorStop(0, "#ffffff");
+  hg.addColorStop(.35, headColor);
+  hg.addColorStop(1, headColor);
+  ctx.fillStyle = hg;
+  ctx.beginPath(); ctx.arc(hx, hy, cell*.47, 0, Math.PI*2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(2,6,18,.45)"; ctx.lineWidth = Math.max(1.4, cell*.05);
+  ctx.stroke();
   ctx.restore();
   var d = opts.dir || {x:1,y:0}, px = -d.y, py = d.x;
   [-1,1].forEach(function(s){
     var ex = hx + (d.x*.16 + px*.2*s)*cell;
     var ey = hy + (d.y*.16 + py*.2*s)*cell;
     ctx.fillStyle = opts.angry ? "#fee2e2" : "#fff";
-    ctx.beginPath(); ctx.arc(ex, ey, cell*.145, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex, ey, cell*.15, 0, Math.PI*2); ctx.fill();
     if(opts.dead){
-      /* 死亡動畫：眼睛變 X */
       ctx.strokeStyle = "#0b1020"; ctx.lineWidth = Math.max(1.6, cell*.06); ctx.lineCap = "round";
       var xr = cell*.085;
       ctx.beginPath();
@@ -4495,8 +4905,26 @@ function drawSnakeBody(segs, prev, stops, alpha, t, opts){
     } else {
       ctx.fillStyle = opts.angry ? "#b91c1c" : "#0b1020";
       ctx.beginPath();
-      ctx.arc(ex + d.x*cell*.05, ey + d.y*cell*.05, cell*.075, 0, Math.PI*2); ctx.fill();
+      ctx.arc(ex + d.x*cell*.05, ey + d.y*cell*.05, cell*.078, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      ctx.beginPath();
+      ctx.arc(ex + d.x*cell*.05 - cell*.028, ey + d.y*cell*.05 - cell*.028,
+        cell*.026, 0, Math.PI*2); ctx.fill();
     }
+    /* 腮紅 */
+    if(!opts.angry && !opts.dead){
+      ctx.fillStyle = "rgba(244,114,182,.4)";
+      ctx.beginPath();
+      ctx.ellipse(hx + (d.x*.05 + px*.34*s)*cell, hy + (d.y*.05 + py*.34*s)*cell,
+        cell*.09, cell*.055, Math.atan2(d.y,d.x), 0, Math.PI*2);
+      ctx.fill();
+    }
+    /* 鼻孔 */
+    ctx.fillStyle = "rgba(2,6,18,.5)";
+    ctx.beginPath();
+    ctx.arc(hx + (d.x*.4 + px*.1*s)*cell, hy + (d.y*.4 + py*.1*s)*cell,
+      cell*.028, 0, Math.PI*2);
+    ctx.fill();
   });
   drawHeadStyle(ctx, hx, hy, cell, d, opts.headStyle, t);
   if(opts.name){
@@ -4504,13 +4932,209 @@ function drawSnakeBody(segs, prev, stops, alpha, t, opts){
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(232,236,255,.9)";
     ctx.shadowColor = "#000"; ctx.shadowBlur = 6;
-    /* 往上移動時名字改放頭側邊，不壓在自己身體上 */
     if(d.y === -1) ctx.fillText(opts.name, hx + cell*1.05, hy + cell*.18);
     else ctx.fillText(opts.name, hx, hy - cell*.85);
     ctx.shadowBlur = 0;
   }
   ctx.restore();
   return { hx:hx, hy:hy };
+}
+
+/* 主題氛圍層：每個棋盤主題都有自己的活背景（星空/螢火蟲/櫻花/氣泡/
+   沙塵/火星/雪/霓虹/糖粒/浮游/極光/金粉/銀河/虛空/聖光），
+   位置用固定雜湊生成（不跳動），動畫只靠時間函數。 */
+function hash01(i, salt){
+  var v = Math.sin(i*127.1 + salt*311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+function drawThemeAmbient(c, W, H, theme, t){
+  var kind = theme.ambient || "stars";
+  c.save();
+  if(kind === "aurora"){
+    for(var b=0;b<3;b++){
+      var grad = c.createLinearGradient(0,0,0,H*.7);
+      var col = ["rgba(52,211,153,","rgba(34,211,238,","rgba(167,139,250,"][b];
+      grad.addColorStop(0, col + ".20)");
+      grad.addColorStop(1, col + "0)");
+      c.fillStyle = grad;
+      c.beginPath();
+      c.moveTo(0, H*(.08+b*.1));
+      for(var x=0;x<=W;x+=W/16)
+        c.lineTo(x, H*(.08+b*.1) + Math.sin(x/W*5 + t/900 + b*1.7)*H*.06);
+      c.lineTo(W, H*.75); c.lineTo(0, H*.75); c.closePath(); c.fill();
+    }
+  }
+  if(kind === "void"){
+    c.save();
+    c.translate(W/2, H/2); c.rotate(-.6);
+    var vg = c.createLinearGradient(-W*.7,0,W*.7,0);
+    vg.addColorStop(0,"rgba(147,51,234,0)");
+    vg.addColorStop(.5,"rgba(192,38,211," + (.16+.07*Math.sin(t/700)) + ")");
+    vg.addColorStop(1,"rgba(147,51,234,0)");
+    c.fillStyle = vg;
+    c.fillRect(-W*.7, -H*.045, W*1.4, H*.09);
+    c.restore();
+  }
+  if(kind === "holy"){
+    for(var r2=0;r2<5;r2++){
+      var rx = W*(.15+r2*.18) + Math.sin(t/1400+r2)*W*.02;
+      var rg = c.createLinearGradient(rx,0,rx+W*.1,H);
+      rg.addColorStop(0,"rgba(253,224,71,.13)"); rg.addColorStop(1,"rgba(253,224,71,0)");
+      c.fillStyle = rg;
+      c.beginPath();
+      c.moveTo(rx,0); c.lineTo(rx+W*.05,0); c.lineTo(rx+W*.16,H); c.lineTo(rx+W*.05,H);
+      c.closePath(); c.fill();
+    }
+  }
+  var N = kind === "galaxy" ? 90 : 46;
+  for(var i=0;i<N;i++){
+    var hx = hash01(i,1), hy = hash01(i,2), hs = .5+hash01(i,3);
+    var x = hx*W, y = hy*H, a = .5, rad = 1.6*hs;
+    if(kind === "stars" || kind === "neon"){
+      a = .25 + .65*Math.pow(.5+.5*Math.sin(t/600+i*2.3),2);
+      c.fillStyle = kind === "neon"
+        ? ["#22d3ee","#e879f9","#facc15","#f472b6"][i%4] : "#dbeafe";
+      if(kind === "neon"){ c.shadowColor = c.fillStyle; c.shadowBlur = 8; }
+      c.globalAlpha = a;
+      c.beginPath(); c.arc(x,y,rad*(kind==="neon"?1.3:1),0,Math.PI*2); c.fill();
+      c.shadowBlur = 0;
+    } else if(kind === "galaxy"){
+      var ang = hx*Math.PI*4 + t/24000, dist = hy*Math.min(W,H)*.48;
+      x = W/2 + Math.cos(ang)*dist*1.25; y = H/2 + Math.sin(ang)*dist*.8;
+      c.globalAlpha = .2 + .6*(1-hy);
+      c.fillStyle = ["#e9d5ff","#f0abfc","#93c5fd","#ffffff"][i%4];
+      c.shadowColor = c.fillStyle; c.shadowBlur = 6;
+      c.beginPath(); c.arc(x,y,rad,0,Math.PI*2); c.fill(); c.shadowBlur = 0;
+    } else if(kind === "fireflies" || kind === "plankton"){
+      x += Math.sin(t/1100+i*1.9)*26; y += Math.cos(t/900+i*2.7)*20;
+      a = .15 + .75*Math.pow(.5+.5*Math.sin(t/500+i*3.1),3);
+      c.globalAlpha = a;
+      c.fillStyle = kind === "fireflies" ? "#bef264" : "#67e8f9";
+      c.shadowColor = c.fillStyle; c.shadowBlur = 10;
+      c.beginPath(); c.arc(x,y,rad*1.15,0,Math.PI*2); c.fill(); c.shadowBlur = 0;
+    } else if(kind === "petals" || kind === "candy"){
+      var fall = ((hy + t/26000*hs) % 1);
+      x = (hx + Math.sin(t/1300+i)*.02)*W; y = fall*H;
+      c.globalAlpha = .55;
+      c.fillStyle = kind === "petals" ? "#f9a8d4"
+        : ["#f9a8d4","#7dd3fc","#fde68a","#c4b5fd"][i%4];
+      c.save(); c.translate(x,y); c.rotate(t/700+i);
+      c.beginPath(); c.ellipse(0,0,4.4*hs,2.6*hs,0,0,Math.PI*2); c.fill();
+      c.restore();
+    } else if(kind === "bubbles"){
+      var rise = 1 - ((hy + t/20000*hs) % 1);
+      x += Math.sin(t/800+i*2)*8; y = rise*H;
+      c.globalAlpha = .5;
+      c.strokeStyle = "#7dd3fc"; c.lineWidth = 1.3;
+      c.beginPath(); c.arc(x,y,3.4*hs,0,Math.PI*2); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.85)";
+      c.beginPath(); c.arc(x-1.2*hs,y-1.2*hs,1,0,Math.PI*2); c.fill();
+    } else if(kind === "embers" || kind === "holy" || kind === "goldDust"){
+      var up = 1 - ((hy + t/(kind==="embers"?9000:16000)*hs) % 1);
+      x += Math.sin(t/600+i*2.4)*12; y = up*H;
+      c.globalAlpha = .3 + .6*Math.abs(Math.sin(t/400+i));
+      c.fillStyle = kind === "embers" ? (i%3 ? "#fb923c" : "#fde047") : "#fde68a";
+      c.shadowColor = c.fillStyle; c.shadowBlur = 8;
+      c.beginPath(); c.arc(x,y,rad*1.1,0,Math.PI*2); c.fill(); c.shadowBlur = 0;
+    } else if(kind === "snow"){
+      var sf = (hy + t/30000*hs) % 1;
+      x = (hx + Math.sin(t/1100+i*1.7)*.025)*W; y = sf*H;
+      c.globalAlpha = .75; c.fillStyle = "#f0f9ff";
+      c.beginPath(); c.arc(x,y,rad*1.25,0,Math.PI*2); c.fill();
+    } else if(kind === "sand"){
+      var drift = (hx + t/34000*hs) % 1;
+      x = drift*W; y = hy*H + Math.sin(t/900+i)*6;
+      c.globalAlpha = .35; c.fillStyle = "#fcd34d";
+      c.beginPath(); c.ellipse(x,y,5*hs,1.4*hs,0,0,Math.PI*2); c.fill();
+    } else if(kind === "void"){
+      x += Math.sin(t/1500+i)*14; y += Math.cos(t/1700+i*1.3)*10;
+      c.globalAlpha = .3 + .5*Math.abs(Math.sin(t/700+i*2));
+      c.fillStyle = i%3 ? "#c084fc" : "#f472b6";
+      c.shadowColor = c.fillStyle; c.shadowBlur = 7;
+      c.save(); c.translate(x,y); c.rotate(t/900+i);
+      c.fillRect(-2.4*hs,-2.4*hs,4.8*hs,4.8*hs);
+      c.restore(); c.shadowBlur = 0;
+    }
+  }
+  c.restore();
+}
+/* 拖尾粒子形狀 */
+function drawParticleShape(c, p, cell){
+  var x = p.x*cell, y = p.y*cell, r = p.r;
+  c.save();
+  c.translate(x, y);
+  if(p.rot) c.rotate(p.rot);
+  c.fillStyle = p.color; c.strokeStyle = p.color;
+  c.shadowColor = p.color; c.shadowBlur = 9;
+  var sh = p.shape || "dot";
+  if(sh === "heart"){
+    c.beginPath();
+    c.moveTo(0, r*.9);
+    c.bezierCurveTo(-r*1.5, -r*.1, -r*.8, -r*1.2, 0, -r*.45);
+    c.bezierCurveTo(r*.8, -r*1.2, r*1.5, -r*.1, 0, r*.9);
+    c.fill();
+  } else if(sh === "star" || sh === "galaxy"){
+    c.beginPath();
+    for(var i=0;i<10;i++){
+      var rr = i%2 ? r*.45 : r*1.15, aa = -Math.PI/2 + i*Math.PI/5;
+      if(i===0) c.moveTo(Math.cos(aa)*rr, Math.sin(aa)*rr);
+      else c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr);
+    }
+    c.closePath(); c.fill();
+    if(sh === "galaxy"){
+      c.globalAlpha *= .7;
+      c.beginPath(); c.arc(r*1.3, -r*.8, r*.3, 0, Math.PI*2); c.fill();
+    }
+  } else if(sh === "petal"){
+    c.beginPath(); c.ellipse(0,0,r*1.15,r*.65,0,0,Math.PI*2); c.fill();
+    c.globalAlpha *= .6; c.fillStyle = "#fdf2f8";
+    c.beginPath(); c.ellipse(-r*.3,-r*.15,r*.5,r*.28,0,0,Math.PI*2); c.fill();
+  } else if(sh === "snow"){
+    c.lineWidth = Math.max(1.2, r*.32); c.lineCap = "round";
+    c.beginPath();
+    for(var k=0;k<3;k++){
+      var a2 = k*Math.PI/3;
+      c.moveTo(Math.cos(a2)*-r*1.15, Math.sin(a2)*-r*1.15);
+      c.lineTo(Math.cos(a2)*r*1.15, Math.sin(a2)*r*1.15);
+    }
+    c.stroke();
+  } else if(sh === "flame"){
+    c.beginPath();
+    c.moveTo(-r*.8, r*.7);
+    c.quadraticCurveTo(-r, -r*.5, 0, -r*1.6);
+    c.quadraticCurveTo(r, -r*.5, r*.8, r*.7);
+    c.quadraticCurveTo(0, r*1.1, -r*.8, r*.7);
+    c.fill();
+    c.fillStyle = "#fef9c3"; c.globalAlpha *= .85;
+    c.beginPath(); c.ellipse(0, r*.25, r*.34, r*.6, 0, 0, Math.PI*2); c.fill();
+  } else if(sh === "bolt"){
+    c.beginPath();
+    c.moveTo(r*.35,-r*1.5); c.lineTo(-r*.75,r*.15); c.lineTo(-r*.05,r*.15);
+    c.lineTo(-r*.35,r*1.5); c.lineTo(r*.75,-r*.15); c.lineTo(r*.05,-r*.15);
+    c.closePath(); c.fill();
+  } else if(sh === "note"){
+    c.beginPath(); c.ellipse(-r*.35, r*.75, r*.62, r*.45, -.4, 0, Math.PI*2); c.fill();
+    c.lineWidth = Math.max(1.4, r*.3); c.lineCap = "round";
+    c.beginPath(); c.moveTo(r*.2, r*.7); c.lineTo(r*.2, -r*1.1); c.stroke();
+    c.beginPath();
+    c.moveTo(r*.2,-r*1.1);
+    c.quadraticCurveTo(r*1.1,-r*.9, r*.85,-r*.25);
+    c.quadraticCurveTo(r*.6,-r*.6, r*.2,-r*.55);
+    c.closePath(); c.fill();
+  } else if(sh === "crown"){
+    c.beginPath();
+    c.moveTo(-r,-r*.2); c.lineTo(-r,-r*.95); c.lineTo(-r*.45,-r*.4);
+    c.lineTo(0,-r*1.1); c.lineTo(r*.45,-r*.4); c.lineTo(r,-r*.95);
+    c.lineTo(r,r*.55); c.lineTo(-r,r*.55); c.closePath(); c.fill();
+  } else if(sh === "bubble"){
+    c.globalAlpha *= .75; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(0,0,r*1.1,0,Math.PI*2); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.9)"; c.shadowBlur = 0;
+    c.beginPath(); c.arc(-r*.4,-r*.4,r*.26,0,Math.PI*2); c.fill();
+  } else {
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fill();
+  }
+  c.restore();
 }
 
 function draw(alpha, t){
@@ -4525,6 +5149,14 @@ function draw(alpha, t){
   var grad = ctx.createRadialGradient(W/2,H/2,40,W/2,H/2,W*.72);
   grad.addColorStop(0, theme.bg0); grad.addColorStop(1, theme.bg1);
   ctx.fillStyle = grad; ctx.fillRect(-14,-14,W+28,H+28);
+  /* 棋盤格交錯底紋（主題色微染，棋盤有層次不是一片平色） */
+  ctx.fillStyle = theme.grid;
+  ctx.globalAlpha = .35;
+  for(var cx2=0; cx2<COLS; cx2++)
+    for(var cy2=(cx2%2); cy2<ROWS; cy2+=2)
+      ctx.fillRect(cx2*cell, cy2*cell, cell, cell);
+  ctx.globalAlpha = 1;
+  drawThemeAmbient(ctx, W, H, theme, t);
   ctx.strokeStyle = theme.grid; ctx.lineWidth = 1;
   ctx.beginPath();
   for(var gx=1; gx<COLS; gx++){ ctx.moveTo(gx*cell,0); ctx.lineTo(gx*cell,H); }
@@ -4610,7 +5242,7 @@ function draw(alpha, t){
              : ghost ? .45 : (blink ? .45 : 1);
   var headPos = drawSnakeBody(G.snake, G.prev, skinDef(wallet.skin).stops, alpha, t,
     { dir:G.dir, alpha:pAlpha, name:playerId || null, dead:dying,
-      fx:skinDef(wallet.skin).fx, headStyle:wallet.head });
+      skin:skinDef(wallet.skin), headStyle:wallet.head });
   var hx = headPos.hx, hy = headPos.hy;
   if(G.shieldCharges > 0){
     ctx.save();
@@ -4703,11 +5335,10 @@ function draw(alpha, t){
   particles.forEach(function(p){
     p.x += p.vx*.045; p.y += p.vy*.045;
     p.vx *= .94; p.vy *= .94; p.life -= p.decay;
+    if(p.vr) p.rot = (p.rot || 0) + p.vr;
     ctx.save();
     ctx.globalAlpha = Math.max(0, p.life);
-    ctx.fillStyle = p.color;
-    ctx.shadowColor = p.color; ctx.shadowBlur = 9;
-    ctx.beginPath(); ctx.arc(p.x*cell, p.y*cell, p.r, 0, Math.PI*2); ctx.fill();
+    drawParticleShape(ctx, p, cell);
     ctx.restore();
   });
   floaters = floaters.filter(function(f){ return f.life > 0; });
@@ -4838,25 +5469,124 @@ function fruitGlow(cx, cy, cell, rgba){
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(cx,cy,cell,0,Math.PI*2); ctx.fill();
 }
+/* 果實包風格層：整套換風格（糖果扭結/像素/寶石切面/霓虹描邊/
+   星空/水晶稜柱/鍍金/彩虹），不是只有一個光圈 */
+function drawFruitStyle(c, cx, cy, cell, pack, t, seed){
+  if(!pack || !pack.style || pack.style === "classic") return;
+  var style = pack.style;
+  var col = pack.color === "rainbow"
+    ? "hsl(" + ((t*0.1 + seed*20) % 360) + ",95%,65%)" : pack.color;
+  c.save();
+  if(style === "candy"){
+    /* 糖紙扭結（左右）＋糖霜斜紋 */
+    [-1,1].forEach(function(sd){
+      c.fillStyle = sd<0 ? "#f9a8d4" : "#7dd3fc";
+      c.shadowColor = c.fillStyle; c.shadowBlur = 8;
+      c.beginPath();
+      c.moveTo(cx+sd*cell*.34, cy);
+      c.lineTo(cx+sd*cell*.72, cy-cell*.3);
+      c.lineTo(cx+sd*cell*.66, cy);
+      c.lineTo(cx+sd*cell*.72, cy+cell*.3);
+      c.closePath(); c.fill();
+    });
+    c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = cell*.09; c.lineCap="round";
+    c.shadowBlur = 0;
+    c.beginPath();
+    c.moveTo(cx-cell*.3, cy+cell*.28); c.lineTo(cx+cell*.05, cy-cell*.3);
+    c.moveTo(cx-cell*.02, cy+cell*.34); c.lineTo(cx+cell*.32, cy-cell*.2);
+    c.stroke();
+  } else if(style === "pixel"){
+    /* 像素方塊邊框＋方塊光點 */
+    var u = cell/8;
+    c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 7;
+    [[-3,-2],[-2,-3],[-1,-3],[0,-3],[1,-3],[2,-3],[3,-2],[3,-1],[3,0],[3,1],
+     [3,2],[2,3],[1,3],[0,3],[-1,3],[-2,3],[-3,2],[-3,1],[-3,0],[-3,-1]]
+    .forEach(function(o){ c.fillRect(cx+o[0]*u-u/2, cy+o[1]*u-u/2, u*.92, u*.92); });
+    c.fillStyle = "#ffffff";
+    c.fillRect(cx-2*u, cy-2*u, u, u); c.fillRect(cx+2*u, cy+1*u, u*.8, u*.8);
+  } else if(style === "gem" || style === "crystal"){
+    /* 寶石切面稜線＋閃光點；水晶再加稜柱 */
+    c.strokeStyle = col; c.lineWidth = 1.8;
+    c.shadowColor = col; c.shadowBlur = 10;
+    c.beginPath();
+    c.moveTo(cx, cy-cell*.52); c.lineTo(cx+cell*.46, cy-cell*.1);
+    c.lineTo(cx+cell*.3, cy+cell*.44); c.lineTo(cx-cell*.3, cy+cell*.44);
+    c.lineTo(cx-cell*.46, cy-cell*.1); c.closePath(); c.stroke();
+    c.globalAlpha = .65;
+    c.beginPath();
+    c.moveTo(cx-cell*.46, cy-cell*.1); c.lineTo(cx+cell*.46, cy-cell*.1);
+    c.moveTo(cx, cy-cell*.52); c.lineTo(cx-cell*.16, cy-cell*.1);
+    c.lineTo(cx, cy+cell*.44); c.lineTo(cx+cell*.16, cy-cell*.1);
+    c.lineTo(cx, cy-cell*.52);
+    c.stroke();
+    c.globalAlpha = 1;
+    if(style === "crystal"){
+      [-1,1].forEach(function(sd){
+        c.fillStyle = "rgba(103,232,249,.5)";
+        c.beginPath();
+        c.moveTo(cx+sd*cell*.52, cy+cell*.42);
+        c.lineTo(cx+sd*cell*.62, cy-cell*.28);
+        c.lineTo(cx+sd*cell*.74, cy+cell*.42);
+        c.closePath(); c.fill();
+        c.strokeStyle = "#a5f3fc"; c.lineWidth = 1.2; c.stroke();
+      });
+    }
+    var tw = .5+.5*Math.sin(t/180+seed*2);
+    c.fillStyle = "#ffffff"; c.globalAlpha = .4+.6*tw;
+    var r = cell*.1*(0.7+.5*tw), sx = cx+cell*.3, sy = cy-cell*.36;
+    c.beginPath();
+    c.moveTo(sx,sy-r*1.8); c.lineTo(sx+r*.45,sy-r*.45); c.lineTo(sx+r*1.8,sy);
+    c.lineTo(sx+r*.45,sy+r*.45); c.lineTo(sx,sy+r*1.8); c.lineTo(sx-r*.45,sy+r*.45);
+    c.lineTo(sx-r*1.8,sy); c.lineTo(sx-r*.45,sy-r*.45);
+    c.closePath(); c.fill();
+  } else if(style === "neon"){
+    /* 霓虹燈管雙圈＋呼吸光暈 */
+    var pulse = .7+.3*Math.sin(t/300+seed);
+    c.strokeStyle = col; c.shadowColor = col;
+    c.shadowBlur = 16*pulse; c.lineWidth = 2.6;
+    c.beginPath(); c.arc(cx, cy, cell*.54, 0, Math.PI*2); c.stroke();
+    c.strokeStyle = "#ffffff"; c.lineWidth = 1.1; c.shadowBlur = 6;
+    c.beginPath(); c.arc(cx, cy, cell*.54, 0, Math.PI*2); c.stroke();
+    c.strokeStyle = col; c.lineWidth = 1.6; c.shadowBlur = 12;
+    c.setLineDash([5,7]); c.lineDashOffset = -t/40;
+    c.beginPath(); c.arc(cx, cy, cell*.68, 0, Math.PI*2); c.stroke();
+    c.setLineDash([]);
+  } else if(style === "star" || style === "gold" || style === "rainbow"){
+    /* 環繞星點/金粉/彩虹光粒 */
+    c.strokeStyle = col; c.lineWidth = 2;
+    c.shadowColor = col; c.shadowBlur = 11;
+    c.globalAlpha = .8;
+    c.beginPath(); c.arc(cx, cy, cell*.54, 0, Math.PI*2); c.stroke();
+    c.globalAlpha = 1;
+    for(var i=0;i<5;i++){
+      var a = t/480 + i*Math.PI*2/5 + seed;
+      var px2 = cx+Math.cos(a)*cell*.6, py2 = cy+Math.sin(a)*cell*.6;
+      var cc = style === "rainbow"
+        ? "hsl(" + ((t*.15+i*72)%360) + ",95%,65%)" : col;
+      c.fillStyle = cc; c.shadowColor = cc; c.shadowBlur = 9;
+      if(style === "star"){
+        var r2 = cell*.085;
+        c.beginPath();
+        for(var k=0;k<10;k++){
+          var rr = k%2 ? r2*.45 : r2*1.2, aa = -Math.PI/2+k*Math.PI/5+t/700;
+          if(k===0) c.moveTo(px2+Math.cos(aa)*rr, py2+Math.sin(aa)*rr);
+          else c.lineTo(px2+Math.cos(aa)*rr, py2+Math.sin(aa)*rr);
+        }
+        c.closePath(); c.fill();
+      } else {
+        c.beginPath(); c.arc(px2, py2, 2.6, 0, Math.PI*2); c.fill();
+      }
+    }
+    if(style === "gold"){
+      c.fillStyle = "#fef3c7";
+      c.beginPath(); c.arc(cx-cell*.2, cy-cell*.24, cell*.07, 0, Math.PI*2); c.fill();
+    }
+  }
+  c.restore();
+}
 function drawFruitPackFx(f, cell, t){
   var pack = shopItem("fruit", wallet.fruitPack);
-  if(!pack.color) return;
-  var cx=(f.x+.5)*cell, cy=(f.y+.5)*cell;
-  var col = pack.color === "rainbow"
-    ? "hsl(" + ((t*0.1 + f.x*20) % 360) + ",95%,65%)" : pack.color;
-  ctx.save();
-  ctx.strokeStyle = col; ctx.lineWidth = 2;
-  ctx.shadowColor = col; ctx.shadowBlur = 10;
-  ctx.globalAlpha = .75 + .25*Math.sin(t/220 + f.x);
-  ctx.beginPath(); ctx.arc(cx, cy, cell*.52, 0, Math.PI*2); ctx.stroke();
-  ctx.fillStyle = col;
-  for(var i=0;i<3;i++){
-    var a = t/420 + i*Math.PI*2/3;
-    ctx.beginPath();
-    ctx.arc(cx + Math.cos(a)*cell*.52, cy + Math.sin(a)*cell*.52, 2.2, 0, Math.PI*2);
-    ctx.fill();
-  }
-  ctx.restore();
+  drawFruitStyle(ctx, (f.x+.5)*cell, (f.y+.5)*cell, cell, pack, t, f.x+f.y*3);
 }
 function drawFruit(f, cell, t){
   if(f.kind === "apple"){ drawApple(f, cell, t, false); drawFruitPackFx(f, cell, t); return; }
@@ -5074,87 +5804,88 @@ function drawPower(p, cell, t){
   ctx.restore();
 }
 /* 道具圖形（與圖鑑 SVG 同造型）：護盾/幽靈/沙漏/×2/磁鐵/剪刀/愛心 */
-function drawPowerGlyph(id, cx, cy, r, color, cell){
+function drawPowerGlyph(id, cx, cy, r, color, cell, c){
+  c = c || ctx;
   var u = r / 24; /* 以 48 單位圖示座標換算 */
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(u, u);
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  c.save();
+  c.translate(cx, cy);
+  c.scale(u, u);
+  c.lineCap = "round"; c.lineJoin = "round";
   if(id === "shield"){
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(0,-17); ctx.lineTo(13,-12.5); ctx.lineTo(13,0);
-    ctx.quadraticCurveTo(13,11,0,18);
-    ctx.quadraticCurveTo(-13,11,-13,0);
-    ctx.lineTo(-13,-12.5); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#082f49"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-6.5,0); ctx.lineTo(-1.5,5); ctx.lineTo(7,-5.5); ctx.stroke();
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(0,-17); c.lineTo(13,-12.5); c.lineTo(13,0);
+    c.quadraticCurveTo(13,11,0,18);
+    c.quadraticCurveTo(-13,11,-13,0);
+    c.lineTo(-13,-12.5); c.closePath(); c.fill();
+    c.strokeStyle = "#082f49"; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(-6.5,0); c.lineTo(-1.5,5); c.lineTo(7,-5.5); c.stroke();
   } else if(id === "ghost"){
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(0,-1,12,Math.PI,0);
-    ctx.lineTo(12,17); ctx.lineTo(6,12); ctx.lineTo(0,17);
-    ctx.lineTo(-6,12); ctx.lineTo(-12,17); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#0b1020";
-    ctx.beginPath(); ctx.arc(-4.5,-1,2.6,0,Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(4.5,-1,2.6,0,Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0,6,2.4,3,0,0,Math.PI*2); ctx.fill();
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(0,-1,12,Math.PI,0);
+    c.lineTo(12,17); c.lineTo(6,12); c.lineTo(0,17);
+    c.lineTo(-6,12); c.lineTo(-12,17); c.closePath(); c.fill();
+    c.fillStyle = "#0b1020";
+    c.beginPath(); c.arc(-4.5,-1,2.6,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(4.5,-1,2.6,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(0,6,2.4,3,0,0,Math.PI*2); c.fill();
   } else if(id === "slow"){
-    ctx.strokeStyle = color; ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(-10,-17); ctx.lineTo(10,-17);
-    ctx.moveTo(-10,17); ctx.lineTo(10,17); ctx.stroke();
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(-7.5,-15); ctx.lineTo(7.5,-15);
-    ctx.quadraticCurveTo(7.5,-6,0,-1);
-    ctx.quadraticCurveTo(-7.5,-6,-7.5,-15);
-    ctx.moveTo(-7.5,15); ctx.lineTo(7.5,15);
-    ctx.quadraticCurveTo(7.5,6,0,1);
-    ctx.quadraticCurveTo(-7.5,6,-7.5,15);
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(-4.5,14); ctx.lineTo(4.5,14); ctx.lineTo(0,7.5);
-    ctx.closePath(); ctx.fill();
+    c.strokeStyle = color; c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(-10,-17); c.lineTo(10,-17);
+    c.moveTo(-10,17); c.lineTo(10,17); c.stroke();
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(-7.5,-15); c.lineTo(7.5,-15);
+    c.quadraticCurveTo(7.5,-6,0,-1);
+    c.quadraticCurveTo(-7.5,-6,-7.5,-15);
+    c.moveTo(-7.5,15); c.lineTo(7.5,15);
+    c.quadraticCurveTo(7.5,6,0,1);
+    c.quadraticCurveTo(-7.5,6,-7.5,15);
+    c.stroke();
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(-4.5,14); c.lineTo(4.5,14); c.lineTo(0,7.5);
+    c.closePath(); c.fill();
   } else if(id === "double"){
-    ctx.fillStyle = color;
-    ctx.font = "900 " + Math.max(12, cell*.52) + "px Arial, sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.scale(1/u, 1/u);
-    ctx.fillText("×2", 0, 1);
+    c.fillStyle = color;
+    c.font = "900 " + Math.max(12, cell*.52) + "px Arial, sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.scale(1/u, 1/u);
+    c.fillText("×2", 0, 1);
   } else if(id === "magnet"){
-    ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 11;
-    ctx.beginPath();
-    ctx.moveTo(-10,-13); ctx.lineTo(-10,2);
-    ctx.arc(0,2,10,Math.PI,0,true);
-    ctx.lineTo(10,-13); ctx.stroke();
-    ctx.fillStyle = "#e2e8f0";
-    ctx.fillRect(-15.5,-19,11,10);
-    ctx.fillRect(4.5,-19,11,10);
+    c.strokeStyle = "#ef4444"; c.lineWidth = 11;
+    c.beginPath();
+    c.moveTo(-10,-13); c.lineTo(-10,2);
+    c.arc(0,2,10,Math.PI,0,true);
+    c.lineTo(10,-13); c.stroke();
+    c.fillStyle = "#e2e8f0";
+    c.fillRect(-15.5,-19,11,10);
+    c.fillRect(4.5,-19,11,10);
   } else if(id === "cut"){
-    ctx.strokeStyle = color; ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(-11,-16); ctx.lineTo(11,10);
-    ctx.moveTo(11,-16); ctx.lineTo(-11,10); ctx.stroke();
-    ctx.lineWidth = 3.6;
-    ctx.beginPath(); ctx.arc(-12.5,15.5,5.2,0,Math.PI*2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(12.5,15.5,5.2,0,Math.PI*2); ctx.stroke();
-    ctx.fillStyle = "#065f46";
-    ctx.beginPath(); ctx.arc(0,-3,2.6,0,Math.PI*2); ctx.fill();
+    c.strokeStyle = color; c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(-11,-16); c.lineTo(11,10);
+    c.moveTo(11,-16); c.lineTo(-11,10); c.stroke();
+    c.lineWidth = 3.6;
+    c.beginPath(); c.arc(-12.5,15.5,5.2,0,Math.PI*2); c.stroke();
+    c.beginPath(); c.arc(12.5,15.5,5.2,0,Math.PI*2); c.stroke();
+    c.fillStyle = "#065f46";
+    c.beginPath(); c.arc(0,-3,2.6,0,Math.PI*2); c.fill();
   } else if(id === "life"){
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(0,16);
-    ctx.bezierCurveTo(-16,6,-16,-4,-11,-10);
-    ctx.bezierCurveTo(-7,-14.5,-1.5,-13,0,-8);
-    ctx.bezierCurveTo(1.5,-13,7,-14.5,11,-10);
-    ctx.bezierCurveTo(16,-4,16,6,0,16);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.55)";
-    ctx.beginPath(); ctx.ellipse(-7,-6,2.6,4,-.35,0,Math.PI*2); ctx.fill();
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(0,16);
+    c.bezierCurveTo(-16,6,-16,-4,-11,-10);
+    c.bezierCurveTo(-7,-14.5,-1.5,-13,0,-8);
+    c.bezierCurveTo(1.5,-13,7,-14.5,11,-10);
+    c.bezierCurveTo(16,-4,16,6,0,16);
+    c.fill();
+    c.fillStyle = "rgba(255,255,255,.55)";
+    c.beginPath(); c.ellipse(-7,-6,2.6,4,-.35,0,Math.PI*2); c.fill();
   }
-  ctx.restore();
+  c.restore();
 }
 
 /* ---------- 主迴圈 ---------- */
@@ -5297,76 +6028,106 @@ function previewCombo(){
 function drawShopPreview(t){
   var cv = document.getElementById("shopPreviewCanvas");
   if(!cv || $("modalBack").hidden){ stopShopPreview(); return; }
-  var w = cv.clientWidth || 520, h = cv.clientHeight || 76;
+  var w = cv.clientWidth || 520, h = cv.clientHeight || 108;
   if(cv.width !== w*2){ cv.width = w*2; cv.height = h*2; }
   var c = cv.getContext("2d");
   c.setTransform(2,0,0,2,0,0);
   var combo = previewCombo();
   var theme = themeDef(combo.theme), skin = skinDef(combo.skin);
+  var pvItem = shopPreviewSel ? shopItem(shopPreviewSel.cat, shopPreviewSel.id) : skin;
   var g = c.createLinearGradient(0,0,w,h);
   g.addColorStop(0, theme.bg0); g.addColorStop(1, theme.bg1);
   c.fillStyle = g; c.fillRect(0,0,w,h);
+  /* 棋盤格＋主題氛圍（跟遊戲內同一套，所見即所得） */
+  c.fillStyle = theme.grid; c.globalAlpha = .35;
+  for(var cx2=0; cx2*24<w; cx2++)
+    for(var cy2=(cx2%2); cy2*24<h; cy2+=2)
+      c.fillRect(cx2*24, cy2*24, 24, 24);
+  c.globalAlpha = 1;
+  drawThemeAmbient(c, w, h, theme, t);
   c.strokeStyle = theme.grid; c.lineWidth = 1;
   c.beginPath();
   for(var gx=24; gx<w; gx+=24){ c.moveTo(gx,0); c.lineTo(gx,h); }
   for(var gy=24; gy<h; gy+=24){ c.moveTo(0,gy); c.lineTo(w,gy); }
   c.stroke();
-  var cell = 26, n = 13, x1 = w - 64, x0 = 54, cy = h/2 + 6;
-  /* 拖尾粒子（預覽） */
-  var trail = shopItem("trail", combo.trail);
-  if(trail.id !== "none"){
-    for(var pi=0; pi<16; pi++){
-      var px = x0 - 8 - ((pi*17 + t*.05) % 46);
-      var py = cy + Math.sin(pi*2.1 + t/300)*13;
-      c.save();
-      c.globalAlpha = .25 + .55*(1 - (x0-px)/54);
-      c.fillStyle = trail.color || ("hsl(" + ((t*.12 + pi*24) % 360) + ",95%,65%)");
-      c.shadowColor = c.fillStyle; c.shadowBlur = 8;
-      c.beginPath(); c.arc(px, py, 3, 0, Math.PI*2); c.fill();
+  /* 傳說展示：旋轉光芒 */
+  if(pvItem.rarity === "legend"){
+    c.save();
+    c.translate(w/2, h/2);
+    for(var ri=0;ri<12;ri++){
+      c.save(); c.rotate(t/2600 + ri*Math.PI/6);
+      var rg = c.createLinearGradient(0,0,w*.55,0);
+      rg.addColorStop(0,"rgba(251,191,36,.16)"); rg.addColorStop(1,"rgba(251,191,36,0)");
+      c.fillStyle = rg;
+      c.beginPath(); c.moveTo(0,0); c.lineTo(w*.55,-13); c.lineTo(w*.55,13);
+      c.closePath(); c.fill();
       c.restore();
     }
+    c.restore();
   }
-  /* 波浪蛇身 */
+  var cell = 27, n = 14, x1 = w - 78, x0 = 86, cy = h/2 + 8;
   var pts = [];
   for(var i=0;i<n;i++){
     var f = i/(n-1);
-    pts.push({ x:x0 + (x1-x0)*f, y:cy + Math.sin(f*5.2 - t/260)*11 });
+    pts.push({ x:x0 + (x1-x0)*f, y:cy + Math.sin(f*5.4 - t/250)*13 });
   }
-  c.lineCap = "round"; c.lineJoin = "round";
-  for(var si=n-1; si>=1; si--){
-    c.strokeStyle = stopsColor(skin.stops, si, n, t);
-    c.lineWidth = cell*.78*(1 - si/n*.38);
-    c.beginPath(); c.moveTo(pts[si].x, pts[si].y); c.lineTo(pts[si-1].x, pts[si-1].y); c.stroke();
-    if(skin.fx && si % 2 === 0) drawSkinFx(pts[si].x, pts[si].y, cell, skin.fx, t, si, c);
+  /* 拖尾形狀粒子（從蛇尾往左飄） */
+  var trail = shopItem("trail", combo.trail);
+  if(trail.id !== "none"){
+    var tTier = trail.rarity === "legend" ? 3 : trail.rarity === "epic" ? 2
+              : trail.rarity === "rare" ? 1 : 0;
+    var pCount = 10 + tTier*6;
+    for(var pi=0; pi<pCount; pi++){
+      var prog = ((pi*37 + t*.045) % 74) / 74;
+      var px = pts[0].x - 10 - prog*66;
+      var py = pts[0].y + Math.sin(pi*2.1 + t/300)*15*prog
+             - (trail.shape === "bubble" || trail.shape === "flame" ? prog*16 : 0)
+             + (trail.shape === "petal" || trail.shape === "snow" ? prog*12 : 0);
+      c.save();
+      c.globalAlpha = .9*(1-prog);
+      var pColor = trail.color || ("hsl(" + ((t*.12 + pi*24) % 360) + ",95%,65%)");
+      if(trail.id === "phoenix") pColor = ["#fb7185","#f97316","#fbbf24"][pi%3];
+      drawParticleShape(c, { x:px/24, y:py/24, color:pColor, shape:trail.shape,
+        rot:t/600+pi, r:2.6+tTier*.8 }, 24);
+      c.restore();
+    }
   }
-  var hp = pts[0] && pts[n-1];
-  var head = pts[n-1], headDir = { x:1, y:0 };
+  drawBodyPath(c, pts, cell, skin, t, 1);
+  var head = pts[n-1];
   c.save();
-  c.shadowColor = stopsColor(skin.stops, 0, n, t); c.shadowBlur = 16;
-  c.fillStyle = stopsColor(skin.stops, 0, n, t);
-  c.beginPath(); c.arc(head.x, head.y, cell*.46, 0, Math.PI*2); c.fill();
+  var hc = stopsColor(skin.stops, 0, n, t);
+  c.shadowColor = hc; c.shadowBlur = 16;
+  var hg = c.createRadialGradient(head.x-cell*.16, head.y-cell*.2, 3, head.x, head.y, cell*.52);
+  hg.addColorStop(0,"#ffffff"); hg.addColorStop(.35,hc); hg.addColorStop(1,hc);
+  c.fillStyle = hg;
+  c.beginPath(); c.arc(head.x, head.y, cell*.47, 0, Math.PI*2); c.fill();
+  c.shadowBlur = 0;
+  c.strokeStyle = "rgba(2,6,18,.45)"; c.lineWidth = 1.4; c.stroke();
   c.restore();
   [-1,1].forEach(function(sd){
     c.fillStyle = "#fff";
-    c.beginPath(); c.arc(head.x + cell*.16, head.y + sd*cell*.2, cell*.145, 0, Math.PI*2); c.fill();
+    c.beginPath(); c.arc(head.x + cell*.16, head.y + sd*cell*.2, cell*.15, 0, Math.PI*2); c.fill();
     c.fillStyle = "#0b1020";
-    c.beginPath(); c.arc(head.x + cell*.21, head.y + sd*cell*.2, cell*.075, 0, Math.PI*2); c.fill();
+    c.beginPath(); c.arc(head.x + cell*.21, head.y + sd*cell*.2, cell*.078, 0, Math.PI*2); c.fill();
+    c.fillStyle = "rgba(255,255,255,.95)";
+    c.beginPath(); c.arc(head.x + cell*.18, head.y + sd*cell*.2 - 2, 1.8, 0, Math.PI*2); c.fill();
+    c.fillStyle = "rgba(244,114,182,.4)";
+    c.beginPath(); c.ellipse(head.x + cell*.05, head.y + sd*cell*.34, 3.4, 2.1, 0, 0, Math.PI*2); c.fill();
   });
-  drawHeadStyle(c, head.x, head.y, cell, headDir, combo.head, t);
-  /* 果實包預覽果實 */
+  drawHeadStyle(c, head.x, head.y, cell, {x:1,y:0}, combo.head, t);
+  /* 果實包預覽：三種果實＋風格層 */
   var pack = shopItem("fruit", combo.fruit);
-  [[26,20],[w-26,20]].forEach(function(pos){
+  [[30,26,"#fb4d6d"],[w-30,26,"#f43f5e"],[w-30,h-24,"#a855f7"]].forEach(function(pos,fi){
     c.save();
-    c.fillStyle = "#fb4d6d"; c.shadowColor = "#fb4d6d"; c.shadowBlur = 10;
-    c.beginPath(); c.arc(pos[0], pos[1], 9, 0, Math.PI*2); c.fill();
+    var bob = Math.sin(t/280+fi*2)*2.5;
+    c.fillStyle = pos[2]; c.shadowColor = pos[2]; c.shadowBlur = 11;
+    c.beginPath(); c.arc(pos[0], pos[1]+bob, 10, 0, Math.PI*2); c.fill();
     c.shadowBlur = 0; c.fillStyle = "#34d399";
-    c.beginPath(); c.ellipse(pos[0]+4, pos[1]-10, 6, 3, -.6, 0, Math.PI*2); c.fill();
-    if(pack.color){
-      var col = pack.color === "rainbow" ? "hsl(" + ((t*.1) % 360) + ",95%,65%)" : pack.color;
-      c.strokeStyle = col; c.lineWidth = 2; c.shadowColor = col; c.shadowBlur = 9;
-      c.beginPath(); c.arc(pos[0], pos[1], 14, 0, Math.PI*2); c.stroke();
-    }
+    c.beginPath(); c.ellipse(pos[0]+4.5, pos[1]-11+bob, 6.5, 3.2, -.6, 0, Math.PI*2); c.fill();
+    c.fillStyle = "rgba(255,255,255,.75)";
+    c.beginPath(); c.ellipse(pos[0]-3.5, pos[1]-3+bob, 3, 4.6, -.5, 0, Math.PI*2); c.fill();
     c.restore();
+    drawFruitStyle(c, pos[0], pos[1]+bob, 25, pack, t, fi*3+1);
   });
   /* 頭銜 / 道具包標示 */
   var title = shopItem("title", combo.title);
@@ -5374,27 +6135,100 @@ function drawShopPreview(t){
   if(title.id !== "none"){
     c.fillStyle = RARITY[title.rarity].color;
     c.shadowColor = "#000"; c.shadowBlur = 5;
-    c.fillText("「" + title.name + "」", 46, 20);
+    c.fillText("「" + title.name + "」", 52, 22);
   }
   if(combo.pack){
     var pk = shopItem("pack", combo.pack);
     c.fillStyle = "#fde68a"; c.shadowColor = "#000"; c.shadowBlur = 5;
-    c.fillText(pk.icon + " " + pk.name + "（開局自動使用）", 46, h - 8);
+    c.fillText(pk.name + "：" + packContents(pk.fx), 52, h - 10);
+    /* 內容物用遊戲內拾取道具同一套圖形畫在預覽左下 */
+    var glyphMap = { shield:["shield","#38bdf8"], life:["life","#fb7185"],
+      magnetSec:["magnet","#f472b6"], doubleSec:["double","#fbbf24"],
+      ghostSec:["ghost","#e2e8f0"], slowSec:["slow","#a78bfa"] };
+    var gKeys = Object.keys(pk.fx).filter(function(k){ return glyphMap[k]; });
+    gKeys.forEach(function(k, gi){
+      var gx3 = 24 + gi*30, gy3 = h - 26;
+      c.save();
+      c.fillStyle = "#0b1020"; c.shadowColor = glyphMap[k][1]; c.shadowBlur = 9;
+      c.beginPath(); c.arc(gx3, gy3, 13, 0, Math.PI*2); c.fill();
+      c.shadowBlur = 0; c.strokeStyle = glyphMap[k][1]; c.lineWidth = 2;
+      c.stroke();
+      drawPowerGlyph(glyphMap[k][0], gx3, gy3, 13, glyphMap[k][1], 26, c);
+      c.restore();
+    });
   }
   shopRaf = requestAnimationFrame(drawShopPreview);
 }
+/* 道具效果圖標（SVG）：與遊戲內拾取道具 drawPowerGlyph 同一套圖形/顏色，
+   玩家在商店看到的圖標 = 遊戲裡實際撿到的道具，不誤導。
+   無對應拾取道具的效果（連擊/金幣/得分/寬限）用同風格圖形。 */
+var FX_ICON_SVG = {
+  shield:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l13 4.5V22c0 9.5-5.5 16-13 20C16.5 38 11 31.5 11 22V10.5z" fill="#38bdf8"/><path d="M17.5 24l4.5 4.5L31 19" stroke="#082f49" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  life:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 41S8 30.5 8 19C8 12 12.5 8 18 8c2.8 0 5 1.5 6 3.8C25 9.5 27.2 8 30 8c5.5 0 10 4 10 11 0 11.5-16 22-16 22z" fill="#fb7185"/><ellipse cx="17" cy="17" rx="3" ry="4.6" fill="rgba(255,255,255,.55)" transform="rotate(-20 17 17)"/></svg>',
+  magnetSec:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 11v13a10 10 0 0 0 20 0V11" stroke="#ef4444" stroke-width="11" fill="none"/><rect x="8.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/><rect x="28.5" y="5" width="11" height="10" fill="#e2e8f0" stroke="#94a3b8"/></svg>',
+  doubleSec:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="#fcd34d"/><text x="24" y="25" dominant-baseline="central" text-anchor="middle" font-size="18" font-weight="900" fill="#78350f" font-family="Arial,sans-serif">×2</text></svg>',
+  ghostSec:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 41V23a12 12 0 0 1 24 0v18l-6-5-6 5-6-5z" fill="#e2e8f0"/><circle cx="19" cy="22" r="2.6" fill="#0b1020"/><circle cx="29" cy="22" r="2.6" fill="#0b1020"/><ellipse cx="24" cy="29" rx="2.4" ry="3" fill="#0b1020"/></svg>',
+  slowSec:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 6h22M13 42h22" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/><path d="M16.5 9h15c0 7-5 9-7.5 12C21.5 18 16.5 16 16.5 9zM16.5 39h15c0-7-5-9-7.5-12-2.5 3-7.5 5-7.5 12z" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/><path d="M19.5 36h9L24 30z" fill="#a78bfa"/></svg>',
+  comboSec:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c3 8 12 12 12 22a12 12 0 1 1-24 0c0-6 4-9 6-14 1.6 2.6 3 4 5 5-1-5 0-9 1-13z" fill="#f97316"/><path d="M24 22c2 4 6 6 6 10.5a6 6 0 1 1-12 0C18 28 21.5 26 24 22z" fill="#fde047"/></svg>',
+  coinPct:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="24" cy="24" r="13.5" fill="#fcd34d" stroke="#b45309" stroke-width="2" stroke-dasharray="3 2.6"/><text x="24" y="25" dominant-baseline="central" text-anchor="middle" font-size="20" font-weight="900" fill="#92400e" font-family="Arial,sans-serif">$</text></svg>',
+  scorePct:'<svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,5 29.5,18 43,18.6 32.5,27 36,40 24,32.6 12,40 15.5,27 5,18.6 18.5,18" fill="#fbbf24" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="24" r="3.2" fill="#fef3c7"/></svg>',
+  graceMs:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 6C24 8 12 20 9 38l-2 6 6-2C31 39 42 26 42 10c0-2-1.6-4-4-4z" fill="#2dd4bf"/><path d="M12 38C18 27 28 17 38 11" stroke="#0f766e" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>'
+};
+function fxIconLabel(k, v){
+  if(k === "shield" || k === "life") return "×" + v;
+  if(k === "coinPct" || k === "scorePct") return "+" + v + "%";
+  if(k === "comboSec") return "+" + v + "s";
+  if(k === "graceMs") return "+" + (v/1000).toFixed(2) + "s";
+  return v + "s";
+}
+/* 道具包圖標：單品=大圖標；組合包=內含道具小圖標＋數量/秒數，一眼看清內容 */
+function packSwatchHtml(pk){
+  var keys = Object.keys(pk.fx);
+  if(!pk.bundle)
+    return "<div class='icon-sw pack-sw r-" + pk.rarity + "'><span class='fx-ic big'>" +
+      FX_ICON_SVG[keys[0]] + "</span></div>";
+  return "<div class='icon-sw pack-sw bundle r-" + pk.rarity + "'>" +
+    keys.map(function(k){
+      return "<span class='fx-cell'><span class='fx-ic'>" + FX_ICON_SVG[k] +
+        "</span><small>" + fxIconLabel(k, pk.fx[k]) + "</small></span>";
+    }).join("") + "</div>";
+}
 function shopSwatch(catId, it){
-  if(catId === "skin") return "<div class='sw' style='" + swatchStyle(it.stops) + "'></div>";
-  if(catId === "theme") return "<div class='sw' style='background:linear-gradient(90deg," +
-    it.frame.join(",") + ")'></div>";
-  return "<div class='icon-sw'>" + it.icon + "</div>";
+  if(catId === "skin"){
+    var pat = it.pattern === "stripes"
+      ? ",repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 5px,transparent 5px 12px)"
+      : it.pattern === "scales"
+      ? ",radial-gradient(circle at 8px 14px,rgba(253,230,138,.85) 3px,transparent 4px)"
+      : it.pattern === "circuit"
+      ? ",repeating-linear-gradient(90deg,rgba(34,211,238,.7) 0 2px,transparent 2px 14px)"
+      : it.pattern === "crystal"
+      ? ",repeating-linear-gradient(60deg,rgba(255,255,255,.5) 0 2px,transparent 2px 11px)"
+      : it.pattern === "cracks"
+      ? ",repeating-linear-gradient(115deg,rgba(253,224,71,.8) 0 2px,transparent 2px 13px)"
+      : it.pattern === "dots"
+      ? ",radial-gradient(circle at 10px 8px,rgba(255,255,255,.8) 2.6px,transparent 3.4px)"
+      : "";
+    return "<div class='sw skin-sw r-" + it.rarity + "' style='" +
+      swatchStyle(it.stops) + (pat ? ";background-image:" +
+      (it.stops ? "linear-gradient(90deg," + it.stops.join(",") + ")" :
+        "linear-gradient(90deg,#f87171,#fbbf24,#34d399,#38bdf8,#a78bfa)") + pat +
+      ";background-size:auto,26px 26px" : "") + "'></div>";
+  }
+  if(catId === "theme")
+    return "<div class='sw theme-sw' style='background:" +
+      "radial-gradient(circle at 30% 30%," + it.bg0 + "," + it.bg1 + ");" +
+      "border:2px solid transparent;background-clip:padding-box;" +
+      "box-shadow:inset 0 0 0 2px " + it.frame[0] + ",0 0 10px " + it.frame[1] + "66'>" +
+      "<i style='background:linear-gradient(90deg," + it.frame.join(",") + ")'></i></div>";
+  if(catId === "pack") return packSwatchHtml(it);
+  return "<div class='icon-sw r-" + it.rarity + "'>" + it.icon + "</div>";
 }
 function renderShop(body){
   stopShopPreview();
   var total = SHOP_CATS.reduce(function(a, c){ return a + c.items().length; }, 0);
   $("modalTitle").textContent = "🛒 商店";
   $("modalSub").textContent = "共 " + total + " 件商品：皮膚/主題/蛇頭/拖尾/果實包/道具包/頭銜。" +
-    "點商品即時預覽，購買後自動裝備；高階商品需長期累積金幣。";
+    "點商品即時預覽（蛇身+蛇頭+拖尾+主題+果實組合），購買後自動裝備；道具組合包一律比單買便宜。";
   var cat = shopCat(shopTab);
   if(!shopPreviewSel || shopPreviewSel.cat !== shopTab)
     shopPreviewSel = { cat:shopTab, id: cat.equipKey ? wallet[cat.equipKey] : cat.items()[0].id };
@@ -5423,6 +6257,15 @@ function renderShop(body){
       "<span class='short'>還差 " + fmtNum(it.price - wallet.coins) + " 金幣</span></button>";
     else btn = "<button data-shop-buy='" + it.id + "'>" + COIN_SVG + " " + fmtNum(it.price) +
       (isPack ? " 購買" : " 購買並裝備") + "</button>";
+    var priceLine = "";
+    if(isPack && it.bundle){
+      var offPct = Math.round((1 - it.price/it.unitPrice) * 100);
+      priceLine = "<div class='price-line'><s>原價 " + fmtNum(it.unitPrice) + "</s>" +
+        "<span class='off-tag'>組合省 " + offPct + "%</span>" +
+        "<span class='save'>省 " + fmtNum(it.unitPrice - it.price) + " 金幣</span></div>";
+    } else if(isPack){
+      priceLine = "<div class='price-line'><span class='unit-note'>單品包</span></div>";
+    }
     html += "<div class='shop-item r-" + it.rarity + (eq ? " equipped" : "") +
       (cant ? " cant" : "") +
       (shopPreviewSel.id === it.id ? " previewing" : "") +
@@ -5430,9 +6273,10 @@ function renderShop(body){
       shopSwatch(cat.id, it) +
       "<div class='nm-row'><span class='nm'>" + it.name + "</span>" +
       "<span class='rarity-tag' style='color:" + rar.color + "'>" + rar.name + "</span>" +
+      (it.bundle ? "<span class='bundle-tag'>組合包</span>" : "") +
       (eq ? "<span class='own-tag'>裝備中</span>"
           : owned ? "<span class='own-tag'>" + (isPack ? "持有 ×" + count : "已擁有") + "</span>" : "") +
-      "</div><div class='ds'>" + it.desc + "</div>" + btn + "</div>";
+      "</div><div class='ds'>" + it.desc + "</div>" + priceLine + btn + "</div>";
   });
   html += "</div>";
   body.innerHTML = html;
