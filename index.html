@@ -1161,6 +1161,13 @@ function perfSample(dt, ts){
 }
 var $ = function(id){ return document.getElementById(id); };
 function now(){ return performance.now(); }
+/* 暫停/選技能/緩衝期計時凍結：倍率等即時峰值要用凍結時刻算，
+   不能用真實時間（雙倍分會在暫停期間被誤判到期、峰值漏記）。 */
+function fxNow(){
+  return state === "buffer" && bufferStart ? bufferStart
+       : state === "paused" && pauseStamp ? pauseStamp
+       : state === "choice" && choiceStamp ? choiceStamp : now();
+}
 function key(c){ return c.x + "," + c.y; }
 /* 金幣圖示一律用 inline SVG：🪙 emoji 在部分裝置字體缺字會顯示豆腐框 □。
    toast/banner 訊息裡的 🪙 是標記，渲染時由 setRichText 換成此 SVG。 */
@@ -1740,6 +1747,18 @@ function ownedLegendCount(){
   });
   return n;
 }
+/* 即時判定值：本局進行中的成績也要算（最高分 best 與本局分數、
+   每日挑戰已達目標），不能只等結算寫入累計統計才解鎖——
+   中途退出/重來/關頁時明明達標卻沒解鎖就是這樣來的。 */
+function liveRunScore(){
+  return Math.max(stats.bestScore || 0, best, (G && G.runActive) ? G.score : 0);
+}
+function liveDailyWins(){
+  var base = Math.max(stats.dailyWins || 0, stats.dailyDone ? 1 : 0);
+  if(G && G.runActive && G.daily && G.score >= daily.target && !G.dailyWinCounted)
+    base = Math.max(base, (stats.dailyWins || 0) + 1);
+  return base;
+}
 var ACHIEVEMENTS = [
   { id:"first",  cat:"intro", tier:0, icon:"🍎", name:"第一口",     desc:"吃掉第一個食物",        goal:1,    reward:20,  val:sVal("foods") },
   { id:"food50", cat:"fruit", tier:0, icon:"🍽️", name:"胃口大開",   desc:"累計吃掉 50 個食物",    goal:50,   reward:60,  val:sVal("foods") },
@@ -1753,13 +1772,13 @@ var ACHIEVEMENTS = [
   { id:"kill1",  cat:"battle",tier:0, icon:"⚔️", name:"初試鋒芒",   desc:"在 AI 對戰擊敗 1 條敵蛇", goal:1,  reward:60,  val:sVal("kills") },
   { id:"kill5",  cat:"battle",tier:1, icon:"🏴", name:"蛇王",       desc:"累計擊敗 5 條敵蛇",     goal:5,    reward:200, val:sVal("kills") },
   { id:"score1k",cat:"score", tier:0, icon:"🎯", name:"千分俱樂部", desc:"單局分數達到 1,000",     goal:1000, reward:100,
-    val:function(){ return Math.max(stats.bestScore, G ? G.score : 0); } },
+    val:liveRunScore },
   { id:"score3k",cat:"score", tier:1, icon:"💎", name:"傳說蛇神",   desc:"單局分數達到 3,000",     goal:3000, reward:300,
-    val:function(){ return Math.max(stats.bestScore, G ? G.score : 0); } },
+    val:liveRunScore },
   { id:"len25",  cat:"grow",  tier:1, icon:"📏", name:"長長一條",   desc:"蛇身長度達到 25 節",    goal:25,   reward:100, val:sVal("maxLen") },
   { id:"power10",cat:"power", tier:1, icon:"🔮", name:"道具達人",   desc:"累計使用 10 個道具",    goal:10,   reward:80,  val:sVal("powers") },
   { id:"daily",  cat:"mode",  tier:0, icon:"📅", name:"每日達人",   desc:"完成一次每日挑戰",      goal:1,    reward:100,
-    val:function(){ return Math.max(stats.dailyWins, stats.dailyDone ? 1 : 0); } },
+    val:liveDailyWins },
   { id:"skin3",  cat:"shop",  tier:0, icon:"👗", name:"時尚蛇",     desc:"擁有 3 款皮膚",         goal:3,    reward:80,
     val:function(){ return ownedCount("skin"); } },
   { id:"games5", cat:"intro", tier:0, icon:"🎮", name:"常客",       desc:"完成 5 局遊戲",         goal:5,    reward:60,  val:sVal("games") }
@@ -1779,7 +1798,7 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
   });
 }
 (function buildAchievements(){
-  var runScore = function(){ return Math.max(stats.bestScore, G ? G.score : 0); };
+  var runScore = liveRunScore;
   /* 入門 / 累計局數 */
   achSeries("intro","🎮","games",["初來乍到","熟門熟路","老玩家","資深蛇手","傳說常客"],
     function(g){ return "完成 " + fmtNum(g) + " 局遊戲"; },
@@ -1798,7 +1817,7 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
   achSeries("score","🍽️","foodsrun",["單局吃 25 顆","單局吃 50 顆","單局吃 100 顆"],
     function(g){ return "單局吃掉 " + g + " 個食物"; },
     [25,50,100],[0,1,3],
-    function(){ return Math.max(stats.foodsRunBest, G ? G.foodsEaten : 0); });
+    function(){ return Math.max(stats.foodsRunBest, (G && G.runActive) ? G.foodsEaten : 0); });
   /* 等級 / 長度 */
   achSeries("grow","⬆️","level",["等級 3","等級 7","等級 15","等級 20","等級 30"],
     function(g){ return "單局到達等級 " + g; },
@@ -1816,7 +1835,8 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
   achSeries("combo","⭐","mult",["倍率 ×3","倍率 ×5","倍率 ×8","倍率 ×12","倍率封頂"],
     function(g){ return "總得分倍率達到 ×" + g; },
     [3,5,8,12,20],[0,1,2,3,4],
-    function(){ return (stats.bestMult10 || 0) / 10; },
+    function(){ return Math.max((stats.bestMult10 || 0) / 10,
+      (G && G.runActive) ? Math.min(rawScoreMult(fxNow()), MAX_SCORE_MULT) : 0); },
     [30,100,300,800,2200]);
   achSeries("combo","🧱","caphits",["觸及倍率上限"],
     function(g){ return "得分時總倍率觸及 ×20 上限 " + g + " 次"; },
@@ -1856,7 +1876,7 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
   achSeries("power","🌟","goldsrun",["單局雙金","單局三金","單局五金"],
     function(g){ return "單局吃掉 " + g + " 顆金蘋果"; },
     [2,3,5],[1,2,4],
-    function(){ return Math.max(stats.goldsRunBest, G ? (G.goldsRun || 0) : 0); });
+    function(){ return Math.max(stats.goldsRunBest, (G && G.runActive) ? (G.goldsRun || 0) : 0); });
   achSeries("power","🔮","powers",["第一次道具","道具常客","道具專家","道具大師","道具傳說"],
     function(g){ return "累計使用 " + g + " 個場上道具"; },
     [1,5,25,100,250],[0,0,1,3,4],sVal("powers"));
@@ -1878,7 +1898,7 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
   achSeries("battle","🏴","killsrun",["單局雙殺","單局三殺","單局五殺","單局八殺","單局十三殺"],
     function(g){ return "單局擊敗 " + g + " 條敵蛇"; },
     [2,3,5,8,13],[0,1,2,3,4],
-    function(){ return Math.max(stats.killsRunBest, G ? G.kills : 0); },
+    function(){ return Math.max(stats.killsRunBest, (G && G.runActive) ? G.kills : 0); },
     [40,120,350,900,2400]);
   achSeries("battle","💀","killchain",["雙殺連鎖","三連殺","四連殺","勢不可擋"],
     function(g){ return "9 秒內連續擊敗 " + g + " 條敵蛇"; },
@@ -1899,18 +1919,23 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
   });
   achSeries("mode","😈","hellscore",["地獄入門","地獄高手","地獄之王","地獄傳說"],
     function(g){ return "地獄難度單局分數達到 " + fmtNum(g); },
-    [5000,20000,50000,100000],[1,2,3,4],sVal("best_diff_hell"),
+    [5000,20000,50000,100000],[1,2,3,4],
+    function(){ return Math.max(stats.best_diff_hell || 0,
+      (G && G.runActive && !G.daily && G.diffKey === "hell") ? G.score : 0); },
     [150,500,1400,3600]);
   achSeries("mode","🔥","hardscore",["困難高手","困難之王"],
     function(g){ return "困難難度單局分數達到 " + fmtNum(g); },
-    [20000,50000],[2,3],sVal("best_diff_hard"));
+    [20000,50000],[2,3],
+    function(){ return Math.max(stats.best_diff_hard || 0,
+      (G && G.runActive && !G.daily && G.diffKey === "hard") ? G.score : 0); });
   achSeries("mode","📅","dailywins",["每日三連","每日一週","每日半月","每日滿月"],
     function(g){ return "完成每日挑戰 " + g + " 次"; },
-    [3,7,15,30],[0,1,2,4],
-    function(){ return Math.max(stats.dailyWins, stats.dailyDone ? 1 : 0); });
+    [3,7,15,30],[0,1,2,4],liveDailyWins);
   achSeries("mode","📅","dailyscore",["每日千分","每日三千","每日萬分"],
     function(g){ return "每日挑戰單局分數達到 " + fmtNum(g); },
-    [1000,3000,10000],[0,1,3],sVal("best_daily"));
+    [1000,3000,10000],[0,1,3],
+    function(){ return Math.max(stats.best_daily || 0,
+      (G && G.runActive && G.daily) ? G.score : 0); });
   achSeries("mode","⭕","shrinkinset",["毒圈收縮","毒圈壓迫","最小安全區"],
     function(g){ return "縮圈模式撐到安全區內縮 " + g + " 格"; },
     [3,6,8],[0,2,3],sVal("shrinkInsetBest"));
@@ -1939,12 +1964,12 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
     function(g){ return "單局同時擁有 " + g + " 種融合"; },
     [2,3],[2,4],
     function(){ return Math.max(stats.fusionsRunBest,
-      G ? Object.keys(G.fusions).length : 0); });
+      (G && G.runActive) ? Object.keys(G.fusions).length : 0); });
   achSeries("build","⬆","evosrun",["雙進化構築","三進化構築"],
     function(g){ return "單局同時擁有 " + g + " 種進化"; },
     [2,3],[2,4],
     function(){ return Math.max(stats.evosRunBest,
-      G ? Object.keys(G.evolutions).length : 0); });
+      (G && G.runActive) ? Object.keys(G.evolutions).length : 0); });
   /* 商店收集 */
   achSeries("shop","🛒","owned",["收藏起步","收藏家","大收藏家","全收集"],
     function(g){ return "擁有 " + g + " 件商店造型商品（皮膚／主題／蛇頭／拖尾／果實包／頭銜）"; },
@@ -1985,13 +2010,13 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
   achSeries("pack","🎒","packsrun",["三包齊開","五包齊開","全副武裝"],
     function(g){ return "單局開局同時使用 " + g + " 種道具包"; },
     [3,5,8],[0,1,3],
-    function(){ return Math.max(stats.packsRunBest, G ? (G.packsUsedRun || 0) : 0); });
+    function(){ return Math.max(stats.packsRunBest, (G && G.runActive) ? (G.packsUsedRun || 0) : 0); });
   /* 存活挑戰 */
   achSeries("survive","⏱️","survive",["存活一分鐘","存活三分鐘","存活五分鐘","存活十五分鐘"],
     function(g){ return "單局存活 " + (g / 60) + " 分鐘"; },
     [60,180,300,900],[0,1,2,4],
-    function(){ return Math.max(stats.bestTimeSec,
-      G ? Math.floor(G.elapsed / 1000) : 0); },
+    function(){ return Math.max(stats.bestTimeSec || 0,
+      (G && G.runActive) ? currentRunSec() : 0); },
     [40,150,450,2600]);
   achSeries("survive","🕰️","totaltime",["累計十分鐘","累計一小時","累計三小時"],
     function(g){ return "累計遊玩 " + (g / 60) + " 分鐘"; },
@@ -2007,7 +2032,9 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
     [1,25],[0,2],sVal("respawns"));
   achSeries("survive","✨","nodeath",["完美一局","完美傳說"],
     function(g){ return "單局不損失生命且分數達到 " + fmtNum(g); },
-    [5000,50000],[1,4],sVal("noDeathBestScore"));
+    [5000,50000],[1,4],
+    function(){ return Math.max(stats.noDeathBestScore || 0,
+      (G && G.runActive && !(G.deathsRun > 0)) ? G.score : 0); });
   /* 累計成就（meta） */
   achSeries("meta","🏆","achcount",["成就獵人","成就達人","成就大師","成就傳說"],
     function(g){ return "累計解鎖 " + g + " 個成就"; },
@@ -2015,6 +2042,12 @@ function achSeries(cat, icon, idPrefix, names, descFn, goals, tiers, valFn, rewa
     function(){ return Object.keys(achDone).length; },
     [60,300,1200,4000]);
 })();
+/* 傳說級商品實際共 23 件（皮膚7+主題3+蛇頭4+拖尾3+果實包3+頭銜3），
+   「傳說全收集」門檻修正為 23；id 保留 legendowned_22，
+   已解鎖的舊帳號紀錄不遺失、不重複領獎。 */
+ACHIEVEMENTS.forEach(function(a){
+  if(a.id === "legendowned_22"){ a.goal = 23; a.desc = "擁有 23 件傳說級商品（全收集）"; }
+});
 var achDone = {};
 
 /* ---------- 帳號長期記錄（ID + 自訂 4 位數密碼） ----------
@@ -2154,6 +2187,8 @@ function applyAccountData(data){
   stats.dailyDone = !!st.dailyDone;
   if(data.daily && data.daily.date === daily.date) daily.done = !!data.daily.done;
   else daily.done = false;
+  if(daily.done) stats.dailyDone = true;
+  deriveStats(); /* 舊帳號缺的統計欄位由既有資料推導下限，登入補發不漏 */
   applyTheme();
   refreshDailyNote();
   updateHUD();
@@ -2226,6 +2261,7 @@ function loginAccount(name, pin){
     } else {
       /* 新註冊（或後端未回資料）：以目前本機進度作為帳號初始資料保存 */
       account.savedSnapshot = null;
+      checkAchievements(); /* 新帳號沿用本機進度，已達標成就立刻補發 */
       toast(isNew ? "✓ 已註冊並登入：" + name + "，資料長期保存"
                   : "✓ 已登入：" + name, 2800);
       scheduleAccountSave(300);
@@ -2237,6 +2273,7 @@ function loginAccount(name, pin){
     account.mode = "local"; account.name = name; account.pin = pin;
     account.baseRev = null; account.savedSnapshot = null;
     syncAccountUI();
+    checkAchievements(); /* 降級本機模式也全掃補發，不因連不上就漏解鎖 */
     toast("帳號服務未連上，本機模式：資料不長期保存", 3200);
     return done(true);
   });
@@ -2327,6 +2364,7 @@ function resolveAccountConflict(r, keepalive, conflictRound){
     if(!latest.data) throw new Error("reload-empty");
     var merged = mergeAccountData(collectAccountData(), latest.data);
     applyAccountData(merged);
+    checkAchievements(); /* 合併後金幣/擁有商品/統計取較大，已達標立刻補發 */
     if(latest.rev !== null) account.baseRev = latest.rev;
     /* 合併結果視為未保存，強制以新 rev 回寫（即使與伺服器相同） */
     account.savedSnapshot = null;
@@ -2337,6 +2375,7 @@ function resolveAccountConflict(r, keepalive, conflictRound){
 }
 function logoutAccount(){
   var was = account.name;
+  finalizeRun("close"); /* 本局成績先結算進帳號再保存，登出不遺失達標成就 */
   var finish = function(){
     account.mode = "none"; account.name = ""; account.pin = "";
     account.guestWarned = false; account.saveRetry = 0;
@@ -2344,9 +2383,11 @@ function logoutAccount(){
     account.savePending = false;
     clearTimeout(account.saveTimer);
     $("pinInput").value = "";
+    if(G) G.runActive = false; /* 舊局成績已結算保存，重置後不回灌訪客資料 */
     resetLocalData();
     syncAccountUI();
-    if(state !== "menu") toMenu(); else { showOverlay("menuOverlay"); updateHUD(); }
+    toMenu(); /* 先清掉舊局 G，重置後的補發掃描才不會把舊成績灌回訪客資料 */
+    checkAchievements();
     toast("已登出" + (was ? "：" + was : "") + "，可切換其他帳號", 2800);
     var idEl = $("playerIdInput"); idEl.focus(); idEl.select();
   };
@@ -2485,7 +2526,8 @@ function setHudValue(id, val){
   fitHudText(el);
 }
 function updateHUD(){
-  if(G && G.score > best) best = G.score;
+  /* 只認進行中的本局：選單預覽/登出重置後舊局 G 的分數不能灌回 best */
+  if(G && G.runActive && G.score > best) best = G.score;
   setHudValue("hudScore", G ? G.score : 0);
   setHudValue("hudBest", best);
   setHudValue("hudCoins", wallet.coins);
@@ -2637,6 +2679,7 @@ function earnCoins(n, why){
   if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
   if(why) toast("🪙 +" + v + " 金幣（" + why + "）");
   updateHUD();
+  checkAchievements(); /* 賺錢當下就查累計賺得/持有金幣成就，不等下一個事件 */
   scheduleAccountSave();
   return v;
 }
@@ -2663,21 +2706,190 @@ function addShieldCharges(n){
   G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + n);
   return n - (G.shieldCharges - before);
 }
-function checkAchievements(){
-  var unlocked = [], rewardSum = 0;
-  ACHIEVEMENTS.forEach(function(a){
-    if(achDone[a.id]) return;
-    if(a.val() >= a.goal){
-      achDone[a.id] = true;
-      unlocked.push(a);
-      rewardSum += a.reward;
-      wallet.coins += a.reward;
+/* 本局已進行秒數（暫停/選技能/緩衝/死亡動畫期間 elapsed 凍結，
+   遊玩中用 startedAt 即時算；寬限期短暫計入不影響門檻判定）。 */
+function currentRunSec(){
+  if(!G) return 0;
+  var t = state === "playing" ? now()
+        : state === "paused" && pauseStamp ? pauseStamp
+        : state === "choice" && choiceStamp ? choiceStamp
+        : state === "buffer" && bufferStart ? bufferStart
+        : state === "dying" && deathStamp ? deathStamp : null;
+  var sec = t ? Math.floor((t - G.startedAt) / 1000)
+              : Math.floor(G.elapsed / 1000);
+  return Math.max(0, sec, Math.floor(G.elapsed / 1000));
+}
+/* 即時峰值同步：把本局進行中的成績邊玩邊寫入累計統計。
+   舊版多數峰值（模式/難度最佳分、每日最佳、存活、倍率、長度…）
+   只在結算時記錄，中途退出/重來/關頁就整局遺失、明明達標沒解鎖；
+   現在每次成就掃描（事件＋每 0.5 秒定期）都先同步，達標當下就解鎖。 */
+function syncLiveStats(){
+  if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
+  if(best > (stats.bestScore || 0)) stats.bestScore = best;
+  if((stats.bestScore || 0) > best) best = stats.bestScore;
+  if(!G || !G.runActive) return;
+  if(G.score > best) best = G.score;
+  if(G.score > (stats.bestScore || 0)) stats.bestScore = G.score;
+  if(G.daily){
+    if(G.score > (stats.best_daily || 0)) stats.best_daily = G.score;
+    if(G.score >= daily.target && !G.dailyWinCounted){
+      G.dailyWinCounted = true;
+      stats.dailyWins = (stats.dailyWins || 0) + 1;
+    }
+  } else {
+    var mk = "best_mode_" + (G.modeKey || settings.mode);
+    var dk = "best_diff_" + (G.diffKey || settings.diff);
+    if(G.score > (stats[mk] || 0)) stats[mk] = G.score;
+    if(G.score > (stats[dk] || 0)) stats[dk] = G.score;
+  }
+  if(G.foodsEaten > (stats.foodsRunBest || 0)) stats.foodsRunBest = G.foodsEaten;
+  if((G.goldsRun || 0) > (stats.goldsRunBest || 0)) stats.goldsRunBest = G.goldsRun;
+  if(G.kills > (stats.killsRunBest || 0)) stats.killsRunBest = G.kills;
+  var fuseRun = Object.keys(G.fusions).length, evoRun = Object.keys(G.evolutions).length;
+  if(fuseRun > (stats.fusionsRunBest || 0)) stats.fusionsRunBest = fuseRun;
+  if(evoRun > (stats.evosRunBest || 0)) stats.evosRunBest = evoRun;
+  if((G.packsUsedRun || 0) > (stats.packsRunBest || 0)) stats.packsRunBest = G.packsUsedRun;
+  if(G.zoneInset > (stats.shrinkInsetBest || 0)) stats.shrinkInsetBest = G.zoneInset;
+  if(G.snake.length > (stats.maxLen || 0)) stats.maxLen = G.snake.length;
+  if(G.level > (stats.maxLevel || 0)) stats.maxLevel = G.level;
+  if(G.combo > (stats.maxCombo || 0)) stats.maxCombo = G.combo;
+  if(G.maxCombo > (stats.maxCombo || 0)) stats.maxCombo = G.maxCombo;
+  var sec = currentRunSec();
+  if(sec > (stats.bestTimeSec || 0)) stats.bestTimeSec = sec;
+  /* 不損失生命的峰值分數：達標當下就記錄，之後就算死掉也不追回 */
+  if(!(G.deathsRun > 0) && G.score > (stats.noDeathBestScore || 0))
+    stats.noDeathBestScore = G.score;
+  /* 總倍率峰值：HUD 顯示的倍率就要算，不能只在得分事件才記錄
+     （連擊/雙倍到期前沒吃到東西，倍率成就會整段漏掉）。 */
+  var mult10 = Math.round(Math.min(rawScoreMult(fxNow()), MAX_SCORE_MULT) * 10);
+  if(mult10 > (stats.bestMult10 || 0)) stats.bestMult10 = mult10;
+}
+/* 統計推導（下限）：舊帳號在新統計欄位上線前已達成的進度，
+   由既有資料推回來，登入/合併/每次掃描都跑，補發不漏。
+   只取「必然成立」的下限，不灌水：最高分→單局最佳、擁有商品
+   價格總和→累計消費、各果實/道具次數→種類圖鑑與總次數等。 */
+function deriveStats(){
+  if(best > (stats.bestScore || 0)) stats.bestScore = best;
+  if((stats.bestScore || 0) > best) best = stats.bestScore;
+  if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
+  if((stats.bestScore || 0) > (stats.totalScore || 0)) stats.totalScore = stats.bestScore;
+  /* 累計時間下限＝最長單局，但扣掉本局尚未結算的時間，
+     否則結算時 finalizeRun 再加一次本局秒數會雙重計數 */
+  var uncountedSec = (G && G.runActive && !G.runClosed)
+    ? Math.max(0, currentRunSec() - (G.timeCountedSec || 0)) : 0;
+  var timeBound = Math.max(0, (stats.bestTimeSec || 0) - uncountedSec);
+  if(timeBound > (stats.totalTimeSec || 0)) stats.totalTimeSec = timeBound;
+  if((stats.maxLevel || 1) - 1 > (stats.levelUps || 0)) stats.levelUps = stats.maxLevel - 1;
+  if(stats.foodsRunBest > 0){
+    var lv = levelForFoods(stats.foodsRunBest);
+    if(lv > (stats.maxLevel || 0)) stats.maxLevel = lv;
+  }
+  if(stats.dailyDone && (stats.dailyWins || 0) < 1) stats.dailyWins = 1;
+  var modeGames = 0;
+  Object.keys(MODES).forEach(function(m){ modeGames += stats["games_mode_" + m] || 0; });
+  if(modeGames + (stats.dailyGames || 0) > (stats.games || 0))
+    stats.games = modeGames + (stats.dailyGames || 0);
+  var fruitSum = 0;
+  ALL_FRUITS.forEach(function(k, i){
+    if((stats["fruit_" + k] || 0) > 0){
+      stats.fruitKindMask = (stats.fruitKindMask || 0) | (1 << i);
+      if(k !== "mushroom") fruitSum += stats["fruit_" + k];
     }
   });
-  if(!unlocked.length) return;
-  stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + rewardSum;
-  if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
-  SFX.coin();
+  /* foods 只計一般果實+金蘋果+毒抗蘑菇，下限取非蘑菇果實+金蘋果 */
+  if(fruitSum + (stats.golds || 0) > (stats.foods || 0))
+    stats.foods = fruitSum + (stats.golds || 0);
+  var powerSum = 0;
+  POWER_TYPES.forEach(function(pt, i){
+    if((stats["power_" + pt.id] || 0) > 0){
+      stats.powerKindMask = (stats.powerKindMask || 0) | (1 << i);
+      powerSum += stats["power_" + pt.id];
+    }
+  });
+  if(powerSum > (stats.powers || 0)) stats.powers = powerSum;
+  var fuseKinds = maskCount(stats.fusionMask || 0), evoKinds = maskCount(stats.evoMask || 0);
+  if(fuseKinds > (stats.fusionsGot || 0)) stats.fusionsGot = fuseKinds;
+  if(evoKinds > (stats.evosGot || 0)) stats.evosGot = evoKinds;
+  if((stats.fusionsGot || 0) > 0 && !stats.fusionMask) stats.fusionMask = 1;
+  if((stats.evosGot || 0) > 0 && !stats.evoMask) stats.evoMask = 1;
+  if((stats.kills || 0) > 0 && (stats.killsRunBest || 0) < 1) stats.killsRunBest = 1;
+  if((stats.golds || 0) > 0 && (stats.goldsRunBest || 0) < 1) stats.goldsRunBest = 1;
+  if((stats.foods || 0) > 0 && (stats.foodsRunBest || 0) < 1) stats.foodsRunBest = 1;
+  if((stats.packsUsed || 0) > 0 && (stats.packsRunBest || 0) < 1) stats.packsRunBest = 1;
+  var ownedPrice = 0;
+  SHOP_CATS.forEach(function(cat){
+    cat.items().forEach(function(it){
+      if(cat.id === "pack") ownedPrice += (wallet.packs[it.id] || 0) * it.price;
+      else if(wallet[cat.ownKey] && wallet[cat.ownKey][it.id]) ownedPrice += it.price;
+    });
+  });
+  if(ownedPrice > (stats.coinsSpent || 0)) stats.coinsSpent = ownedPrice;
+}
+/* 本局結算（可重複呼叫、不重複計數）：結算/退出回選單/重來/
+   切背景/登出都先跑這裡，局數與模式/難度/每日次數、累計時間、
+   每日完成獎勵才不會因沒走到 gameOver 而遺失。
+   reason="close" 表示本局真的結束（之後不再結算）；
+   切背景（hide）不關閉，回到遊戲繼續玩、最終結算只補時間差。 */
+function finalizeRun(reason){
+  if(!G || !G.runActive || G.runClosed) return;
+  syncLiveStats(); deriveStats();
+  var runSec = currentRunSec();
+  if(runSec > (G.timeCountedSec || 0)){
+    stats.totalTimeSec = (stats.totalTimeSec || 0) + runSec - G.timeCountedSec;
+    G.timeCountedSec = runSec;
+  }
+  if(!G.gamesCounted){
+    G.gamesCounted = true;
+    stats.games = (stats.games || 0) + 1;
+    if(G.daily) stats.dailyGames = (stats.dailyGames || 0) + 1;
+    else {
+      var mk = "games_mode_" + (G.modeKey || settings.mode);
+      var dk = "games_diff_" + (G.diffKey || settings.diff);
+      stats[mk] = (stats[mk] || 0) + 1;
+      stats[dk] = (stats[dk] || 0) + 1;
+    }
+  }
+  if(G.daily && !daily.done && G.score >= daily.target){
+    daily.done = true; stats.dailyDone = true; G.dailyRewardGranted = true;
+    wallet.coins += daily.reward; G.coinsEarned += daily.reward;
+    stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + daily.reward;
+    if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
+    if(state !== "over") toast("📅 每日挑戰完成！🪙 +" + daily.reward + " 金幣", 3000);
+  }
+  if(reason === "close") G.runClosed = true;
+  checkAchievements();
+  scheduleAccountSave(300);
+}
+var achChecking = false;
+function checkAchievements(silent){
+  if(achChecking) return 0; /* 外層掃描會重掃到不再解鎖，巢狀呼叫不需重跑 */
+  achChecking = true;
+  var unlocked = [], rewardSum = 0;
+  try{
+    syncLiveStats(); deriveStats();
+    /* 連鎖重掃到固定點：成就獎勵本身會推高累計賺得/持有金幣與
+       累計解鎖數，單趟掃描會漏掉被獎勵推過門檻的成就
+       （舊版 coinsEarnedTotal 還在掃描後才加，必漏一輪）。 */
+    var changed = true, passes = 0;
+    while(changed && passes < 25){
+      changed = false; passes++;
+      ACHIEVEMENTS.forEach(function(a){
+        if(achDone[a.id]) return;
+        if(a.val() >= a.goal){
+          achDone[a.id] = true;
+          unlocked.push(a);
+          rewardSum += a.reward;
+          wallet.coins += a.reward;
+          stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + a.reward;
+          if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
+          changed = true;
+        }
+      });
+      if(changed){ syncLiveStats(); deriveStats(); }
+    }
+  } finally { achChecking = false; }
+  if(!unlocked.length) return 0;
+  if(!silent) SFX.coin(); /* 開頁補發不建 AudioContext（尚未有使用者手勢） */
   /* 一次解鎖多個（登入補發/階梯連跳）合併一則通知，不洗版也不被佇列丟棄 */
   if(unlocked.length === 1)
     toast("🏆 成就解鎖「" + unlocked[0].name + "」🪙 +" + unlocked[0].reward, 2800);
@@ -2687,6 +2899,7 @@ function checkAchievements(){
       "」" + (unlocked.length > 3 ? "等" : "") + " 🪙 +" + fmtNum(rewardSum), 3000);
   updateHUD();
   scheduleAccountSave();
+  return unlocked.length;
 }
 
 /* ---------- 棋盤生成 ---------- */
@@ -3008,6 +3221,11 @@ function newGame(isDaily){
     nextPowerAt: now() + 5500 + rand()*4500,
     boostAcc:0, coinsEarned:0, foodReadyAt:0, magnetAcc:0, magnetTargets:[],
     goldsRun:0, orbsRun:0, deathsRun:0, packsUsedRun:0,
+    /* 成就結算快照：模式/難度在開局定格（選單預覽 runActive=false 不計），
+       結算旗標保證退出/重來/切背景/結算重複呼叫不重複計數 */
+    runActive:false, modeKey:settings.mode, diffKey:settings.diff,
+    dailyWinCounted:false, gamesCounted:false, timeCountedSec:0,
+    runClosed:false, dailyRewardGranted:false, dailyBannerShown:false,
     fxTotal:{ ghost:5000, slow:6000, double:10000, magnet:5000 },
     mods:{ magnetRange:3, magnetTime:5000, comboTime:COMBO_BASE_MS, extraFood:0,
            coinMult:1, calmMult:1, scoreMult:1, doubleMult:2, doubleTime:10000,
@@ -3193,10 +3411,13 @@ function applyStartPacks(){
 }
 function beginGame(isDaily){
   pendingDaily = !!isDaily;
+  finalizeRun("close"); /* 重來先結算上一局，達標成就/局數不被新局覆蓋遺失 */
   audio(); SFX.click();
   closePanel();
   newGame(!!isDaily);
+  G.runActive = true;
   applyStartPacks();
+  checkAchievements(); /* 沒用道具包也全掃（收藏/持有金幣等開局即達標） */
   /* 開局 2 秒無敵緩衝（同重生）：迷宮牆離出生點近，先給玩家反應轉向的時間 */
   G.invulnUntil = now() + 2000;
   state = "playing"; acc = 0; aiAcc = 0; renderAlpha = 0; renderAiAlpha = 0;
@@ -3243,6 +3464,7 @@ function pauseGame(){
     (G.aiCount ? "（對手 ×" + G.aiCount + "）" : "") + " / " + diffLabel() +
     (ownedFusion.length ? " · 🧬融合：" + ownedFusion.join("、") : "") +
     (ownedEvo.length ? " · ⬆進化：" + ownedEvo.join("、") : "");
+  checkAchievements(); /* 暫停當下先補發已達標成就（存活/倍率/分數峰值） */
   showOverlay("pauseOverlay");
 }
 function resumeGame(){
@@ -3288,6 +3510,7 @@ function endBuffer(){
   updateHUD();
 }
 function toMenu(){
+  finalizeRun("close"); /* 中途退出也結算本局（禪模式退出即完成一局） */
   state = "menu";
   newGame(pendingDaily);
   showOverlay("menuOverlay");
@@ -3297,38 +3520,9 @@ function toMenu(){
 function gameOver(){
   state = "over";
   SFX.over();
-  stats.games++;
-  if(G.score > stats.bestScore) stats.bestScore = G.score;
-  /* 本局成績彙總進累計統計（成就判定來源） */
-  var runSec = Math.floor(G.elapsed / 1000);
-  stats.totalTimeSec = (stats.totalTimeSec || 0) + runSec;
-  if(runSec > (stats.bestTimeSec || 0)) stats.bestTimeSec = runSec;
-  if(G.foodsEaten > (stats.foodsRunBest || 0)) stats.foodsRunBest = G.foodsEaten;
-  if((G.goldsRun || 0) > (stats.goldsRunBest || 0)) stats.goldsRunBest = G.goldsRun;
-  if(G.kills > (stats.killsRunBest || 0)) stats.killsRunBest = G.kills;
-  var fuseRun = Object.keys(G.fusions).length, evoRun = Object.keys(G.evolutions).length;
-  if(fuseRun > (stats.fusionsRunBest || 0)) stats.fusionsRunBest = fuseRun;
-  if(evoRun > (stats.evosRunBest || 0)) stats.evosRunBest = evoRun;
-  if((G.packsUsedRun || 0) > (stats.packsRunBest || 0))
-    stats.packsRunBest = G.packsUsedRun;
-  if(G.zoneInset > (stats.shrinkInsetBest || 0))
-    stats.shrinkInsetBest = G.zoneInset;
-  if(!(G.deathsRun > 0) && G.score > (stats.noDeathBestScore || 0))
-    stats.noDeathBestScore = G.score;
-  if(G.daily){
-    stats.dailyGames++;
-    if(G.score > (stats.best_daily || 0)) stats.best_daily = G.score;
-    if(G.score >= daily.target) stats.dailyWins++;
-  } else {
-    stats["games_mode_" + settings.mode] =
-      (stats["games_mode_" + settings.mode] || 0) + 1;
-    if(G.score > (stats["best_mode_" + settings.mode] || 0))
-      stats["best_mode_" + settings.mode] = G.score;
-    stats["games_diff_" + settings.diff] =
-      (stats["games_diff_" + settings.diff] || 0) + 1;
-    if(G.score > (stats["best_diff_" + settings.diff] || 0))
-      stats["best_diff_" + settings.diff] = G.score;
-  }
+  /* 本局成績彙總進累計統計（成就判定來源）：與退出/重來/切背景
+     共用 finalizeRun，峰值平時已即時同步，這裡補局數/時間/每日獎勵 */
+  finalizeRun("close");
   var isBest = G.score > 0 && G.score > G.bestAtStart;
   var bonus = Math.floor(G.score / 50);
   var gotBonus = bonus > 0 ? earnCoins(bonus) : 0;
@@ -3352,10 +3546,8 @@ function gameOver(){
   var catEntries = leaderboard.filter(function(e){ return entryCat(e) === cat; })
     .sort(function(a,b){ return b.score - a.score; });
   var myRank = catEntries.indexOf(entry) + 1;
-  if(G.daily && !daily.done && G.score >= daily.target){
-    daily.done = true; stats.dailyDone = true;
-    wallet.coins += daily.reward; G.coinsEarned += daily.reward;
-    stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + daily.reward;
+  if(G.dailyRewardGranted && !G.dailyBannerShown){
+    G.dailyBannerShown = true;
     banner("每日挑戰完成！", "🪙 +" + daily.reward + " 金幣");
     SFX.buy();
   }
@@ -3569,6 +3761,7 @@ function die(cause){
     G.invulnUntil = t + SHIELD_INVULN_MS;
     shake = 6;
     updateHUD();
+    checkAchievements(); /* 護盾救命成就當下解鎖，不等下一個事件 */
     return;
   }
   G.lives--;
@@ -3679,6 +3872,7 @@ function respawn(){
   toast("重生：身體 " + len + " 節（死亡時 " + deathLen + " 節的一半）· 連擊重置，" +
     "技能倍率保留（永久 ×" + fmtMult(permanentScoreMult()) + "）· 2 秒無敵", 2400);
   updateHUD();
+  checkAchievements(); /* 死裡逃生成就當下解鎖 */
 }
 
 /* ---------- 吃食物 / 道具 / 升級 ---------- */
@@ -3751,6 +3945,7 @@ function eatFood(kind, cell, viaMagnet){
     burst(cell.x+.5, cell.y+.5, "#fde68a", 8, 1.8);
     floatText(cell.x+.5, cell.y, "+" + ov, "#fde68a");
     updateHUD();
+    checkAchievements(); /* 光點不走 afterEat：光點/分數/倍率/磁吸成就在此補查 */
     return;
   } else if(kind === "mushroom" && G.mods.poisonLv > 0){
     /* 毒抗交易：毒蘑菇變補品（基礎 50 分、重選 +25，仍受總倍率封頂），
@@ -4818,6 +5013,7 @@ function tryGraceEscape(){
     burst(G.snake[0].x+.5, G.snake[0].y+.5, "#22d3ee", 14, 2.4);
     step(); /* 立刻往安全方向移動一格 */
     if(state === "playing" && rest.length) G.queue = rest.concat(G.queue);
+    checkAchievements(); /* 驚險閃避成就當下解鎖 */
     return true;
   }
   return false;
@@ -4846,7 +5042,10 @@ function step(){
   }
   G.snake.unshift(head);
   if(G.grow > 0) G.grow--; else G.snake.pop();
-  if(G.snake.length > stats.maxLen) stats.maxLen = G.snake.length;
+  if(G.snake.length > stats.maxLen){
+    stats.maxLen = G.snake.length;
+    checkAchievements(); /* 待成長節數在步進中長完，長度成就當下解鎖 */
+  }
 
   /* AI 對戰加速消耗長度 */
   if(boosting && settings.mode === "battle" && !G.daily && G.snake.length > 6){
@@ -4856,6 +5055,7 @@ function step(){
       var tailSeg = G.snake.pop();
       stats.boostOrbs++;
       G.orbs.push({ x:tailSeg.x, y:tailSeg.y, until:t + 15000 });
+      checkAchievements(); /* 加速消耗成就當下解鎖 */
     }
   } else G.boostAcc = 0;
 
@@ -4904,6 +5104,12 @@ function timers(){
   var t = now();
   if(state !== "playing") return;
   G.elapsed = t - G.startedAt;
+  /* 保險定期重掃：存活時間、長度成長、倍率峰值等沒有專屬事件的
+     達標，0.5 秒內必解鎖，不必等吃東西/結算。 */
+  if(t - (timers._achAt || 0) > 500){
+    timers._achAt = t;
+    checkAchievements();
+  }
   if(G.combo > 1 && t >= G.comboUntil){
     if((G.skillLv.honey || 0) > 0 && G.combo >= 3 && t >= G.honeyReadyAt){
       /* 蜂蜜護連：連擊中斷保留一半（進化 2/3）並延長 2 秒，有冷卻 */
@@ -4977,6 +5183,7 @@ function timers(){
       }
       G.orbs = G.orbs.filter(function(o){ return !outsideZone(o); });
       ensureFoods(null, true);
+      checkAchievements(); /* 毒圈內縮成就當下解鎖 */
     }
     var head = G.snake[0], ins = G.zoneInset;
     var outside = head.x < ins || head.x >= COLS-ins || head.y < ins || head.y >= ROWS-ins;
@@ -6953,6 +7160,7 @@ function openPanel(name){
   audio(); SFX.click();
   if(name === "rank") rankSel = null; /* 預設顯示目前選的模式/難度 */
   if(state === "playing" || state === "buffer"){ pauseGame(); panelWasPaused = true; }
+  checkAchievements(); /* 開面板先全掃補發，進度滿格卻未解鎖的畫面不再出現 */
   renderPanel(name);
   $("modalBack").hidden = false;
 }
@@ -7592,9 +7800,17 @@ $("pinInput").addEventListener("input", function(){
   $("idError").textContent = "";
 });
 $("logoutBtn").addEventListener("click", function(){ SFX.click(); logoutAccount(); });
-window.addEventListener("pagehide", function(){ saveAccountNow(true); });
+window.addEventListener("pagehide", function(){
+  finalizeRun("hide"); /* 關頁/切走前先結算本局並補發，保存的資料含達標成就 */
+  checkAchievements();
+  saveAccountNow(true);
+});
 document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState === "hidden") saveAccountNow(true);
+  if(document.visibilityState === "hidden"){
+    finalizeRun("hide");
+    checkAchievements();
+    saveAccountNow(true);
+  }
 });
 $("startBtn").addEventListener("click", function(){ startGame(pendingDaily); });
 $("againBtn").addEventListener("click", function(){ startGame(G && G.daily); });
@@ -7681,6 +7897,7 @@ refreshDailyNote();
 updateDailySelection();
 syncAccountUI();
 updateHUD();
+checkAchievements(true); /* 開頁即全掃：免費收藏已達標等成就不再等第一個事件 */
 /* 視窗變寬/變窄、Orbitron 字體載入完成後，重新量測 HUD 數字避免超格 */
 window.addEventListener("resize", refitHud);
 window.addEventListener("orientationchange", function(){ setTimeout(refitHud, 60); });
