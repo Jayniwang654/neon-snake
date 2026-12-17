@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v45" />
+<meta name="app-build" content="v46" />
 <link rel="icon" href="data:," />
 <title>霓虹貪食蛇</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1187,7 +1187,7 @@
           </div>
           <p class="menu-daily-note" id="menuDailyNote" hidden></p>
           <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）</p>
-          <p class="build-tag" id="buildTag" title="目前版本">v45</p>
+          <p class="build-tag" id="buildTag" title="目前版本">v46</p>
         </div>
 
         <div class="overlay" id="pauseOverlay" hidden>
@@ -1982,7 +1982,7 @@ function fetchTimeout(url, opts){
   }, function(e){ clearTimeout(timer); throw e; });
 }
 /* ---------- 排行榜送出佇列（localStorage 待送，下次開頁補送） ---------- */
-var APP_BUILD = "v45";
+var APP_BUILD = "v46";
 var buildCheckAt = 0, buildUpdateShown = false;
 /* 版本快取檢查：只抓頁面開頭（Range）比對 app-build，伺服器已有新版
    而本頁是舊快取時跳提示、按鈕帶 ?v= 重新整理繞過快取。抓不到/
@@ -4240,6 +4240,48 @@ function deriveStats(){
   });
   if(ownedPrice > (stats.coinsSpent || 0)) stats.coinsSpent = ownedPrice;
 }
+/* 每日挑戰達標當下就發獎＋金色 banner，不等本局結束。
+   舊版只在 finalizeRun 發獎，達標提示又排在通知佇列尾端：
+   升級挑戰達標瞬間進選技能畫面，提示要等選完＋3 秒緩衝才排到，
+   還可能被成就通知擠出佇列，玩家只看到「完成了沒反應」。
+   現在 checkAchievements（吃果實/升級/擊殺/每 0.5 秒定期掃描
+   都會經過）一開頭就查，任何目標型態達標立刻入帳並顯示，
+   finalizeRun 只作保險補查，daily.done 保證不重複發。 */
+function checkDailyGoal(){
+  if(!G || !G.runActive || !G.daily || !G.dailyChallenge ||
+     daily.done || G.dailyRewardGranted || !dailyGoalMet(G)) return false;
+  var ch = G.dailyChallenge;
+  /* 連續完成天數：昨天有完成就連勝 +1，斷一天重算；獎勵 =
+     題目分級獎勵 + 連勝加成（第 2 天起 +50/天、上限 +300） */
+  daily.streak = daily.lastDoneDate === shiftDateStr(daily.date, -1)
+    ? (daily.streak || 0) + 1 : 1;
+  daily.lastDoneDate = daily.date;
+  daily.done = true; stats.dailyDone = true; G.dailyRewardGranted = true;
+  /* 每日完成次數在此計：done 已設 true，syncLiveStats 的
+     !daily.done 條件之後不會再補計，成就/任務靠這個數字 */
+  if(!G.dailyWinCounted){
+    G.dailyWinCounted = true;
+    stats.dailyWins = (stats.dailyWins || 0) + 1;
+  }
+  if(daily.streak > (stats.dailyStreakBest || 0))
+    stats.dailyStreakBest = daily.streak;
+  var bonus = dailyStreakBonus(daily.streak);
+  G.dailyRewardTotal = ch.reward + bonus;
+  G.dailyStreak = daily.streak;
+  wallet.coins += G.dailyRewardTotal;
+  G.coinsEarned += G.dailyRewardTotal;
+  stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + G.dailyRewardTotal;
+  if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
+  G.dailyBannerShown = true; /* 結算畫面不再重複 banner，明細仍寫在金幣行 */
+  banner("📅 每日「" + ch.name + "」完成！",
+    "🪙 +" + G.dailyRewardTotal + " 金幣已入帳" +
+    (daily.streak > 1 ? " · 連續 " + daily.streak + " 天（含連勝 +" + bonus + "）" : ""));
+  SFX.buy();
+  refreshDailyNote();
+  updateHUD();
+  scheduleAccountSave(300);
+  return true;
+}
 /* 本局結算（可重複呼叫、不重複計數）：結算/退出回選單/重來/
    切背景/登出都先跑這裡，局數與模式/難度/每日次數、累計時間、
    每日完成獎勵才不會因沒走到 gameOver 而遺失。
@@ -4264,28 +4306,8 @@ function finalizeRun(reason){
       stats[dk] = (stats[dk] || 0) + 1;
     }
   }
-  if(G.daily && !daily.done && dailyGoalMet(G)){
-    var ch = G.dailyChallenge;
-    /* 連續完成天數：昨天有完成就連勝 +1，斷一天重算；獎勵 =
-       題目分級獎勵 + 連勝加成（第 2 天起 +50/天、上限 +300） */
-    daily.streak = daily.lastDoneDate === shiftDateStr(daily.date, -1)
-      ? (daily.streak || 0) + 1 : 1;
-    daily.lastDoneDate = daily.date;
-    daily.done = true; stats.dailyDone = true; G.dailyRewardGranted = true;
-    if(daily.streak > (stats.dailyStreakBest || 0))
-      stats.dailyStreakBest = daily.streak;
-    var bonus = dailyStreakBonus(daily.streak);
-    G.dailyRewardTotal = ch.reward + bonus;
-    G.dailyStreak = daily.streak;
-    wallet.coins += G.dailyRewardTotal;
-    G.coinsEarned += G.dailyRewardTotal;
-    stats.coinsEarnedTotal = (stats.coinsEarnedTotal || 0) + G.dailyRewardTotal;
-    if(wallet.coins > (stats.coinsHeldBest || 0)) stats.coinsHeldBest = wallet.coins;
-    if(state !== "over") toast("📅 每日挑戰「" + ch.name + "」完成！🪙 +" +
-      G.dailyRewardTotal + " 金幣" +
-      (daily.streak > 1 ? "（連續 " + daily.streak + " 天，含連勝 +" + bonus + "）" : ""), 3200);
-    refreshDailyNote();
-  }
+  checkDailyGoal(); /* 保險補查：達標當下通常已發獎，這裡防漏 */
+
   if(reason === "close") G.runClosed = true;
   /* 排行榜：本局真的結束（結算/退出/重來/登出）就把成績排入待送
      佇列並立即送出；切背景/關頁（hide）只更新快照，下次開頁補送，
@@ -4297,6 +4319,7 @@ function finalizeRun(reason){
 }
 var achChecking = false;
 function checkAchievements(silent){
+  checkDailyGoal(); /* 每日達標立刻發獎＋banner（見 checkDailyGoal） */
   if(achChecking) return 0; /* 外層掃描會重掃到不再解鎖，巢狀呼叫不需重跑 */
   achChecking = true;
   var unlocked = [], rewardSum = 0;
@@ -5926,6 +5949,13 @@ function skillDesc(s){
 }
 function openChoice(){
   if(state !== "playing") return;
+  /* 升級挑戰在這一級達標：先發獎，選技能畫面直接寫明完成，
+     不讓玩家選完卡還不知道每日已經完成（banner 同步顯示）。
+     afterEat 的成就掃描可能已先發獎，故「本級剛達標」也算。 */
+  var dailyJustDone = checkDailyGoal() ||
+    !!(G.daily && G.dailyChallenge && G.dailyRewardGranted &&
+       G.dailyChallenge.goalType === "level" &&
+       G.level === G.dailyChallenge.goal);
   var picks = buildChoices(
     SKILL_POOL.filter(function(s){ return !skillMaxed(s.id); }),
     TRADE_POOL.filter(function(s){ return !skillMaxed(s.id); }),
@@ -5934,7 +5964,10 @@ function openChoice(){
   pendingChoices = picks;
   choiceStamp = now();
   state = "choice";
-  $("choiceInfo").textContent = "到達等級 " + G.level + "（下一級需 " + foodsNeeded(G.level) +
+  $("choiceInfo").textContent = (dailyJustDone
+      ? "📅 每日「" + G.dailyChallenge.name + "」完成！🪙 +" +
+        G.dailyRewardTotal + " 金幣已入帳 · " : "") +
+    "到達等級 " + G.level + "（下一級需 " + foodsNeeded(G.level) +
     " 顆）· 目前總倍率 ×" + fmtMult(totalScoreMult()) +
     "（永久 ×" + fmtMult(permanentScoreMult()) + " · 連擊 " + G.combo + " 連，倍率 ×" + fmtMult(comboMult()) + "）" +
     (rawScoreMult() > MAX_SCORE_MULT ? "（已封頂）" : " / 上限 ×" + MAX_SCORE_MULT) +
@@ -6859,15 +6892,8 @@ function timers(){
      達標，0.5 秒內必解鎖，不必等吃東西/結算。 */
   if(t - (timers._achAt || 0) > 500){
     timers._achAt = t;
-    checkAchievements();
+    checkAchievements(); /* 內含 checkDailyGoal：存活/長度等無事件達標也在此立刻發獎 */
     snapshotCurrentRunRank(); /* 成績快照進待送佇列，關頁/被殺不遺失 */
-    if(G.daily && !daily.done && !G.dailyGoalToasted && dailyGoalMet(G)){
-      G.dailyGoalToasted = true;
-      toast("📅 每日目標達成！結束本局領獎勵 🪙" +
-        (G.dailyChallenge.reward + dailyStreakBonus(
-          daily.lastDoneDate === shiftDateStr(daily.date, -1)
-            ? (daily.streak || 0) + 1 : 1)), 3000);
-    }
   }
   if(G.combo > 1 && t >= G.comboUntil){
     if((G.skillLv.honey || 0) > 0 && G.combo >= 3 && t >= G.honeyReadyAt){
