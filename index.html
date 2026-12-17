@@ -920,7 +920,7 @@
                      autocomplete="current-password" enterkeyhint="go"
                      placeholder="4位密碼" aria-describedby="idHint idError" />
             </div>
-            <div class="id-hint" id="idHint">自訂 4 位數密碼綁定 ID：新 ID 自動註冊、舊 ID 登入，金幣／成就／皮膚長期保存；不想綁定就按「訪客」，資料不會長期保存</div>
+            <div class="id-hint" id="idHint">自訂 4 位數密碼綁定 ID：新 ID 自動註冊、舊 ID 登入，金幣／成就／皮膚長期保存；不想綁定就按「訪客」，資料不會長期保存，排行榜會以「ID（訪客）」登錄，不會跟帳號 ID 混在一起</div>
             <div class="account-bar" id="accountBar" hidden>
               <span id="accountStatus"></span>
               <button type="button" id="logoutBtn">登出／切換帳號</button>
@@ -1686,6 +1686,20 @@ function entriesFor(cat){
   return leaderboard.filter(function(e){ return entryCat(e) === cat; })
     .sort(function(a,b){ return b.score - a.score; }).slice(0, 10);
 }
+/* 網路請求逾時：伺服器/網路卡住時 fetch 永遠不回來，會讓登入按鈕
+   一直「登入中」、排行榜佇列永久卡在送出中。12 秒逾時走既有失敗
+   路徑（登入降級本機、成績留佇列重試），不假裝成功。 */
+function fetchTimeout(url, opts){
+  opts = opts || {};
+  if(typeof AbortController === "undefined" || opts.keepalive)
+    return fetch(url, opts);
+  var ctl = new AbortController();
+  opts.signal = ctl.signal;
+  var timer = setTimeout(function(){ ctl.abort(); }, 12000);
+  return fetch(url, opts).then(function(r){
+    clearTimeout(timer); return r;
+  }, function(e){ clearTimeout(timer); throw e; });
+}
 /* ---------- 排行榜送出佇列（localStorage 待送，下次開頁補送） ---------- */
 var RANK_QUEUE_KEY = "neonSnakeRankQueueV1";
 var rankQueue = [], rankFlushing = false, rankRetryTimer = null,
@@ -1701,11 +1715,39 @@ function saveRankQueue(){
   try{ localStorage.setItem(RANK_QUEUE_KEY,
     JSON.stringify(rankQueue.slice(-50))); }catch(e){}
 }
+/* 身分標記：訪客成績送出帶 guest:true，伺服器自動加「（訪客）」後綴，
+   不能冒用已註冊 ID；登入帳號帶 pin 驗證身分、名字不加後綴。
+   佇列每筆保存自己的 guest/pin（開局定格），之後登入/登出/換帳號
+   補送也不會把訪客成績送成帳號、或把帳號成績送成訪客。
+   pin 只放在待送佇列裡供補送驗證，送出成功即隨該筆移除，畫面不顯示。 */
+var GUEST_SUFFIX = "（訪客）";
+function rankDisplayName(name, guest){
+  name = String(name || "");
+  return (guest && name.slice(-GUEST_SUFFIX.length) !== GUEST_SUFFIX)
+    ? name + GUEST_SUFFIX : name;
+}
+function rankBaseName(name){
+  name = String(name || "");
+  return name.slice(-GUEST_SUFFIX.length) === GUEST_SUFFIX
+    ? name.slice(0, -GUEST_SUFFIX.length) : name;
+}
 function loadRankQueue(){
   try{
     var raw = JSON.parse(localStorage.getItem(RANK_QUEUE_KEY) || "[]");
     if(Array.isArray(raw)) rankQueue = raw.filter(function(e){
       return e && e.runId && e.name && e.score > 0 && e.mode;
+    }).map(function(e){
+      /* 正規化身分：舊版佇列沒有 guest/pin，維持未標記（送出不帶 pin，
+         伺服器對已註冊 ID 自動加訪客後綴）；新版照原身分補送，
+         不用目前登入狀態回填，避免訪客成績被補送成帳號成績。 */
+      if(e.guest === undefined &&
+         String(e.name).slice(-GUEST_SUFFIX.length) === GUEST_SUFFIX)
+        e.guest = true;
+      e.name = rankBaseName(e.name);
+      e.guest = !!e.guest;
+      e.pin = (!e.guest && /^\d{4}$/.test(String(e.pin || "")))
+        ? String(e.pin) : "";
+      return e;
     });
   }catch(e){ rankQueue = []; }
   /* 上次開頁留下的佇列＝那一局已被關頁/切走結束，快照即最終成績，
@@ -1732,7 +1774,10 @@ function upsertLocalRank(entry, pending, latest){
     leaderboard.push(found);
   }
   if(latest) leaderboard.forEach(function(e){ e.latest = false; });
-  found.id = entry.name; found.score = entry.score;
+  found.id = rankDisplayName(entry.name, entry.guest);
+  found.baseId = rankBaseName(entry.name);
+  found.guest = !!entry.guest;
+  found.score = entry.score;
   found.modeKey = entry.mode; found.diffKey = entry.diff || null;
   found.daily = entry.mode === "daily";
   found.mode = found.daily ? "每日挑戰" : (MODES[entry.mode] || entry.mode);
@@ -1758,8 +1803,9 @@ function localRankEntry(runId){
     if(leaderboard[i].runId === runId) return leaderboard[i];
   return null;
 }
-/* 本局成績快照：玩家/模式/難度全用開局定格值（訪客也送，玩家 ID
-   開局必填）；0 分不登錄。 */
+/* 本局成績快照：玩家/模式/難度/身分全用開局定格值（訪客也送，
+   帶 guest:true 由伺服器加「（訪客）」後綴；登入帳號帶 pin 驗證）；
+   0 分不登錄。 */
 function makeRankEntry(provisional){
   if(!G || !G.runActive || !(G.score > 0)) return null;
   var name = G.playerName || playerId;
@@ -1769,7 +1815,9 @@ function makeRankEntry(provisional){
   var diff = G.daily ? "" : (G.diffKey || settings.diff);
   if(mode !== "daily" && !MODES[mode]) return null;
   if(mode !== "daily" && !DIFFS[diff]) return null;
-  return { runId:G.runId, name:String(name).slice(0, 12),
+  var guest = !!G.playerGuest;
+  return { runId:G.runId, name:rankBaseName(String(name).slice(0, 12)),
+    guest:guest, pin:guest ? "" : String(G.playerPin || ""),
     score:Math.round(G.score), mode:mode, diff:diff,
     level:G.level || 1, length:G.snake ? G.snake.length : 0,
     foods:G.foodsEaten || 0, kills:G.kills || 0,
@@ -1820,7 +1868,7 @@ function fetchRankCat(cat){
   var diff = cat === "daily" ? "" : (cat.split("|")[1] || "");
   rankServerState[cat] = "loading";
   rankServerTryAt[cat] = Date.now();
-  return fetch("/api/leaderboard?mode=" + encodeURIComponent(mode) +
+  return fetchTimeout("/api/leaderboard?mode=" + encodeURIComponent(mode) +
                "&diff=" + encodeURIComponent(diff))
     .then(function(res){
       if(!res.ok) throw new Error("rank-get-" + res.status);
@@ -1828,7 +1876,10 @@ function fetchRankCat(cat){
     }).then(function(rows){
       if(!Array.isArray(rows)) throw new Error("rank-get-shape");
       var list = rows.map(function(r){
-        return { id:r.name, score:Math.round(Number(r.score) || 0),
+        return { id:r.name, baseId:rankBaseName(r.name),
+          guest:(r.guest !== undefined && r.guest !== null) ? !!r.guest
+            : String(r.name || "").slice(-GUEST_SUFFIX.length) === GUEST_SUFFIX,
+          score:Math.round(Number(r.score) || 0),
           modeKey:r.mode, diffKey:r.diff || null,
           daily:r.mode === "daily", level:r.level, length:r.length,
           kills:null, foods:null, aiCount:0, at:r.at || null,
@@ -1843,7 +1894,10 @@ function fetchRankCat(cat){
     });
 }
 function rankSameEntry(a, b){
-  return a.name === (b.id || b.name) && a.score === b.score &&
+  if(a.guest !== undefined && b.guest !== undefined &&
+     !!a.guest !== !!b.guest) return false;
+  return rankDisplayName(a.name, a.guest) === (b.id || b.name) &&
+    a.score === b.score &&
     a.mode === (b.modeKey || b.mode) &&
     (a.diff || "") === (b.diffKey || b.diff || "") &&
     Number(a.level) === Number(b.level) &&
@@ -1856,10 +1910,15 @@ function submitRankEntry(entry, keepalive){
   var post = function(){
     entry.attemptedAt = Date.now();
     saveRankQueue();
-    return fetch("/api/leaderboard", { method:"POST",
+    return fetchTimeout("/api/leaderboard", { method:"POST",
       keepalive:!!keepalive,
       headers:{ "Content-Type":"application/json" },
-      body:JSON.stringify({ name:entry.name, score:entry.score,
+      /* 身分隨成績送：訪客 guest:true（伺服器加後綴、防冒用已註冊 ID）；
+         登入帳號 guest:false + pin 驗證，名字維持原 ID。 */
+      body:JSON.stringify({ name:rankBaseName(entry.name),
+        guest:!!entry.guest,
+        pin:entry.guest ? undefined : (entry.pin || undefined),
+        score:entry.score,
         mode:entry.mode, diff:entry.diff, level:entry.level,
         length:entry.length, runId:entry.runId }) })
       .then(function(res){
@@ -1945,7 +2004,7 @@ function mergedEntriesFor(cat){
   var out = server.map(function(e){ return Object.assign({}, e); });
   leaderboard.filter(function(e){ return entryCat(e) === cat; })
     .forEach(function(local){
-      var probe = { name:local.id, score:local.score,
+      var probe = { name:local.id, guest:!!local.guest, score:local.score,
         mode:local.modeKey, diff:local.diffKey || "",
         level:local.level, length:local.length };
       var hit = null;
@@ -2358,8 +2417,11 @@ var achDone = {};
    另外只有本機資料真的變更才保存：開著舊畫面閒置、切換分頁或關頁時
    不會把舊資料無條件寫回伺服器。
    不填密碼＝訪客（只保留本次開啟期間）；API 不存在（artifact 版）或離線
-   時優雅降級為本機模式並提示，不中斷遊戲。密碼只存在記憶體，不落地。 */
+   時優雅降級為本機模式並提示，不中斷遊戲。密碼平時只存在記憶體；
+   唯一例外是待送排行榜佇列（補送需驗證身分），送出成功即移除。 */
+var localDataOwner = ""; /* 目前本機進度是誰玩出來的（訪客 ID）；換人註冊不繼承 */
 var account = { mode:"none", name:"", pin:"", busy:false, guestWarned:false,
+                pinFails:0, pinLockUntil:0, pinLockCount:0,
                 saveTimer:null, saveRetry:0, saveWarnedAt:0,
                 baseRev:null, savedSnapshot:null, saving:null, savePending:false };
 function collectAccountData(){
@@ -2558,7 +2620,7 @@ function nextStepText(isDaily){
     : "登入（或訪客）";
 }
 function accountApi(path, payload, keepalive){
-  return fetch(path, { method:"POST", keepalive:!!keepalive,
+  return fetchTimeout(path, { method:"POST", keepalive:!!keepalive,
     headers:{ "Content-Type":"application/json" },
     body: JSON.stringify(payload) }).then(function(res){
     return res.text().then(function(txt){
@@ -2572,6 +2634,17 @@ function accountApi(path, payload, keepalive){
    不自動開局，玩家自己按開始才開局），false 密碼錯誤。 */
 function loginAccount(name, pin){
   if(account.busy) return Promise.resolve(false);
+  /* 密碼錯誤冷卻（前端防連續亂試；真正的限流仍須伺服器做，
+     重新整理頁面就能繞過前端這一層）：連錯 5 次鎖 30 秒，之後翻倍。 */
+  var lockLeft = Math.ceil((account.pinLockUntil - Date.now()) / 1000);
+  if(lockLeft > 0){
+    var lerr = $("idError");
+    $("idField").classList.add("invalid");
+    lerr.textContent = "密碼錯誤次數太多，請 " + lockLeft + " 秒後再試（或按「訪客」遊玩）";
+    if(state !== "menu") toMenu();
+    showOverlay("menuOverlay");
+    return Promise.resolve(false);
+  }
   account.busy = true;
   syncStartBtn(); /* 主按鈕顯示「登入中…」並鎖定，訪客鈕一併鎖定 */
   function done(v){ account.busy = false; syncStartBtn(); return v; }
@@ -2582,7 +2655,19 @@ function loginAccount(name, pin){
        (j.ok === false && /pin|password|密碼/i.test(errText))){
       var field = $("idField"), err = $("idError");
       field.classList.add("invalid");
-      err.textContent = "密碼錯誤：這個 ID 已綁定其他 4 位數密碼，請再確認";
+      account.pinFails++;
+      if(account.pinFails >= 5){
+        account.pinFails = 0;
+        account.pinLockCount++;
+        account.pinLockUntil = Date.now() +
+          Math.min(30000 * Math.pow(2, account.pinLockCount - 1), 300000);
+        err.textContent = "密碼錯誤次數太多，請 " +
+          Math.round((account.pinLockUntil - Date.now()) / 1000) +
+          " 秒後再試（或按「訪客」遊玩）";
+      } else {
+        err.textContent = "密碼錯誤：這個 ID 已綁定其他 4 位數密碼，請再確認" +
+          (account.pinFails >= 3 ? "（連錯 5 次將暫時鎖定登入）" : "");
+      }
       if(state !== "menu") toMenu();
       showOverlay("menuOverlay");
       var pinEl = $("pinInput"); pinEl.focus(); pinEl.select();
@@ -2591,6 +2676,7 @@ function loginAccount(name, pin){
     if(!r.ok || !r.json || j.ok === false) throw new Error("api-unavailable");
     account.mode = "account"; account.name = name; account.pin = pin;
     account.saveRetry = 0;
+    account.pinFails = 0; account.pinLockUntil = 0; account.pinLockCount = 0;
     var data = j.data || (j.account && j.account.data) || null;
     account.baseRev = extractRev(j, data);
     var isNew = !!(j.isNew || j.newUser || j.created || j.registered);
@@ -2604,14 +2690,19 @@ function loginAccount(name, pin){
       toast("✓ 已登入 " + name + "（🪙" + fmtNum(wallet.coins) +
             "），按開始才開局", 3200);
     } else {
-      /* 新註冊（或後端未回資料）：以目前本機進度作為帳號初始資料保存 */
+      /* 新註冊（或後端未回資料）：以目前本機進度作為帳號初始資料保存；
+         但進度若是別的訪客 ID 玩出來的（共用裝置換人），不串號繼承，
+         重置成新帳號初始值。同名訪客轉註冊則正常保留進度。 */
+      if(localDataOwner && localDataOwner !== name) resetLocalData();
       account.savedSnapshot = null;
       checkAchievements(); /* 新帳號沿用本機進度，已達標成就立刻補發 */
       toast((isNew ? "✓ 已註冊並登入 " : "✓ 已登入 ") + name +
             "（🪙" + fmtNum(wallet.coins) + "），按開始才開局", 3200);
       scheduleAccountSave(300);
     }
+    localDataOwner = name;
     syncAccountUI();
+    flushRankQueue(); /* 待送成績各帶原身分補送，不因剛登入而混淆 */
     return done(true);
   }).catch(function(){
     /* API 不存在（artifact 版）/離線：降級本機模式，照常遊玩 */
@@ -2621,6 +2712,7 @@ function loginAccount(name, pin){
     checkAchievements(); /* 降級本機模式也全掃補發，不因連不上就漏解鎖 */
     toast("本機模式（🪙" + fmtNum(wallet.coins) +
           "），按開始才開局", 3200);
+    flushRankQueue();
     return done(true);
   });
 }
@@ -2677,15 +2769,20 @@ function saveAccountNow(keepalive, force, conflictRound){
       }
       return false;
     });
-  account.saving = p.then(function(v){
-    account.saving = null;
+  var wrapped = p.then(function(v){
+    /* 只清掉自己這一筆：衝突合併可能已啟動下一筆保存，
+       無條件清掉會讓兩筆保存並發互撞 rev。 */
+    if(account.saving === wrapped) account.saving = null;
     if(account.savePending){
       account.savePending = false;
-      if(account.mode === "account" && account.name === name && accountDirty())
+      /* 保存期間登出又登入別的帳號：待保存的是新帳號的變更，
+         以目前帳號身分補存，不能因舊帳號名字不同就丟掉。 */
+      if(account.mode === "account" && accountDirty())
         return saveAccountNow(keepalive, false, conflictRound);
     }
     return v;
   });
+  account.saving = wrapped;
   return account.saving;
 }
 /* 409 版本衝突：伺服器已有更新的資料（另一裝置/後台入帳）。
@@ -2730,6 +2827,7 @@ function logoutAccount(){
     clearTimeout(account.saveTimer);
     $("pinInput").value = "";
     if(G) G.runActive = false; /* 舊局成績已結算保存，重置後不回灌訪客資料 */
+    localDataOwner = "";
     resetLocalData();
     syncAccountUI();
     toMenu(); /* 先清掉舊局 G，重置後的補發掃描才不會把舊成績灌回訪客資料 */
@@ -2737,8 +2835,12 @@ function logoutAccount(){
     toast("已登出" + (was ? "：" + was : "") + "，可切換其他帳號", 2800);
     var idEl = $("playerIdInput"); idEl.focus(); idEl.select();
   };
-  if(account.mode === "account") saveAccountNow(false).then(finish, finish);
-  else finish();
+  if(account.mode === "account"){
+    saveAccountNow(false).then(function(ok){
+      finish();
+      if(!ok) toast("⚠ 帳號保存失敗：未保存的進度可能遺失，排行榜待送成績仍會補送", 3600);
+    }, finish);
+  } else finish();
 }
 
 var settings = { mode:"classic", diff:"normal", sound:true, aiCount:3 };
@@ -3774,7 +3876,8 @@ function newGame(isDaily){
     /* 成就結算快照：模式/難度在開局定格（選單預覽 runActive=false 不計），
        結算旗標保證退出/重來/切背景/結算重複呼叫不重複計數 */
     runActive:false, modeKey:modeKey, diffKey:diffKey,
-    runId:null, playerName:"", rankFinalQueued:false,
+    runId:null, playerName:"", playerGuest:false, playerPin:"",
+    rankFinalQueued:false,
     dailyWinCounted:false, gamesCounted:false, timeCountedSec:0,
     runClosed:false, dailyRewardGranted:false, dailyBannerShown:false, dailyRewardTotal:0, dailyStreak:0, dailyTimeUp:false,
     fxTotal:{ ghost:5000, slow:6000, double:10000, magnet:5000 },
@@ -3943,10 +4046,12 @@ function guestPlay(){
   $("pinInput").value = ""; /* 訪客不綁密碼，清掉殘留輸入避免混淆 */
   if(!confirmPlayerId()) return;
   account.mode = "guest"; account.name = playerId; account.pin = "";
+  localDataOwner = playerId;
   account.guestWarned = true;
   stayMenuAfterLogin(pendingDaily);
   toast("訪客 " + playerId + "（🪙" + fmtNum(wallet.coins) +
-        "），資料不會長期保存，按開始才開局", 3400);
+        "），排行榜以「" + playerId + "（訪客）」登錄，按開始才開局", 3400);
+  flushRankQueue(); /* 先前待送成績照原身分補送 */
 }
 /* 開局道具包：每種有庫存就自動使用 1 個，效果疊加。
    交叉防浪費：護盾（上限 2）/生命（上限 lifeCap）/連擊時間（上限 8 秒）/
@@ -4019,6 +4124,11 @@ function beginGame(isDaily){
      結算/退出/重來/登出都以此送出同一筆、不重複。 */
   G.runId = makeRunId();
   G.playerName = playerId;
+  /* 身分開局定格：訪客/登入與 pin 跟著這一局的成績走，
+     中途登出或換帳號都不改變這一筆的歸屬。 */
+  G.playerGuest = account.mode === "guest";
+  G.playerPin = (!G.playerGuest && account.name === playerId)
+    ? account.pin : "";
   flushRankQueue(); /* 上一局若有待送成績，開新局順便補送 */
   applyStartPacks();
   checkAchievements(); /* 沒用道具包也全掃（收藏/持有金幣等開局即達標） */
@@ -4040,7 +4150,7 @@ function beginGame(isDaily){
   else if(settings.mode === "shrink")
     toast("縮圈模式：待在安全區內，毒圈每 14 秒縮小", 3000);
   else
-    toast(playerId + " · " + MODES[settings.mode] + " · " + DIFFS[settings.diff].name + "，出發！");
+    toast(rankDisplayName(playerId, G.playerGuest) + " · " + MODES[settings.mode] + " · " + DIFFS[settings.diff].name + "，出發！");
 }
 function shiftTimers(shift){
   ["comboUntil","slowUntil","doubleUntil","magnetUntil","ghostUntil","chiliUntil","lemonUntil",
@@ -4067,7 +4177,8 @@ function pauseGame(){
     .map(function(f){ return f.name; });
   var ownedEvo = EVOLUTION_POOL.filter(function(e){ return G.evolutions[e.id]; })
     .map(function(e){ return e.name; });
-  $("pauseInfo").textContent = "玩家 " + playerId +
+  $("pauseInfo").textContent = "玩家 " +
+    rankDisplayName(playerId, G && G.playerGuest) +
     (equippedTitle() ? "「" + equippedTitle() + "」" : "") + " · 分數 " + fmtNum(G.score) + " · 等級 " + G.level +
     " · 生命 " + G.lives + " · " + modeLabel() +
     (G.aiCount ? "（對手 ×" + G.aiCount + "）" : "") + " / " + diffLabel() +
@@ -4156,7 +4267,8 @@ function gameOver(){
   }
   $("overScore").textContent = fmtNum(G.score);
   $("overPlayer").innerHTML = "玩家 ID：<b>" +
-    escapeHtml(G.playerName || playerId) + "</b>" +
+    escapeHtml(rankDisplayName(G.playerName || playerId, G.playerGuest)) +
+    "</b>" +
     (equippedTitle() ? "「" + escapeHtml(equippedTitle()) + "」" : "") +
     (G.aiCount ? " · AI 對戰 對手 ×" + G.aiCount : "") +
     (G.score > 0 ? " · 排行榜送出中…" : " · 0 分不登錄排行榜");
@@ -6952,6 +7064,8 @@ function draw(alpha, t, aiAlpha){
   PERF.drawDt = PERF.lastDrawT ? Math.max(8, Math.min(50, t - PERF.lastDrawT)) : 16.7;
   PERF.lastDrawT = t;
   ctx.save();
+  if(shake > 0 && window.matchMedia &&
+     window.matchMedia("(prefers-reduced-motion: reduce)").matches) shake = 0;
   if(shake > 0){
     ctx.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake);
     shake *= .86; if(shake < .3) shake = 0;
@@ -7863,7 +7977,9 @@ function renderRank(){
        ? "雲端排行榜連不上，顯示本機紀錄，待送成績會自動補送。"
        : "雲端全服榜。") +
     (pendingN ? "本榜有 " + pendingN + " 筆待送。" : "") +
-    (playerId ? "高亮列是「" + playerId + "」，金框是最新一局。" : "");
+    (identifiedAccount() && playerId ? "高亮列是「" +
+      rankDisplayName(playerId, account.mode === "guest") +
+      "」，金框是最新一局。訪客成績帶（訪客）後綴，與帳號成績分開。" : "");
   var modeBtns = Object.keys(MODES).map(function(m){
     return "<button data-rank-mode='" + m + "'" + (rankSel.mode === m ? " class='active'" : "") +
       ">" + MODES[m] + "</button>";
@@ -7890,7 +8006,10 @@ function renderRank(){
       "<th class='col-level'>等級</th><th class='col-kills'>擊殺</th>" +
       "</tr></thead><tbody>" +
       list.map(function(e, i){
-        var mine = playerId && e.id === playerId;
+        /* 同名不同身分不混亮：訪客只亮「ID（訪客）」，帳號只亮原 ID */
+        var mine = identifiedAccount() && playerId &&
+          (e.baseId || rankBaseName(e.id)) === playerId &&
+          !!e.guest === (account.mode === "guest");
         var cls = (mine ? "me" : "") + (e.latest ? (mine ? " latest" : "latest") : "");
         return "<tr" + (cls ? " class='" + cls + "'" : "") + ">" +
           "<td><span class='rank-medal'>" + (medals[i] || (i+1)) + "</span></td>" +
@@ -8503,11 +8622,16 @@ window.addEventListener("pagehide", function(){
 });
 document.addEventListener("visibilitychange", function(){
   if(document.visibilityState === "hidden"){
+    /* 切背景/來電中斷：先暫停凍結所有計時（磁鐵/雙倍/連擊不白白
+       過期），回前景停在暫停畫面，玩家自己按繼續，不會回來就撞死。 */
+    if(state === "playing" || state === "buffer") pauseGame();
+    boosting = false;
     finalizeRun("hide");
     checkAchievements();
     saveAccountNow(true);
     flushRankQueue(true);
   } else {
+    ensureDailyDate(); /* 跨午夜回前景：每日題目換今天的 */
     flushRankQueue(); /* 回到前景：補送先前失敗的成績 */
   }
 });

@@ -113,7 +113,19 @@ export default {
         try { body = await request.json(); } catch (e) {
           return Response.json({ ok: false, error: 'bad json' }, { status: 400 });
         }
-        const name = String(body.name || '玩家').slice(0, 12);
+        let name = String(body.name || '玩家').trim().slice(0, 12);
+        // 訪客成績加後綴與帳號區分；冒用已註冊 ID 又沒正確密碼也視為訪客
+        let isGuest = body.guest === true;
+        if (!isGuest) {
+          try {
+            const acct = await env.DB.prepare(`SELECT pin_hash FROM accounts WHERE name = ?`).bind(name).first();
+            if (acct) {
+              const pin = String(body.pin || '');
+              if (!/^\d{4}$/.test(pin) || (await hashPin(name, pin)) !== acct.pin_hash) isGuest = true;
+            }
+          } catch (e) {}
+        }
+        if (isGuest && !name.endsWith('（訪客）')) name = (name + '（訪客）').slice(0, 16);
         const score = Math.max(0, Math.min(99999999, parseInt(body.score, 10) || 0));
         const mode = String(body.mode || '').slice(0, 16);
         const diff = String(body.diff || '').slice(0, 16);
