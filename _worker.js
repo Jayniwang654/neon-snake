@@ -1,9 +1,59 @@
-// Neon Snake leaderboard API (Cloudflare Pages advanced mode)
-// GET  /api/leaderboard?mode=經典&diff=normal  -> top 20 for that mode+difficulty
-// POST /api/leaderboard {name,score,mode,diff,level,length} -> {ok,rank} within mode+diff
+// Neon Snake API (Cloudflare Pages advanced mode)
+// GET  /api/leaderboard?mode=&diff= -> top 20
+// POST /api/leaderboard {name,score,mode,diff,level,length} -> {ok,rank}
+// POST /api/account {name,pin} -> register or login, returns {ok,isNew,data}
+// POST /api/account/save {name,pin,data} -> {ok}
+async function hashPin(name, pin) {
+  const buf = await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode('neon-snake:' + name + ':' + pin));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/account' || url.pathname === '/api/account/save') {
+      await env.DB.prepare(
+        `CREATE TABLE IF NOT EXISTS accounts (
+           name TEXT PRIMARY KEY,
+           pin_hash TEXT NOT NULL,
+           data TEXT DEFAULT '{}',
+           updated_at TEXT DEFAULT (datetime('now'))
+         )`).run();
+      if (request.method !== 'POST')
+        return Response.json({ ok: false, error: 'method not allowed' }, { status: 405 });
+      let body;
+      try { body = await request.json(); } catch (e) {
+        return Response.json({ ok: false, error: 'bad json' }, { status: 400 });
+      }
+      const name = String(body.name || '').trim().slice(0, 12);
+      const pin = String(body.pin || '');
+      if (!name || !/^\d{4}$/.test(pin))
+        return Response.json({ ok: false, error: 'need name and 4-digit pin' }, { status: 400 });
+      const hash = await hashPin(name, pin);
+      const row = await env.DB.prepare(
+        `SELECT pin_hash, data FROM accounts WHERE name = ?`).bind(name).first();
+      if (url.pathname === '/api/account') {
+        if (!row) {
+          await env.DB.prepare(
+            `INSERT INTO accounts (name, pin_hash, data) VALUES (?, ?, '{}')`)
+            .bind(name, hash).run();
+          return Response.json({ ok: true, isNew: true, data: {} });
+        }
+        if (row.pin_hash !== hash)
+          return Response.json({ ok: false, error: 'wrong pin' }, { status: 401 });
+        let data = {};
+        try { data = JSON.parse(row.data || '{}'); } catch (e) {}
+        return Response.json({ ok: true, isNew: false, data });
+      }
+      // save
+      if (!row || row.pin_hash !== hash)
+        return Response.json({ ok: false, error: 'wrong pin' }, { status: 401 });
+      const data = JSON.stringify(body.data || {}).slice(0, 65536);
+      await env.DB.prepare(
+        `UPDATE accounts SET data = ?, updated_at = datetime('now') WHERE name = ?`)
+        .bind(data, name).run();
+      return Response.json({ ok: true });
+    }
     if (url.pathname === '/api/leaderboard') {
       await env.DB.prepare(
         `CREATE TABLE IF NOT EXISTS leaderboard (

@@ -171,9 +171,18 @@
   .overlay p{ margin:0; color:var(--dim); font-size:14.5px; line-height:1.65; max-width:440px; }
   .overlay .big-score{ font-family:"Orbitron",sans-serif; font-size:clamp(34px,8vw,52px); font-weight:800; color:var(--cyan);
     text-shadow:0 0 22px rgba(34,211,238,.65); line-height:1.25; max-width:100%; white-space:nowrap; }
-  .id-field{ width:min(360px,100%); text-align:left; }
-  .id-row{ display:flex; align-items:center; gap:10px; }
+  .id-field{ width:min(460px,100%); text-align:left; }
+  .id-row{ display:flex; align-items:center; gap:8px; }
   .id-row label{ flex:0 0 auto; font-weight:900; font-size:15px; letter-spacing:.06em; color:var(--text); }
+  .id-row input#pinInput{ flex:0 0 92px; letter-spacing:.35em; }
+  .id-row input:disabled{ opacity:.65; }
+  .account-bar{ display:flex; align-items:center; justify-content:center; gap:9px;
+    margin-top:6px; font-size:13px; font-weight:800; color:var(--green); line-height:1.4; }
+  .account-bar[hidden]{ display:none; }
+  .account-bar.local{ color:var(--gold); }
+  .account-bar button{ min-height:32px; border:1.5px solid var(--line); background:rgba(13,20,46,.85);
+    color:var(--text); border-radius:9px; padding:3px 11px; font-size:12.5px; font-weight:800; }
+  .account-bar button:hover{ border-color:var(--red); color:var(--red); }
   .id-row input{
     flex:1; min-width:0; height:48px; border-radius:13px; padding:0 14px;
     border:1.5px solid var(--line); background:rgba(8,12,28,.92); color:var(--text);
@@ -425,6 +434,37 @@
   }
   .shop-item button.owned{ background:#16204a; color:var(--cyan); border:1.5px solid var(--line); }
   .shop-item button:disabled{ opacity:.45; cursor:not-allowed; }
+  /* 商店分類頁籤（換行排，不橫向捲動） */
+  .shop-tabs{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .shop-tabs button{ flex:1 1 22%; min-height:40px; border:1.5px solid var(--line);
+    background:#0a0f22; color:var(--dim); border-radius:11px; padding:7px 2px;
+    font-size:13.5px; font-weight:800; white-space:nowrap; }
+  .shop-tabs button.active{ color:#1a1002; border-color:transparent;
+    background:linear-gradient(90deg,#fbbf24,#f97316); box-shadow:0 0 14px rgba(251,191,36,.45); }
+  /* 蛇身即時預覽 */
+  .shop-preview{ border:1.5px solid var(--line); border-radius:14px; overflow:hidden;
+    margin-bottom:10px; background:#070b18; }
+  .shop-preview canvas{ display:block; width:100%; height:76px; }
+  .shop-preview .pv-label{ padding:6px 11px; font-size:12.5px; font-weight:800; color:var(--dim);
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .shop-preview .pv-label b{ color:var(--text); }
+  /* 稀有度邊框：普通灰/稀有藍/史詩紫/傳說金 */
+  .shop-item{ cursor:pointer; }
+  .shop-item.r-common{ border-color:rgba(148,163,184,.55); }
+  .shop-item.r-rare{ border-color:rgba(56,189,248,.75); box-shadow:0 0 10px rgba(56,189,248,.18); }
+  .shop-item.r-epic{ border-color:rgba(192,132,252,.85); box-shadow:0 0 12px rgba(192,132,252,.28); }
+  .shop-item.r-legend{ border-color:rgba(251,191,36,.95); box-shadow:0 0 16px rgba(251,191,36,.4);
+    background:linear-gradient(180deg,rgba(46,34,16,.85),rgba(10,15,34,.85)); }
+  .shop-item.equipped{ border-color:var(--green); box-shadow:0 0 12px rgba(52,211,153,.45); }
+  .shop-item.previewing{ outline:2px solid var(--cyan); outline-offset:1px; }
+  .shop-item.cant{ filter:grayscale(.75); opacity:.72; }
+  .shop-item .nm-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .rarity-tag{ font-size:10.5px; font-weight:900; border-radius:999px; padding:1px 7px;
+    border:1px solid currentColor; white-space:nowrap; }
+  .own-tag{ font-size:10.5px; font-weight:900; color:var(--green); white-space:nowrap; }
+  .shop-item .icon-sw{ height:34px; border-radius:8px; display:grid; place-items:center;
+    font-size:22px; background:radial-gradient(circle at 35% 30%,#18234d,#0b1020); }
+  .shop-item button .short{ display:block; font-size:11px; font-weight:800; }
   .ach-list{ display:flex; flex-direction:column; gap:8px; }
   .ach{
     display:flex; gap:11px; align-items:center; border:1.5px solid var(--line);
@@ -694,6 +734,10 @@
     .overlay h1{ font-size:25px; }
     .overlay p{ font-size:12px; line-height:1.45; }
     .id-row input{ height:40px; }
+    .id-row label{ font-size:13px; }
+    .id-row input#pinInput{ flex-basis:78px; }
+    .account-bar{ font-size:12px; margin-top:4px; }
+    .account-bar button{ min-height:30px; padding:2px 9px; font-size:11.5px; }
     .overlay .btn{ padding:9px 24px; font-size:15.5px; }
     #choiceOverlay{ gap:5px; padding:9px; }
     #choiceOverlay h2{ font-size:19px; }
@@ -720,7 +764,9 @@
     .skill-card{ padding:6px 8px; }
     .skill-card .ds{ font-size:9.5px; line-height:1.28; }
     .modal{ padding:10px 12px max(10px, env(safe-area-inset-bottom, 0px)); }
-    .shop-item .ds{ display:none; }
+    .shop-item .ds{ font-size:10.5px; line-height:1.35; }
+    .shop-preview canvas{ height:62px; }
+    .shop-tabs button{ flex-basis:30%; font-size:12.5px; min-height:38px; }
     .shop-item .sw{ height:8px; }
     .ach .ds{ font-size:9.5px; }
     .modal h4{ margin:8px 0 5px; }
@@ -789,11 +835,19 @@
           <div class="id-field" id="idField">
             <div class="id-row">
               <label for="playerIdInput">玩家 ID</label>
-              <input id="playerIdInput" type="text" maxlength="12" autocomplete="off"
-                     autocapitalize="off" spellcheck="false" enterkeyhint="go"
-                     placeholder="先輸入 ID 再開始" aria-describedby="idHint idError" />
+              <input id="playerIdInput" type="text" maxlength="12" autocomplete="username"
+                     autocapitalize="off" spellcheck="false" enterkeyhint="next"
+                     placeholder="先輸入 ID" aria-describedby="idHint idError" />
+              <label for="pinInput">密碼</label>
+              <input id="pinInput" type="password" maxlength="4" inputmode="numeric" pattern="[0-9]*"
+                     autocomplete="current-password" enterkeyhint="go"
+                     placeholder="4 位數" aria-describedby="idHint idError" />
             </div>
-            <div class="id-hint" id="idHint">成績會以這個 ID 登錄排行榜（1–12 字，中英文、數字、_、-）</div>
+            <div class="id-hint" id="idHint">自訂 4 位數密碼綁定 ID：新 ID 自動註冊、舊 ID 登入，金幣／成就／皮膚長期保存；不填密碼＝訪客，資料不會長期保存</div>
+            <div class="account-bar" id="accountBar" hidden>
+              <span id="accountStatus"></span>
+              <button type="button" id="logoutBtn">登出／切換帳號</button>
+            </div>
             <div class="id-error" id="idError" role="alert"></div>
           </div>
           <button class="btn" id="startBtn">▶ 開始遊戲</button>
@@ -1041,24 +1095,139 @@ function fmtSec(ms){ return String(Math.round(ms / 100) / 10); }
    （得分強化 +15→+10→+6→+4→+3→+2→+1…，金幣獵手 +50→+32→+20→+13…） */
 function diminishingPct(base, lv){ return Math.max(1, Math.round(base * Math.pow(0.64, lv))); }
 
+/* 商店目錄：稀有度 普通/稀有/史詩/傳說，價格拉開梯度（普通幾百、
+   稀有上千、史詩數千、傳說上萬），長期累積才買得起高階商品。 */
+var RARITY = {
+  common:{ name:"普通", color:"#94a3b8" }, rare:{ name:"稀有", color:"#38bdf8" },
+  epic:{ name:"史詩", color:"#c084fc" }, legend:{ name:"傳說", color:"#fbbf24" }
+};
 var SKIN_SHOP = [
-  { id:"emerald", name:"翡翠", price:0,   stops:["#6ee7b7","#34d399","#0ea5a4"], desc:"經典青綠霓虹，免費使用。" },
-  { id:"pink",    name:"霓粉", price:100, stops:["#fbcfe8","#f472b6","#e11d78"], desc:"粉紅電光，夜店主場。" },
-  { id:"gold",    name:"黃金", price:250, stops:["#fde68a","#fbbf24","#ea580c"], desc:"金光閃閃的身價象徵。" },
-  { id:"frost",   name:"冰霜", price:350, stops:["#e0f2fe","#38bdf8","#2563eb"], desc:"冰藍寒光，冷靜獵手。" },
-  { id:"violet",  name:"紫電", price:450, stops:["#e9d5ff","#a78bfa","#7c3aed"], desc:"紫色電弧，神秘莫測。" },
-  { id:"rainbow", name:"彩虹", price:600, stops:null, desc:"流動彩虹，場上最亮的一條。" }
+  { id:"emerald", name:"翡翠", rarity:"common", price:0,    stops:["#6ee7b7","#34d399","#0ea5a4"], desc:"經典青綠霓虹，免費使用。" },
+  { id:"pink",    name:"霓粉", rarity:"common", price:300,  stops:["#fbcfe8","#f472b6","#e11d78"], desc:"粉紅電光，夜店主場。" },
+  { id:"lime",    name:"青檸", rarity:"common", price:400,  stops:["#ecfccb","#a3e635","#65a30d"], desc:"酸甜青檸，清爽登場。" },
+  { id:"orange",  name:"橘子", rarity:"common", price:500,  stops:["#fed7aa","#f97316","#9a3412"], desc:"活力橘光，元氣滿滿。" },
+  { id:"blue",    name:"小藍", rarity:"common", price:600,  stops:["#dbeafe","#3b82f6","#1e3a8a"], desc:"沉穩深藍，冷靜獵手。" },
+  { id:"red",     name:"小紅", rarity:"common", price:700,  stops:["#fee2e2","#ef4444","#7f1d1d"], desc:"熱血紅光，衝鋒陷陣。" },
+  { id:"sakuraSkin", name:"櫻花", rarity:"rare", price:1200, stops:["#fdf2f8","#f9a8d4","#db2777"], fx:"petal", desc:"櫻花粉身，飄著花瓣光點。" },
+  { id:"frost",   name:"冰霜", rarity:"rare", price:1400, stops:["#e0f2fe","#38bdf8","#2563eb"], fx:"sparkle", desc:"冰藍寒光，閃爍冰晶。" },
+  { id:"violet",  name:"紫電", rarity:"rare", price:1600, stops:["#e9d5ff","#a78bfa","#7c3aed"], fx:"sparkle", desc:"紫色電弧，神秘莫測。" },
+  { id:"gold",    name:"黃金", rarity:"rare", price:2000, stops:["#fde68a","#fbbf24","#ea580c"], fx:"sparkle", desc:"金光閃閃的身價象徵。" },
+  { id:"oceanSkin", name:"深海", rarity:"rare", price:2200, stops:["#ccfbf1","#2dd4bf","#155e75"], fx:"bubble", desc:"深海青光，氣泡浮動。" },
+  { id:"magma",   name:"熔火", rarity:"rare", price:2600, stops:["#fef3c7","#f97316","#991b1b"], fx:"flame", desc:"熔岩裂紋，火光閃爍。" },
+  { id:"candy",   name:"糖果", rarity:"epic", price:3500, stops:["#fce7f3","#f472b6","#38bdf8"], fx:"candy", desc:"粉藍糖果條紋，甜到發光。" },
+  { id:"starry",  name:"星空", rarity:"epic", price:4200, stops:["#c7d2fe","#6366f1","#1e1b4b"], fx:"star", desc:"深邃星空，星點閃爍。" },
+  { id:"aurora",  name:"極光", rarity:"epic", price:5000, stops:["#a7f3d0","#34d399","#8b5cf6"], fx:"sparkle", desc:"綠紫極光流動。" },
+  { id:"robot",   name:"機器人", rarity:"epic", price:6000, stops:["#e2e8f0","#94a3b8","#334155"], fx:"robot", desc:"金屬鉚釘蛇身，機械感十足。" },
+  { id:"dragon",  name:"龍鱗", rarity:"epic", price:7500, stops:["#bbf7d0","#16a34a","#713f12"], fx:"dragon", desc:"青金龍鱗，鱗片層層。" },
+  { id:"blackgold", name:"黑金", rarity:"epic", price:9000, stops:["#fde68a","#92400e","#111827"], fx:"sparkle", desc:"黑金交錯，低調奢華。" },
+  { id:"rainbow", name:"彩虹流光", rarity:"legend", price:12000, stops:null, fx:"rainbow", desc:"流動彩虹，場上最亮的一條。" },
+  { id:"galaxy",  name:"銀河", rarity:"legend", price:15000, stops:["#e9d5ff","#7c3aed","#0f172a"], fx:"galaxy", desc:"銀河星塵在身上流轉。" },
+  { id:"flameKing", name:"火焰君王", rarity:"legend", price:18000, stops:["#fef9c3","#f97316","#7f1d1d"], fx:"flame", desc:"烈焰加身，君臨棋盤。" },
+  { id:"voidDragon", name:"虛空龍", rarity:"legend", price:22000, stops:["#ddd6fe","#6d28d9","#030712"], fx:"dragon", desc:"虛空紫龍，鱗光幽暗。" },
+  { id:"genesis", name:"創世神光", rarity:"legend", price:30000, stops:["#ffffff","#fde68a","#f59e0b"], fx:"galaxy", desc:"創世之光，蛇界巔峰。" }
 ];
 var THEME_SHOP = [
-  { id:"space",  name:"深空", price:0,   desc:"深藍星空棋盤。",
+  { id:"space",  name:"深空", rarity:"common", price:0,    desc:"深藍星空棋盤。",
     bg0:"#0a1128", bg1:"#05070f", grid:"rgba(56,80,160,.16)", frame:["#22d3ee","#a78bfa","#f472b6"] },
-  { id:"sakura", name:"櫻花夜", price:200, desc:"粉紫夜櫻氛圍。",
+  { id:"forest", name:"森林夜", rarity:"common", price:600,  desc:"墨綠林間夜色。",
+    bg0:"#071a10", bg1:"#030d07", grid:"rgba(52,211,153,.15)", frame:["#34d399","#a3e635","#fbbf24"] },
+  { id:"sakura", name:"櫻花夜", rarity:"common", price:800,  desc:"粉紫夜櫻氛圍。",
     bg0:"#1d0f26", bg1:"#0d0616", grid:"rgba(244,114,182,.15)", frame:["#f9a8d4","#c084fc","#fb7185"] },
-  { id:"ocean",  name:"深海", price:300, desc:"青藍海底光影。",
+  { id:"ocean",  name:"深海", rarity:"rare", price:1200, desc:"青藍海底光影。",
     bg0:"#04202e", bg1:"#02121c", grid:"rgba(45,212,191,.16)", frame:["#2dd4bf","#38bdf8","#818cf8"] },
-  { id:"lava",   name:"熔岩", price:450, desc:"熾熱熔岩裂谷。",
-    bg0:"#260f08", bg1:"#140604", grid:"rgba(249,115,22,.17)", frame:["#fbbf24","#f97316","#ef4444"] }
+  { id:"desert", name:"沙漠黃昏", rarity:"rare", price:1600, desc:"暖橙黃昏沙丘。",
+    bg0:"#2a1607", bg1:"#160b03", grid:"rgba(251,191,36,.15)", frame:["#fbbf24","#f97316","#ef4444"] },
+  { id:"lava",   name:"熔岩", rarity:"rare", price:2000, desc:"熾熱熔岩裂谷。",
+    bg0:"#260f08", bg1:"#140604", grid:"rgba(249,115,22,.17)", frame:["#fbbf24","#f97316","#ef4444"] },
+  { id:"neonCity", name:"霓虹都市", rarity:"epic", price:3500, desc:"賽博霓虹街區。",
+    bg0:"#120826", bg1:"#070312", grid:"rgba(34,211,238,.18)", frame:["#22d3ee","#e879f9","#facc15"] },
+  { id:"candyLand", name:"糖果樂園", rarity:"epic", price:4500, desc:"粉藍糖果世界。",
+    bg0:"#22102e", bg1:"#12081c", grid:"rgba(249,168,212,.17)", frame:["#f9a8d4","#7dd3fc","#fde68a"] },
+  { id:"abyss",  name:"深淵", rarity:"epic", price:6000, desc:"幽暗深淵微光。",
+    bg0:"#050914", bg1:"#010204", grid:"rgba(99,102,241,.2)", frame:["#6366f1","#312e81","#22d3ee"] },
+  { id:"royal",  name:"皇家紫金", rarity:"epic", price:8000, desc:"紫金皇室氣派。",
+    bg0:"#1c1030", bg1:"#0d0618", grid:"rgba(251,191,36,.16)", frame:["#fbbf24","#a78bfa","#f59e0b"] },
+  { id:"galaxyTheme", name:"銀河核心", rarity:"legend", price:12000, desc:"銀河旋臂棋盤。",
+    bg0:"#160b33", bg1:"#05020f", grid:"rgba(167,139,250,.2)", frame:["#a78bfa","#f472b6","#38bdf8"] },
+  { id:"voidTheme", name:"虛空裂隙", rarity:"legend", price:18000, desc:"虛空裂隙紫光。",
+    bg0:"#0b0318", bg1:"#000000", grid:"rgba(147,51,234,.22)", frame:["#9333ea","#ec4899","#22d3ee"] },
+  { id:"genesisTheme", name:"創世神殿", rarity:"legend", price:26000, desc:"金白神殿光輝。",
+    bg0:"#241a05", bg1:"#0f0a02", grid:"rgba(253,224,71,.18)", frame:["#fde047","#ffffff","#f59e0b"] }
 ];
+var HEAD_SHOP = [
+  { id:"none", name:"素顏", rarity:"common", price:0, icon:"🐍", desc:"原汁原味的蛇頭。" },
+  { id:"bow", name:"蝴蝶結", rarity:"common", price:300, icon:"🎀", desc:"粉色蝴蝶結，可愛加倍。" },
+  { id:"cap", name:"棒球帽", rarity:"common", price:500, icon:"🧢", desc:"反戴棒球帽，街頭風。" },
+  { id:"catears", name:"貓耳", rarity:"rare", price:1000, icon:"🐱", desc:"粉色貓耳，萌力全開。" },
+  { id:"demon", name:"惡魔角", rarity:"rare", price:1800, icon:"😈", desc:"暗紅惡魔雙角。" },
+  { id:"crown", name:"小皇冠", rarity:"epic", price:3500, icon:"👑", desc:"金色小皇冠，王者風範。" },
+  { id:"antenna", name:"機器人天線", rarity:"epic", price:4200, icon:"🤖", desc:"發光天線，接收宇宙訊號。" },
+  { id:"halo", name:"天使光環", rarity:"epic", price:5500, icon:"😇", desc:"金色光環懸浮頭頂。" },
+  { id:"dragonhorn", name:"龍角", rarity:"legend", price:10000, icon:"🐲", desc:"青金龍角，龍族血統。" },
+  { id:"kingcrown", name:"王者冠冕", rarity:"legend", price:16000, icon:"♛", desc:"寶石冠冕，蛇王加冕。" }
+];
+var TRAIL_SHOP = [
+  { id:"none", name:"無拖尾", rarity:"common", price:0, icon:"—", desc:"乾淨俐落，不留痕跡。" },
+  { id:"bubble", name:"泡泡", rarity:"common", price:600, icon:"🫧", color:"#7dd3fc", desc:"身後冒出藍色泡泡。" },
+  { id:"petalTrail", name:"櫻花瓣", rarity:"rare", price:1500, icon:"🌸", color:"#f9a8d4", desc:"櫻花瓣隨行飄落。" },
+  { id:"stardust", name:"星塵", rarity:"rare", price:2000, icon:"✨", color:"#fde68a", desc:"金色星塵拖尾。" },
+  { id:"flameTrail", name:"火焰", rarity:"epic", price:4000, icon:"🔥", color:"#f97316", desc:"烈焰拖尾，燃燒棋盤。" },
+  { id:"lightning", name:"閃電", rarity:"epic", price:5500, icon:"⚡", color:"#facc15", desc:"電光火石，速度感拉滿。" },
+  { id:"rainbowTrail", name:"彩虹", rarity:"epic", price:7000, icon:"🌈", color:null, desc:"彩虹色粒子拖尾。" },
+  { id:"galaxyTrail", name:"銀河星塵", rarity:"legend", price:12000, icon:"🌌", color:"#c084fc", desc:"紫色銀河星塵。" },
+  { id:"phoenix", name:"鳳凰火", rarity:"legend", price:18000, icon:"🦚", color:"#fb7185", desc:"鳳凰烈焰，涅槃重生。" }
+];
+var FRUIT_PACK_SHOP = [
+  { id:"classic", name:"經典果實", rarity:"common", price:0, icon:"🍎", color:null, desc:"原本的果實造型。" },
+  { id:"candyFruit", name:"糖果果實包", rarity:"rare", price:1200, icon:"🍬", color:"#f472b6", desc:"果實環繞粉色糖果光圈。" },
+  { id:"gemFruit", name:"寶石果實包", rarity:"epic", price:3500, icon:"💎", color:"#38bdf8", desc:"果實閃爍寶石藍光。" },
+  { id:"starFruitPack", name:"星空果實包", rarity:"epic", price:5500, icon:"🌟", color:"#a78bfa", desc:"果實帶星空紫色星點。" },
+  { id:"goldFruit", name:"黃金果實包", rarity:"legend", price:10000, icon:"👑", color:"#fbbf24", desc:"所有果實鍍上黃金光環。" },
+  { id:"rainbowFruit", name:"彩虹果實包", rarity:"legend", price:15000, icon:"🌈", color:"rainbow", desc:"果實彩虹流光環繞。" }
+];
+/* 開局道具包：消耗品，可疊買；每局開局自動使用 1 個（有才用） */
+var PACK_SHOP = [
+  { id:"shieldPack", name:"護盾包", rarity:"common", price:400, icon:"🛡️", desc:"開局自帶 1 層護盾。", fx:{ shield:1 } },
+  { id:"magnetPack", name:"磁吸包", rarity:"common", price:500, icon:"🧲", desc:"開局磁吸啟動 10 秒。", fx:{ magnetSec:10 } },
+  { id:"doublePack", name:"雙倍包", rarity:"rare", price:800, icon:"✖️", desc:"開局雙倍分 10 秒。", fx:{ doubleSec:10 } },
+  { id:"lifePack", name:"生命包", rarity:"rare", price:1500, icon:"❤️", desc:"開局生命 +1（上限 5）。", fx:{ life:1 } },
+  { id:"allPack", name:"全能包", rarity:"epic", price:3000, icon:"🎒", desc:"開局護盾＋磁吸 10 秒＋雙倍 10 秒。", fx:{ shield:1, magnetSec:10, doubleSec:10 } },
+  { id:"immortalPack", name:"不死包", rarity:"legend", price:8000, icon:"♾️", desc:"開局護盾 2 層＋生命 +1＋磁吸 15 秒。", fx:{ shield:2, life:1, magnetSec:15 } }
+];
+var TITLE_SHOP = [
+  { id:"none", name:"無頭銜", rarity:"common", price:0, icon:"—", desc:"低調行事。" },
+  { id:"rookie", name:"新手蛇", rarity:"common", price:200, icon:"🌱", desc:"初入蛇界。" },
+  { id:"hunter", name:"果實獵手", rarity:"common", price:600, icon:"🍎", desc:"果實無處可逃。" },
+  { id:"comboMaster", name:"連擊高手", rarity:"rare", price:1800, icon:"🔥", desc:"連擊不斷，倍率拉滿。" },
+  { id:"goldKing", name:"金蘋果王", rarity:"epic", price:4500, icon:"👑", desc:"金蘋果盡入囊中。" },
+  { id:"aiSlayer", name:"AI 剋星", rarity:"epic", price:6500, icon:"⚔️", desc:"敵蛇聞風喪膽。" },
+  { id:"snakeKing", name:"蛇王", rarity:"legend", price:12000, icon:"🐍", desc:"萬蛇之王。" },
+  { id:"legendGod", name:"傳說蛇神", rarity:"legend", price:22000, icon:"💎", desc:"傳說中的蛇神。" },
+  { id:"creator", name:"創世之蛇", rarity:"legend", price:40000, icon:"🌌", desc:"開天闢地，創世之蛇。" }
+];
+/* 商店分類：ownKey=擁有集合、equipKey=裝備中 id（道具包為消耗品計數） */
+var SHOP_CATS = [
+  { id:"skin",  label:"🐍 皮膚",   items:function(){ return SKIN_SHOP; },       ownKey:"skins",      equipKey:"skin" },
+  { id:"theme", label:"🎨 主題",   items:function(){ return THEME_SHOP; },      ownKey:"themes",     equipKey:"theme" },
+  { id:"head",  label:"🎩 蛇頭",   items:function(){ return HEAD_SHOP; },       ownKey:"heads",      equipKey:"head" },
+  { id:"trail", label:"💨 拖尾",   items:function(){ return TRAIL_SHOP; },      ownKey:"trails",     equipKey:"trail" },
+  { id:"fruit", label:"🍎 果實包", items:function(){ return FRUIT_PACK_SHOP; }, ownKey:"fruitPacks", equipKey:"fruitPack" },
+  { id:"pack",  label:"🎒 道具包", items:function(){ return PACK_SHOP; },       ownKey:"packs",      equipKey:null },
+  { id:"title", label:"🏷️ 頭銜",   items:function(){ return TITLE_SHOP; },      ownKey:"titles",     equipKey:"title" }
+];
+function shopCat(id){
+  for(var i=0;i<SHOP_CATS.length;i++) if(SHOP_CATS[i].id===id) return SHOP_CATS[i];
+  return SHOP_CATS[0];
+}
+function shopItem(catId, itemId){
+  var items = shopCat(catId).items();
+  for(var i=0;i<items.length;i++) if(items[i].id===itemId) return items[i];
+  return items[0];
+}
+function equippedTitle(){
+  var t = shopItem("title", wallet.title);
+  return (t && t.id !== "none") ? t.name : "";
+}
 var POWER_TYPES = [
   { id:"shield", color:"#38bdf8", label:"護盾" },
   { id:"ghost",  color:"#e2e8f0", label:"幽靈穿牆" },
@@ -1107,7 +1276,7 @@ var SKILL_POOL = [
   { id:"shield", icon:"🛡️", name:"護盾充能", desc:"立刻獲得護盾（最多 2 層），之後每次升級自動補盾。" },
   { id:"coin",   icon:COIN_SVG, name:"金幣獵手", desc:"本局金幣收入 +50%，重選收益遞減。" },
   { id:"double", icon:"✖️", name:"雙倍分強化", desc:"固定 ×2，重選不疊倍率、只延長時長並立刻啟動。" },
-  { id:"calm",   icon:"🐢", name:"速度掌控", desc:"本局永久降低移動速度 30%（作用在最終間隔，高等也完整生效），重選再疊加，上限 -60%。" },
+  { id:"calm",   icon:"🐢", name:"速度掌控", desc:"本局永久降低移動速度 25%（作用在最終間隔，高等也完整生效），重選再疊加（-34%…），上限 -50%。" },
   { id:"score",  icon:"⭐", name:"得分強化", desc:"本局所有得分 +15%，重選收益遞減。" },
   { id:"heal",   icon:"❤️", name:"生命回復", desc:"生命 +1（上限 5）；滿命改得 40 金幣。" },
   { id:"feather", icon:"🪶", name:"輕盈羽毛", desc:"撞牆／撞身轉向寬限 +0.05 秒（基本 0.10 秒），更容易閃避免死。" },
@@ -1244,7 +1413,9 @@ var AI_DEFS = [
 ];
 
 /* ---- 本次遊玩的錢包 / 成就 / 排行榜（工作階段內保存） ---- */
-var wallet = { coins:150, skins:{emerald:true}, themes:{space:true}, skin:"emerald", theme:"space" };
+var wallet = { coins:150, skins:{emerald:true}, themes:{space:true}, skin:"emerald", theme:"space",
+  heads:{none:true}, head:"none", trails:{none:true}, trail:"none",
+  fruitPacks:{classic:true}, fruitPack:"classic", titles:{none:true}, title:"none", packs:{} };
 var best = 0;
 var stats = { foods:0, golds:0, maxCombo:1, maxLevel:1, kills:0, games:0,
               bestScore:0, powers:0, maxLen:0, dailyDone:false };
@@ -1278,19 +1449,22 @@ function escapeHtml(s){
 /* 讀取並驗證 ID 輸入欄；合法時寫入 playerId 並回傳 true，
    不合法時在選單顯示錯誤、聚焦輸入欄並回傳 false（擋下開局）。 */
 function confirmPlayerId(){
-  var input = $("playerIdInput"), field = $("idField"), err = $("idError");
+  var input = $("playerIdInput"), pin = $("pinInput"), field = $("idField"), err = $("idError");
   var v = input.value.trim();
-  var msg = "";
+  var msg = "", focusEl = input;
   if(!v) msg = "請先輸入玩家 ID，成績才會記在你的名下";
   else if(v.length > 12) msg = "玩家 ID 最多 12 個字";
   else if(!/^[\p{L}\p{N}_-]+$/u.test(v)) msg = "玩家 ID 只能用中英文、數字、_ 和 -，不能有空白";
+  else if(pin.value && !/^\d{4}$/.test(pin.value)){
+    msg = "密碼需為 4 位數字（或留空以訪客身分遊玩）"; focusEl = pin;
+  }
   if(msg){
     field.classList.add("invalid");
     err.textContent = msg;
     if(state !== "menu") toMenu();
     showOverlay("menuOverlay");
-    input.focus();
-    input.select();
+    focusEl.focus();
+    focusEl.select();
     return false;
   }
   field.classList.remove("invalid");
@@ -1320,6 +1494,183 @@ var ACHIEVEMENTS = [
   { id:"games5", icon:"🎮", name:"常客",       desc:"完成 5 局遊戲",         goal:5,    reward:60,  val:function(){return stats.games;} }
 ];
 var achDone = {};
+
+/* ---------- 帳號長期記錄（ID + 自訂 4 位數密碼） ----------
+   按開始時 POST /api/account {name,pin}：新 ID 自動註冊、舊 ID 驗證密碼；
+   成功後以帳號資料（金幣/成就/已購皮膚主題/最高分/累計統計）覆蓋本機。
+   資料變更時 debounce POST /api/account/save {name,pin,data} 自動保存。
+   不填密碼＝訪客（只保留本次開啟期間）；API 不存在（artifact 版）或離線
+   時優雅降級為本機模式並提示，不中斷遊戲。密碼只存在記憶體，不落地。 */
+var account = { mode:"none", name:"", pin:"", busy:false, guestWarned:false,
+                saveTimer:null, saveRetry:0, saveWarnedAt:0 };
+function collectAccountData(){
+  /* 涵蓋所有商店分類的擁有/裝備狀態與道具包數量 */
+  var d = { coins: wallet.coins, best: best,
+    achDone: Object.assign({}, achDone),
+    stats: Object.assign({}, stats),
+    daily: { date: daily.date, done: !!daily.done } };
+  SHOP_CATS.forEach(function(cat){
+    d[cat.ownKey] = Object.assign({}, wallet[cat.ownKey]);
+    if(cat.equipKey) d[cat.equipKey] = wallet[cat.equipKey];
+  });
+  return d;
+}
+function numOr(v, d){ v = Number(v); return isFinite(v) ? v : d; }
+function applyAccountData(data){
+  if(!data || typeof data !== "object") return false;
+  var w = (data.wallet && typeof data.wallet === "object") ? data.wallet : data;
+  wallet.coins = Math.max(0, Math.round(numOr(w.coins, 150)));
+  /* 所有分類：免費商品預設擁有，存檔有的才加；裝備中必須是已擁有的 */
+  SHOP_CATS.forEach(function(cat){
+    var owned = {};
+    cat.items().forEach(function(it){
+      if(it.price === 0) owned[it.id] = true;
+      if(w[cat.ownKey] && w[cat.ownKey][it.id]){
+        owned[it.id] = (cat.id === "pack")
+          ? Math.max(0, Math.min(999, Math.round(numOr(w[cat.ownKey][it.id], 0))))
+          : true;
+        if(cat.id === "pack" && !owned[it.id]) delete owned[it.id];
+      }
+    });
+    wallet[cat.ownKey] = owned;
+    if(cat.equipKey)
+      wallet[cat.equipKey] = owned[w[cat.equipKey]] ? w[cat.equipKey] : cat.items()[0].id;
+  });
+  best = Math.max(0, Math.round(numOr(data.best, 0)));
+  achDone = {};
+  if(data.achDone) ACHIEVEMENTS.forEach(function(a){ if(data.achDone[a.id]) achDone[a.id] = true; });
+  var st = (data.stats && typeof data.stats === "object") ? data.stats : {};
+  stats = { foods:Math.max(0,numOr(st.foods,0)), golds:Math.max(0,numOr(st.golds,0)),
+            maxCombo:Math.max(1,numOr(st.maxCombo,1)), maxLevel:Math.max(1,numOr(st.maxLevel,1)),
+            kills:Math.max(0,numOr(st.kills,0)), games:Math.max(0,numOr(st.games,0)),
+            bestScore:Math.max(0,numOr(st.bestScore,0)), powers:Math.max(0,numOr(st.powers,0)),
+            maxLen:Math.max(0,numOr(st.maxLen,0)), dailyDone:!!st.dailyDone };
+  if(data.daily && data.daily.date === daily.date) daily.done = !!data.daily.done;
+  else daily.done = false;
+  applyTheme();
+  refreshDailyNote();
+  updateHUD();
+  return true;
+}
+function resetLocalData(){
+  applyAccountData({ coins:150, best:0, achDone:{}, stats:{},
+    daily:{ date:daily.date, done:false } });
+}
+function syncAccountUI(){
+  var bar = $("accountBar"), logged = account.mode === "account" || account.mode === "local";
+  bar.hidden = !logged;
+  bar.classList.toggle("local", account.mode === "local");
+  $("accountStatus").textContent = account.mode === "account"
+    ? "✓ 已登入：" + account.name +
+      (equippedTitle() ? "「" + equippedTitle() + "」" : "") + "（自動保存）"
+    : account.mode === "local"
+    ? "本機模式：" + account.name + "（帳號服務未連上，資料只暫存本頁）" : "";
+  $("idHint").style.display = logged ? "none" : "";
+  $("playerIdInput").disabled = logged;
+  $("pinInput").disabled = logged;
+}
+function accountApi(path, payload, keepalive){
+  return fetch(path, { method:"POST", keepalive:!!keepalive,
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify(payload) }).then(function(res){
+    return res.text().then(function(txt){
+      var json = null;
+      try{ json = txt ? JSON.parse(txt) : null; }catch(e){}
+      return { status:res.status, ok:res.ok, json:json };
+    });
+  });
+}
+/* 登入/註冊。回傳 Promise<boolean>：true 可開局（已登入或降級本機），
+   false 密碼錯誤或驗證失敗、不開局。 */
+function loginAccount(name, pin){
+  if(account.busy) return Promise.resolve(false);
+  account.busy = true;
+  var btn = $("startBtn"), btnText = btn.textContent;
+  btn.disabled = true; btn.textContent = "登入中…";
+  function done(v){ account.busy = false; btn.disabled = false; btn.textContent = btnText; return v; }
+  return accountApi("/api/account", { name:name, pin:pin }).then(function(r){
+    var j = r.json || {};
+    var errText = String(j.error || j.message || "");
+    if(r.status === 401 || r.status === 403 ||
+       (j.ok === false && /pin|password|密碼/i.test(errText))){
+      var field = $("idField"), err = $("idError");
+      field.classList.add("invalid");
+      err.textContent = "密碼錯誤：這個 ID 已綁定其他 4 位數密碼，請再確認";
+      if(state !== "menu") toMenu();
+      showOverlay("menuOverlay");
+      var pinEl = $("pinInput"); pinEl.focus(); pinEl.select();
+      return done(false);
+    }
+    if(!r.ok || !r.json || j.ok === false) throw new Error("api-unavailable");
+    account.mode = "account"; account.name = name; account.pin = pin;
+    account.saveRetry = 0;
+    var data = j.data || (j.account && j.account.data) || null;
+    var isNew = !!(j.isNew || j.newUser || j.created || j.registered);
+    if(data && Object.keys(data).length){
+      applyAccountData(data);
+      toast("✓ 已登入：" + name + "，帳號資料已載入", 2600);
+    } else {
+      /* 新註冊（或後端未回資料）：以目前本機進度作為帳號初始資料保存 */
+      toast(isNew ? "✓ 已註冊並登入：" + name + "，資料長期保存"
+                  : "✓ 已登入：" + name, 2800);
+      scheduleAccountSave(300);
+    }
+    syncAccountUI();
+    return done(true);
+  }).catch(function(){
+    /* API 不存在（artifact 版）/離線：降級本機模式，照常遊玩 */
+    account.mode = "local"; account.name = name; account.pin = pin;
+    syncAccountUI();
+    toast("帳號服務未連上，本機模式：資料不長期保存", 3200);
+    return done(true);
+  });
+}
+function scheduleAccountSave(delay){
+  if(account.mode !== "account") return;
+  clearTimeout(account.saveTimer);
+  account.saveTimer = setTimeout(function(){ saveAccountNow(false); },
+    delay == null ? 1200 : delay);
+}
+function saveAccountNow(keepalive){
+  if(account.mode !== "account") return Promise.resolve(false);
+  clearTimeout(account.saveTimer);
+  var name = account.name, pin = account.pin;
+  return accountApi("/api/account/save",
+      { name:name, pin:pin, data:collectAccountData() }, keepalive)
+    .then(function(r){
+      if(!r.ok || (r.json && r.json.ok === false)) throw new Error("save-failed");
+      account.saveRetry = 0;
+      return true;
+    }).catch(function(){
+      /* 保存失敗不中斷遊戲：提示（節流）並稍後自動重試 */
+      if(account.mode === "account" && account.name === name){
+        var t = Date.now();
+        if(t - account.saveWarnedAt > 30000){
+          account.saveWarnedAt = t;
+          toast("帳號保存失敗，稍後自動重試，遊戲照常", 3000);
+        }
+        account.saveRetry = Math.min(account.saveRetry + 1, 5);
+        scheduleAccountSave(8000 * account.saveRetry);
+      }
+      return false;
+    });
+}
+function logoutAccount(){
+  var was = account.name;
+  var finish = function(){
+    account.mode = "none"; account.name = ""; account.pin = "";
+    account.guestWarned = false; account.saveRetry = 0;
+    clearTimeout(account.saveTimer);
+    $("pinInput").value = "";
+    resetLocalData();
+    syncAccountUI();
+    if(state !== "menu") toMenu(); else { showOverlay("menuOverlay"); updateHUD(); }
+    toast("已登出" + (was ? "：" + was : "") + "，可切換其他帳號", 2800);
+    var idEl = $("playerIdInput"); idEl.focus(); idEl.select();
+  };
+  if(account.mode === "account") saveAccountNow(false).then(finish, finish);
+  else finish();
+}
 
 var settings = { mode:"classic", diff:"normal", sound:true, aiCount:3 };
 var state = "menu";   /* menu | playing | paused | choice | buffer | dying | over */
@@ -1592,19 +1943,22 @@ function earnCoins(n, why){
   wallet.coins += v;
   if(why) toast("🪙 +" + v + " 金幣（" + why + "）");
   updateHUD();
+  scheduleAccountSave();
   return v;
 }
 function checkAchievements(){
+  var unlocked = false;
   ACHIEVEMENTS.forEach(function(a){
     if(achDone[a.id]) return;
     if(a.val() >= a.goal){
-      achDone[a.id] = true;
+      achDone[a.id] = true; unlocked = true;
       wallet.coins += a.reward;
       SFX.coin();
       toast("🏆 成就解鎖「" + a.name + "」🪙 +" + a.reward, 2800);
       updateHUD();
     }
   });
+  if(unlocked) scheduleAccountSave();
 }
 
 /* ---------- 棋盤生成 ---------- */
@@ -1940,11 +2294,48 @@ function selectDaily(){
 }
 function startGame(isDaily){
   pendingDaily = !!isDaily;
-  /* 所有開局路徑（按鈕 / 每日挑戰 / 鍵盤 / 方向鍵）都先驗證玩家 ID */
+  /* 所有開局路徑（按鈕 / 每日挑戰 / 鍵盤 / 方向鍵）都先驗證玩家 ID 與密碼格式 */
   if(!confirmPlayerId()) return;
+  if(account.busy) return;
+  var pin = $("pinInput").value;
+  var loggedIn = (account.mode === "account" || account.mode === "local") &&
+                 account.name === playerId;
+  if(!loggedIn && pin){
+    /* 填了密碼：先登入/註冊，成功（或降級本機）才開局；密碼錯誤不開局 */
+    loginAccount(playerId, pin).then(function(ok){ if(ok) beginGame(isDaily); });
+    return;
+  }
+  if(!loggedIn && !pin && !account.guestWarned){
+    account.guestWarned = true;
+    toast("訪客模式：資料不會長期保存（填密碼可綁定帳號）", 3400);
+  }
+  beginGame(isDaily);
+}
+/* 開局道具包：每種有庫存就自動使用 1 個，效果疊加 */
+function applyStartPacks(){
+  var used = [];
+  PACK_SHOP.forEach(function(pk){
+    if(!(wallet.packs[pk.id] > 0)) return;
+    wallet.packs[pk.id]--;
+    if(!wallet.packs[pk.id]) delete wallet.packs[pk.id];
+    if(pk.fx.shield) G.shieldCharges = Math.min(MAX_SHIELD, G.shieldCharges + pk.fx.shield);
+    if(pk.fx.life) G.lives = Math.min(G.mods.lifeCap, G.lives + pk.fx.life);
+    if(pk.fx.magnetSec) G.magnetUntil = Math.max(G.magnetUntil, now() + pk.fx.magnetSec*1000);
+    if(pk.fx.doubleSec) G.doubleUntil = Math.max(G.doubleUntil, now() + pk.fx.doubleSec*1000);
+    used.push(pk.icon + pk.name);
+  });
+  if(used.length){
+    toast("🎒 開局道具包：" + used.join("、") + " 已使用", 3000);
+    updateHUD();
+    scheduleAccountSave(300);
+  }
+}
+function beginGame(isDaily){
+  pendingDaily = !!isDaily;
   audio(); SFX.click();
   closePanel();
   newGame(!!isDaily);
+  applyStartPacks();
   /* 開局 2 秒無敵緩衝（同重生）：迷宮牆離出生點近，先給玩家反應轉向的時間 */
   G.invulnUntil = now() + 2000;
   state = "playing"; acc = 0; particles = []; floaters = []; shake = 0; boosting = false;
@@ -1983,7 +2374,8 @@ function pauseGame(){
     .map(function(f){ return f.name; });
   var ownedEvo = EVOLUTION_POOL.filter(function(e){ return G.evolutions[e.id]; })
     .map(function(e){ return e.name; });
-  $("pauseInfo").textContent = "玩家 " + playerId + " · 分數 " + fmtNum(G.score) + " · 等級 " + G.level +
+  $("pauseInfo").textContent = "玩家 " + playerId +
+    (equippedTitle() ? "「" + equippedTitle() + "」" : "") + " · 分數 " + fmtNum(G.score) + " · 等級 " + G.level +
     " · 生命 " + G.lives + " · " + modeLabel() +
     (G.aiCount ? "（對手 ×" + G.aiCount + "）" : "") + " / " + diffLabel() +
     (ownedFusion.length ? " · 🧬融合：" + ownedFusion.join("、") : "") +
@@ -2076,6 +2468,7 @@ function gameOver(){
   }
   $("overScore").textContent = fmtNum(G.score);
   $("overPlayer").innerHTML = "玩家 ID：<b>" + escapeHtml(playerId) + "</b>" +
+    (equippedTitle() ? "「" + escapeHtml(equippedTitle()) + "」" : "") +
     (G.aiCount ? " · AI 對戰 對手 ×" + G.aiCount : "") + " · 已登錄排行榜";
   $("overRank").textContent = catLabel(cat) + "榜 " +
     (myRank > 0 && myRank <= 10 ? "第 " + myRank + " 名" : "未進前十名");
@@ -2094,6 +2487,7 @@ function gameOver(){
   refreshDailyNote();
   checkAchievements();
   updateHUD();
+  scheduleAccountSave(300);
 }
 function refreshDailyNote(){
   $("dailySummary").textContent = daily.done ? "今日已完成 ✓" : "目標 " + daily.target + " 分";
@@ -2154,10 +2548,9 @@ function tickMs(){
   if(t < G.mountainUntil) ms /= 0.8; /* 不動如山融合：護盾擋撞後 3 秒速度再降 20%（只影響玩家） */
   if(t < G.dodgeSlowUntil) ms /= 0.8; /* 疾風步融合：閃避成功後 3 秒減速 20% */
   if(t < G.slowUntil) ms *= 1.75;
-  /* 烏龜卡（速度掌控）最後套用在「最終間隔」上：第 1 張速度 -30%
-     （間隔 ×1/0.70）、第 2 張 -41%、第 3 張 -49%、上限 -60%。
-     等級加速（上限 +200%）先算完才乘減速，高等也完整生效、不被稀釋；
-     舊版 -25%/-34% 在高等被等級速度蓋過體感不明顯，故同時加強幅度。 */
+  /* 烏龜卡（速度掌控）最後套用在「最終間隔」上：第 1 張速度 -25%
+     （間隔 ×1/0.75）、第 2 張 -34%、之後遞減、上限 -50%。
+     等級加速（上限 +200%）先算完才乘減速，高等也完整生效、不被稀釋。 */
   ms /= G.mods.calmMult;
   return ms;
 }
@@ -2540,7 +2933,7 @@ function skillMaxed(id){
      被撞掉後卡片回來、選了直接補滿。 */
   if(id === "shield") return lv >= MAX_SHIELD && G.shieldCharges >= MAX_SHIELD;
   if(id === "double") return lv >= 4;
-  if(id === "calm") return G.mods.calmMult <= 0.41; /* -60% 封頂 */
+  if(id === "calm") return G.mods.calmMult <= 0.51; /* -50% 封頂 */
   if(id === "feather") return lv >= 3;
   if(id === "luck") return lv >= 4;
   if(id === "honey") return lv >= 3;
@@ -2580,7 +2973,7 @@ function skillDesc(s){
       (m.doubleTime/1000) + " → " + (m.doubleTime/1000 + 2) +
       " 秒，立刻啟動（已啟動只延長）。總倍率上限 ×" + MAX_SCORE_MULT + "。";
     case "calm": {
-      var next = Math.max(0.40, m.calmMult * (lv === 0 ? 0.70 : 0.85));
+      var next = Math.max(0.50, m.calmMult * (lv === 0 ? 0.75 : 0.88));
       var msNow = calmIntervalMs(), msNext = msNow * m.calmMult / next;
       return "最終速度永久 -" + Math.round((1 - m.calmMult) * 100) + "% → -" +
         Math.round((1 - next) * 100) + "%（作用在最終間隔，高等也完整生效；目前每格約 " +
@@ -2738,7 +3131,7 @@ function pickSkill(id){
       G.doubleUntil = Math.max(now() + G.mods.doubleTime, G.doubleUntil + 2000);
       toast("✖️ 雙倍分 Lv." + lv + "：固定 ×" + G.mods.doubleMult + " · 時長 " +
         (G.mods.doubleTime/1000) + " 秒，立刻啟動"); break;
-    case "calm": G.mods.calmMult = Math.max(0.40, G.mods.calmMult * (lv === 1 ? 0.70 : 0.85));
+    case "calm": G.mods.calmMult = Math.max(0.50, G.mods.calmMult * (lv === 1 ? 0.75 : 0.88));
       toast("🐢 速度掌控 Lv." + lv + "：最終速度永久 -" +
         Math.round((1 - G.mods.calmMult) * 100) + "%，目前約 " +
         Math.round(calmIntervalMs()) + "ms/格（高等也完整生效）"); break;
@@ -3533,6 +3926,17 @@ function step(){
       vx:-G.dir.x*.8+(Math.random()-.5), vy:-G.dir.y*.8+(Math.random()-.5),
       life:.7, decay:.05, color:"#22d3ee", r:2 });
   }
+  /* 裝備拖尾：蛇尾持續冒出對應顏色粒子 */
+  var trailDef = shopItem("trail", wallet.trail);
+  if(trailDef.id !== "none" && Math.random() < .85){
+    var tt = G.snake[G.snake.length-1];
+    particles.push({ x:tt.x+.5+(Math.random()-.5)*.5, y:tt.y+.5+(Math.random()-.5)*.5,
+      vx:-G.dir.x*.5+(Math.random()-.5)*.7,
+      vy:-G.dir.y*.5+(Math.random()-.5)*.7 - (trailDef.id === "bubble" ? .45 : 0),
+      life:.85, decay:.038,
+      color: trailDef.color || ("hsl(" + ((now()*0.12) % 360) + ",95%,65%)"),
+      r: 2.6 });
+  }
 }
 
 function timers(){
@@ -3650,6 +4054,120 @@ function roundRect(x,y,w,h,r){
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r);
   ctx.closePath();
 }
+/* 蛇頭造型：在蛇頭局部座標（+x 前方、-y 上方）繪製，c 為 canvas context */
+function drawHeadStyle(c, hx, hy, cell, dir, style, t){
+  if(!style || style === "none") return;
+  c.save();
+  c.translate(hx, hy);
+  c.rotate(Math.atan2(dir.y, dir.x));
+  var u = cell;
+  if(style === "bow"){
+    c.fillStyle = "#f472b6"; c.shadowColor = "#f472b6"; c.shadowBlur = 8;
+    [-1,1].forEach(function(sd){
+      c.beginPath(); c.ellipse(-.08*u, (-.42 + .14*sd)*u, .2*u, .13*u, .6*sd, 0, Math.PI*2); c.fill();
+    });
+    c.fillStyle = "#fbcfe8";
+    c.beginPath(); c.arc(-.08*u, -.42*u, .1*u, 0, Math.PI*2); c.fill();
+  } else if(style === "cap"){
+    c.fillStyle = "#2563eb"; c.shadowColor = "#38bdf8"; c.shadowBlur = 8;
+    c.beginPath(); c.arc(0, -.18*u, .42*u, Math.PI, 0); c.closePath(); c.fill();
+    c.fillStyle = "#1d4ed8";
+    c.beginPath(); c.ellipse(.42*u, -.18*u, .3*u, .09*u, 0, 0, Math.PI*2); c.fill();
+  } else if(style === "catears"){
+    [-1,1].forEach(function(sd){
+      c.fillStyle = "#f9a8d4"; c.shadowColor = "#f472b6"; c.shadowBlur = 8;
+      c.beginPath();
+      c.moveTo((-.3)*u, (-.28 + .3*sd)*u); c.lineTo((-.52)*u, (-.62 + .34*sd)*u);
+      c.lineTo((-.02)*u, (-.44 + .3*sd)*u); c.closePath(); c.fill();
+      c.fillStyle = "#fdf2f8";
+      c.beginPath();
+      c.moveTo((-.28)*u, (-.34 + .3*sd)*u); c.lineTo((-.42)*u, (-.54 + .33*sd)*u);
+      c.lineTo((-.12)*u, (-.42 + .3*sd)*u); c.closePath(); c.fill();
+    });
+  } else if(style === "demon" || style === "dragonhorn"){
+    var col = style === "demon" ? "#dc2626" : "#d4a017";
+    c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10;
+    [-1,1].forEach(function(sd){
+      c.beginPath();
+      c.moveTo((-.05)*u, (-.3 + .26*sd)*u);
+      c.quadraticCurveTo((-.5)*u, (-.55 + .34*sd)*u, (-.62)*u, (-.3 + .42*sd)*u);
+      c.quadraticCurveTo((-.34)*u, (-.3 + .3*sd)*u, (-.28)*u, (-.12 + .24*sd)*u);
+      c.closePath(); c.fill();
+    });
+  } else if(style === "crown" || style === "kingcrown"){
+    var big = style === "kingcrown", w = (big ? .52 : .4)*u, h = (big ? .44 : .34)*u, y0 = -.34*u;
+    c.fillStyle = "#fbbf24"; c.shadowColor = "#f59e0b"; c.shadowBlur = 12;
+    c.beginPath();
+    c.moveTo(-w/2, y0); c.lineTo(-w/2, y0-h*.55); c.lineTo(-w/4, y0-h*.25);
+    c.lineTo(0, y0-h); c.lineTo(w/4, y0-h*.25); c.lineTo(w/2, y0-h*.55); c.lineTo(w/2, y0);
+    c.closePath(); c.fill();
+    if(big){
+      ["#ef4444","#38bdf8","#a78bfa"].forEach(function(gc, gi){
+        c.fillStyle = gc;
+        c.beginPath(); c.arc((gi-1)*w*.28, y0-h*.18, .07*u, 0, Math.PI*2); c.fill();
+      });
+    }
+  } else if(style === "antenna"){
+    c.strokeStyle = "#94a3b8"; c.lineWidth = Math.max(2, .07*u); c.lineCap = "round";
+    c.beginPath(); c.moveTo(-.1*u, -.38*u);
+    c.quadraticCurveTo(-.16*u, -.66*u, -.3*u, -.78*u); c.stroke();
+    c.fillStyle = "#22d3ee"; c.shadowColor = "#22d3ee";
+    c.shadowBlur = 12 + 6*Math.sin(t/180);
+    c.beginPath(); c.arc(-.3*u, -.8*u, .13*u, 0, Math.PI*2); c.fill();
+  } else if(style === "halo"){
+    c.strokeStyle = "#fde68a"; c.lineWidth = Math.max(2.4, .09*u);
+    c.shadowColor = "#fbbf24"; c.shadowBlur = 14;
+    c.beginPath();
+    c.ellipse(0, (-.72 + .05*Math.sin(t/300))*u, .34*u, .11*u, 0, 0, Math.PI*2);
+    c.stroke();
+  }
+  c.restore();
+}
+/* 皮膚特效裝飾：星點/火焰/龍鱗/鉚釘/糖果點/氣泡/花瓣 */
+function drawSkinFx(x, y, cell, fx, t, i, c){
+  if(!fx || fx === "rainbow") return;
+  c = c || ctx;
+  c.save();
+  if(fx === "star" || fx === "galaxy" || fx === "sparkle"){
+    var tw = .5 + .5*Math.sin(t/200 + i*1.7);
+    c.globalAlpha = .35 + .6*tw;
+    c.fillStyle = fx === "galaxy" ? "#e9d5ff" : "#ffffff";
+    c.shadowColor = c.fillStyle; c.shadowBlur = 7;
+    var r = cell*(fx === "sparkle" ? .07 : .1)*(0.7 + .5*tw);
+    c.beginPath();
+    c.moveTo(x, y-r*1.8); c.lineTo(x+r*.5, y-r*.5); c.lineTo(x+r*1.8, y);
+    c.lineTo(x+r*.5, y+r*.5); c.lineTo(x, y+r*1.8); c.lineTo(x-r*.5, y+r*.5);
+    c.lineTo(x-r*1.8, y); c.lineTo(x-r*.5, y-r*.5);
+    c.closePath(); c.fill();
+  } else if(fx === "flame"){
+    var fl = .7 + .3*Math.sin(t/90 + i*2.3);
+    c.globalAlpha = .55;
+    c.fillStyle = i % 2 ? "#f97316" : "#facc15";
+    c.shadowColor = "#f97316"; c.shadowBlur = 10;
+    c.beginPath();
+    c.ellipse(x, y-cell*.3*fl, cell*.13, cell*.24*fl, 0, 0, Math.PI*2); c.fill();
+  } else if(fx === "dragon"){
+    c.globalAlpha = .5; c.strokeStyle = "#fde68a"; c.lineWidth = Math.max(1.4, cell*.05);
+    c.beginPath(); c.arc(x, y, cell*.3, Math.PI*.15, Math.PI*.85); c.stroke();
+    c.beginPath(); c.arc(x, y-cell*.12, cell*.3, Math.PI*.15, Math.PI*.85); c.stroke();
+  } else if(fx === "robot"){
+    c.globalAlpha = .8; c.fillStyle = "#e2e8f0";
+    c.beginPath(); c.arc(x, y, cell*.09, 0, Math.PI*2); c.fill();
+    c.strokeStyle = "#334155"; c.lineWidth = Math.max(1.2, cell*.04);
+    c.beginPath(); c.moveTo(x-cell*.07, y); c.lineTo(x+cell*.07, y); c.stroke();
+  } else if(fx === "candy"){
+    c.globalAlpha = .85; c.fillStyle = "#ffffff";
+    c.beginPath(); c.arc(x, y, cell*.13, 0, Math.PI*2); c.fill();
+  } else if(fx === "bubble" || fx === "petal"){
+    c.globalAlpha = .55;
+    c.fillStyle = fx === "bubble" ? "#bae6fd" : "#fbcfe8";
+    c.beginPath();
+    c.ellipse(x, y-cell*.18, cell*.11, cell*(fx === "bubble" ? .11 : .07),
+      fx === "petal" ? .7 : 0, 0, Math.PI*2);
+    c.fill();
+  }
+  c.restore();
+}
 function drawSnakeBody(segs, prev, stops, alpha, t, opts){
   opts = opts || {};
   var cell = view.cell, n = segs.length;
@@ -3686,6 +4204,12 @@ function drawSnakeBody(segs, prev, stops, alpha, t, opts){
     ctx.lineTo((b.x+.5)*cell, (b.y+.5)*cell);
     ctx.stroke();
   }
+  if(opts.fx){
+    for(var fi=1; fi<n; fi+=2){
+      var fp = lerpSeg(segs, prev, fi, alpha);
+      drawSkinFx((fp.x+.5)*cell, (fp.y+.5)*cell, cell, opts.fx, t, fi);
+    }
+  }
   ctx.globalAlpha = opts.alpha != null ? opts.alpha : 1;
   var hp = lerpSeg(segs, prev, 0, alpha);
   var hx = (hp.x+.5)*cell, hy = (hp.y+.5)*cell;
@@ -3715,6 +4239,7 @@ function drawSnakeBody(segs, prev, stops, alpha, t, opts){
       ctx.arc(ex + d.x*cell*.05, ey + d.y*cell*.05, cell*.075, 0, Math.PI*2); ctx.fill();
     }
   });
+  drawHeadStyle(ctx, hx, hy, cell, d, opts.headStyle, t);
   if(opts.name){
     ctx.font = "700 " + Math.max(10, cell*.5) + "px 'Noto Sans TC', sans-serif";
     ctx.textAlign = "center";
@@ -3825,7 +4350,8 @@ function draw(alpha, t){
   var pAlpha = dying ? Math.max(.12, 1 - (t - deathStamp) / 950)
              : ghost ? .45 : (blink ? .45 : 1);
   var headPos = drawSnakeBody(G.snake, G.prev, skinDef(wallet.skin).stops, alpha, t,
-    { dir:G.dir, alpha:pAlpha, name:playerId || null, dead:dying });
+    { dir:G.dir, alpha:pAlpha, name:playerId || null, dead:dying,
+      fx:skinDef(wallet.skin).fx, headStyle:wallet.head });
   var hx = headPos.hx, hy = headPos.hy;
   if(G.shieldCharges > 0){
     ctx.save();
@@ -4053,8 +4579,28 @@ function fruitGlow(cx, cy, cell, rgba){
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(cx,cy,cell,0,Math.PI*2); ctx.fill();
 }
+function drawFruitPackFx(f, cell, t){
+  var pack = shopItem("fruit", wallet.fruitPack);
+  if(!pack.color) return;
+  var cx=(f.x+.5)*cell, cy=(f.y+.5)*cell;
+  var col = pack.color === "rainbow"
+    ? "hsl(" + ((t*0.1 + f.x*20) % 360) + ",95%,65%)" : pack.color;
+  ctx.save();
+  ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.shadowColor = col; ctx.shadowBlur = 10;
+  ctx.globalAlpha = .75 + .25*Math.sin(t/220 + f.x);
+  ctx.beginPath(); ctx.arc(cx, cy, cell*.52, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle = col;
+  for(var i=0;i<3;i++){
+    var a = t/420 + i*Math.PI*2/3;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a)*cell*.52, cy + Math.sin(a)*cell*.52, 2.2, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 function drawFruit(f, cell, t){
-  if(f.kind === "apple"){ drawApple(f, cell, t, false); return; }
+  if(f.kind === "apple"){ drawApple(f, cell, t, false); drawFruitPackFx(f, cell, t); return; }
   if(f.kind === "berry") drawBerry(f, cell, t);
   else if(f.kind === "chili") drawChili(f, cell, t);
   else if(f.kind === "cherry") drawCherry(f, cell, t);
@@ -4064,6 +4610,7 @@ function drawFruit(f, cell, t){
   else if(f.kind === "watermelon") drawWatermelon(f, cell, t);
   else if(f.kind === "star") drawStarFruit(f, cell, t);
   else if(f.kind === "mushroom") drawMushroom(f, cell, t);
+  drawFruitPackFx(f, cell, t);
   /* 限時果實倒數圈，快消失時閃爍 */
   if(f.until){
     var cx=(f.x+.5)*cell, cy=(f.y+.5)*cell;
@@ -4406,6 +4953,7 @@ function openPanel(name){
   $("modalBack").hidden = false;
 }
 function closePanel(){
+  stopShopPreview();
   $("modalBack").hidden = true;
   panelWasPaused = false;
 }
@@ -4471,68 +5019,216 @@ function renderRank(){
     });
   });
 }
+
+/* ---------- 商店（分類頁籤＋稀有度＋即時預覽） ---------- */
+var shopTab = "skin", shopPreviewSel = null, shopRaf = null;
+function stopShopPreview(){
+  if(shopRaf){ cancelAnimationFrame(shopRaf); shopRaf = null; }
+}
+function previewCombo(){
+  /* 以目前裝備為底，預覽選中的商品覆蓋對應分類 */
+  var combo = { skin:wallet.skin, theme:wallet.theme, head:wallet.head,
+                trail:wallet.trail, fruit:wallet.fruitPack, title:wallet.title, pack:null };
+  if(shopPreviewSel){
+    if(shopPreviewSel.cat === "pack") combo.pack = shopPreviewSel.id;
+    else combo[shopPreviewSel.cat] = shopPreviewSel.id;
+  }
+  return combo;
+}
+function drawShopPreview(t){
+  var cv = document.getElementById("shopPreviewCanvas");
+  if(!cv || $("modalBack").hidden){ stopShopPreview(); return; }
+  var w = cv.clientWidth || 520, h = cv.clientHeight || 76;
+  if(cv.width !== w*2){ cv.width = w*2; cv.height = h*2; }
+  var c = cv.getContext("2d");
+  c.setTransform(2,0,0,2,0,0);
+  var combo = previewCombo();
+  var theme = themeDef(combo.theme), skin = skinDef(combo.skin);
+  var g = c.createLinearGradient(0,0,w,h);
+  g.addColorStop(0, theme.bg0); g.addColorStop(1, theme.bg1);
+  c.fillStyle = g; c.fillRect(0,0,w,h);
+  c.strokeStyle = theme.grid; c.lineWidth = 1;
+  c.beginPath();
+  for(var gx=24; gx<w; gx+=24){ c.moveTo(gx,0); c.lineTo(gx,h); }
+  for(var gy=24; gy<h; gy+=24){ c.moveTo(0,gy); c.lineTo(w,gy); }
+  c.stroke();
+  var cell = 26, n = 13, x1 = w - 64, x0 = 54, cy = h/2 + 6;
+  /* 拖尾粒子（預覽） */
+  var trail = shopItem("trail", combo.trail);
+  if(trail.id !== "none"){
+    for(var pi=0; pi<16; pi++){
+      var px = x0 - 8 - ((pi*17 + t*.05) % 46);
+      var py = cy + Math.sin(pi*2.1 + t/300)*13;
+      c.save();
+      c.globalAlpha = .25 + .55*(1 - (x0-px)/54);
+      c.fillStyle = trail.color || ("hsl(" + ((t*.12 + pi*24) % 360) + ",95%,65%)");
+      c.shadowColor = c.fillStyle; c.shadowBlur = 8;
+      c.beginPath(); c.arc(px, py, 3, 0, Math.PI*2); c.fill();
+      c.restore();
+    }
+  }
+  /* 波浪蛇身 */
+  var pts = [];
+  for(var i=0;i<n;i++){
+    var f = i/(n-1);
+    pts.push({ x:x0 + (x1-x0)*f, y:cy + Math.sin(f*5.2 - t/260)*11 });
+  }
+  c.lineCap = "round"; c.lineJoin = "round";
+  for(var si=n-1; si>=1; si--){
+    c.strokeStyle = stopsColor(skin.stops, si, n, t);
+    c.lineWidth = cell*.78*(1 - si/n*.38);
+    c.beginPath(); c.moveTo(pts[si].x, pts[si].y); c.lineTo(pts[si-1].x, pts[si-1].y); c.stroke();
+    if(skin.fx && si % 2 === 0) drawSkinFx(pts[si].x, pts[si].y, cell, skin.fx, t, si, c);
+  }
+  var hp = pts[0] && pts[n-1];
+  var head = pts[n-1], headDir = { x:1, y:0 };
+  c.save();
+  c.shadowColor = stopsColor(skin.stops, 0, n, t); c.shadowBlur = 16;
+  c.fillStyle = stopsColor(skin.stops, 0, n, t);
+  c.beginPath(); c.arc(head.x, head.y, cell*.46, 0, Math.PI*2); c.fill();
+  c.restore();
+  [-1,1].forEach(function(sd){
+    c.fillStyle = "#fff";
+    c.beginPath(); c.arc(head.x + cell*.16, head.y + sd*cell*.2, cell*.145, 0, Math.PI*2); c.fill();
+    c.fillStyle = "#0b1020";
+    c.beginPath(); c.arc(head.x + cell*.21, head.y + sd*cell*.2, cell*.075, 0, Math.PI*2); c.fill();
+  });
+  drawHeadStyle(c, head.x, head.y, cell, headDir, combo.head, t);
+  /* 果實包預覽果實 */
+  var pack = shopItem("fruit", combo.fruit);
+  [[26,20],[w-26,20]].forEach(function(pos){
+    c.save();
+    c.fillStyle = "#fb4d6d"; c.shadowColor = "#fb4d6d"; c.shadowBlur = 10;
+    c.beginPath(); c.arc(pos[0], pos[1], 9, 0, Math.PI*2); c.fill();
+    c.shadowBlur = 0; c.fillStyle = "#34d399";
+    c.beginPath(); c.ellipse(pos[0]+4, pos[1]-10, 6, 3, -.6, 0, Math.PI*2); c.fill();
+    if(pack.color){
+      var col = pack.color === "rainbow" ? "hsl(" + ((t*.1) % 360) + ",95%,65%)" : pack.color;
+      c.strokeStyle = col; c.lineWidth = 2; c.shadowColor = col; c.shadowBlur = 9;
+      c.beginPath(); c.arc(pos[0], pos[1], 14, 0, Math.PI*2); c.stroke();
+    }
+    c.restore();
+  });
+  /* 頭銜 / 道具包標示 */
+  var title = shopItem("title", combo.title);
+  c.font = "900 13px 'Noto Sans TC', sans-serif"; c.textAlign = "left";
+  if(title.id !== "none"){
+    c.fillStyle = RARITY[title.rarity].color;
+    c.shadowColor = "#000"; c.shadowBlur = 5;
+    c.fillText("「" + title.name + "」", 46, 20);
+  }
+  if(combo.pack){
+    var pk = shopItem("pack", combo.pack);
+    c.fillStyle = "#fde68a"; c.shadowColor = "#000"; c.shadowBlur = 5;
+    c.fillText(pk.icon + " " + pk.name + "（開局自動使用）", 46, h - 8);
+  }
+  shopRaf = requestAnimationFrame(drawShopPreview);
+}
+function shopSwatch(catId, it){
+  if(catId === "skin") return "<div class='sw' style='" + swatchStyle(it.stops) + "'></div>";
+  if(catId === "theme") return "<div class='sw' style='background:linear-gradient(90deg," +
+    it.frame.join(",") + ")'></div>";
+  return "<div class='icon-sw'>" + it.icon + "</div>";
+}
+function renderShop(body){
+  stopShopPreview();
+  var total = SHOP_CATS.reduce(function(a, c){ return a + c.items().length; }, 0);
+  $("modalTitle").textContent = "🛒 商店";
+  $("modalSub").textContent = "共 " + total + " 件商品：皮膚/主題/蛇頭/拖尾/果實包/道具包/頭銜。" +
+    "點商品即時預覽，購買後自動裝備；高階商品需長期累積金幣。";
+  var cat = shopCat(shopTab);
+  if(!shopPreviewSel || shopPreviewSel.cat !== shopTab)
+    shopPreviewSel = { cat:shopTab, id: cat.equipKey ? wallet[cat.equipKey] : cat.items()[0].id };
+  var pvItem = shopItem(shopPreviewSel.cat, shopPreviewSel.id);
+  var pvRar = RARITY[pvItem.rarity];
+  var html = "<div class='shop-preview'><canvas id='shopPreviewCanvas'></canvas>" +
+    "<div class='pv-label'>預覽 <b>" + pvItem.name + "</b>" +
+    "<span class='rarity-tag' style='color:" + pvRar.color + "'>" + pvRar.name + "</span>" +
+    "<span>" + pvItem.desc + "</span></div></div>";
+  html += "<div class='shop-tabs'>" + SHOP_CATS.map(function(c){
+    return "<button data-shop-tab='" + c.id + "'" +
+      (c.id === shopTab ? " class='active'" : "") + ">" + c.label + "</button>";
+  }).join("") + "</div>";
+  html += "<div class='shop-grid'>";
+  cat.items().forEach(function(it){
+    var rar = RARITY[it.rarity];
+    var isPack = cat.id === "pack";
+    var count = isPack ? (wallet.packs[it.id] || 0) : 0;
+    var owned = isPack ? count > 0 : !!wallet[cat.ownKey][it.id];
+    var eq = cat.equipKey && wallet[cat.equipKey] === it.id;
+    var cant = wallet.coins < it.price && (isPack || !owned);
+    var btn;
+    if(eq) btn = "<button class='owned' disabled>裝備中 ✓</button>";
+    else if(owned && !isPack) btn = "<button class='owned' data-shop-use='" + it.id + "'>使用</button>";
+    else if(cant) btn = "<button disabled>" + COIN_SVG + " " + fmtNum(it.price) +
+      "<span class='short'>還差 " + fmtNum(it.price - wallet.coins) + " 金幣</span></button>";
+    else btn = "<button data-shop-buy='" + it.id + "'>" + COIN_SVG + " " + fmtNum(it.price) +
+      (isPack ? " 購買" : " 購買並裝備") + "</button>";
+    html += "<div class='shop-item r-" + it.rarity + (eq ? " equipped" : "") +
+      (cant ? " cant" : "") +
+      (shopPreviewSel.id === it.id ? " previewing" : "") +
+      "' data-shop-card='" + it.id + "'>" +
+      shopSwatch(cat.id, it) +
+      "<div class='nm-row'><span class='nm'>" + it.name + "</span>" +
+      "<span class='rarity-tag' style='color:" + rar.color + "'>" + rar.name + "</span>" +
+      (eq ? "<span class='own-tag'>裝備中</span>"
+          : owned ? "<span class='own-tag'>" + (isPack ? "持有 ×" + count : "已擁有") + "</span>" : "") +
+      "</div><div class='ds'>" + it.desc + "</div>" + btn + "</div>";
+  });
+  html += "</div>";
+  body.innerHTML = html;
+  body.querySelectorAll("[data-shop-tab]").forEach(function(b){
+    b.addEventListener("click", function(){
+      shopTab = b.getAttribute("data-shop-tab");
+      shopPreviewSel = null;
+      SFX.click(); renderPanel("shop");
+    });
+  });
+  body.querySelectorAll("[data-shop-card]").forEach(function(card){
+    card.addEventListener("click", function(e){
+      if(e.target.closest("button")) return;
+      shopPreviewSel = { cat:shopTab, id:card.getAttribute("data-shop-card") };
+      renderPanel("shop");
+    });
+  });
+  body.querySelectorAll("[data-shop-buy]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var it = shopItem(shopTab, b.getAttribute("data-shop-buy"));
+      if(wallet.coins < it.price) return;
+      wallet.coins -= it.price;
+      if(shopTab === "pack"){
+        wallet.packs[it.id] = (wallet.packs[it.id] || 0) + 1;
+        toast("已購買「" + it.name + "」×1（持有 " + wallet.packs[it.id] + "，開局自動使用）");
+      } else {
+        wallet[cat.ownKey][it.id] = true;
+        wallet[cat.equipKey] = it.id;
+        toast("已購買並裝備「" + it.name + "」");
+      }
+      shopPreviewSel = { cat:shopTab, id:it.id };
+      SFX.buy();
+      if(shopTab === "theme") applyTheme();
+      if(shopTab === "title") syncAccountUI();
+      renderPanel("shop"); updateHUD(); checkAchievements(); scheduleAccountSave();
+    });
+  });
+  body.querySelectorAll("[data-shop-use]").forEach(function(b){
+    b.addEventListener("click", function(){
+      wallet[cat.equipKey] = b.getAttribute("data-shop-use");
+      shopPreviewSel = { cat:shopTab, id:wallet[cat.equipKey] };
+      SFX.click();
+      if(shopTab === "theme") applyTheme();
+      if(shopTab === "title") syncAccountUI();
+      renderPanel("shop"); scheduleAccountSave();
+    });
+  });
+  shopRaf = requestAnimationFrame(drawShopPreview);
+}
 function renderPanel(name){
+  if(name !== "shop") stopShopPreview();
   $("modalWallet").innerHTML = COIN_SVG + " " + fmtNum(wallet.coins);
   var body = $("modalBody");
   if(name === "shop"){
-    $("modalTitle").textContent = "🛒 商店";
-    $("modalSub").textContent = "賺金幣買皮膚與棋盤主題，購買後點「使用」換上。";
-    var html = "<h4>蛇身皮膚</h4><div class='shop-grid'>";
-    SKIN_SHOP.forEach(function(s){
-      var owned = !!wallet.skins[s.id], eq = wallet.skin === s.id;
-      html += "<div class='shop-item" + (eq ? " equipped" : "") + "'>" +
-        "<div class='sw' style='" + swatchStyle(s.stops) + "'></div>" +
-        "<div class='nm'>" + s.name + "</div><div class='ds'>" + s.desc + "</div>" +
-        (eq ? "<button class='owned' disabled>使用中 ✓</button>"
-          : owned ? "<button class='owned' data-use-skin='" + s.id + "'>使用</button>"
-          : "<button data-buy-skin='" + s.id + "'" + (wallet.coins < s.price ? " disabled" : "") +
-            ">" + COIN_SVG + " " + s.price + " 購買</button>") +
-        "</div>";
-    });
-    html += "</div><h4>棋盤主題</h4><div class='shop-grid'>";
-    THEME_SHOP.forEach(function(s){
-      var owned = !!wallet.themes[s.id], eq = wallet.theme === s.id;
-      html += "<div class='shop-item" + (eq ? " equipped" : "") + "'>" +
-        "<div class='sw' style='background:linear-gradient(90deg," + s.frame.join(",") + ")'></div>" +
-        "<div class='nm'>" + s.name + "</div><div class='ds'>" + s.desc + "</div>" +
-        (eq ? "<button class='owned' disabled>使用中 ✓</button>"
-          : owned ? "<button class='owned' data-use-theme='" + s.id + "'>使用</button>"
-          : "<button data-buy-theme='" + s.id + "'" + (wallet.coins < s.price ? " disabled" : "") +
-            ">" + COIN_SVG + " " + s.price + " 購買</button>") +
-        "</div>";
-    });
-    html += "</div>";
-    body.innerHTML = html;
-    body.querySelectorAll("[data-buy-skin]").forEach(function(b){
-      b.addEventListener("click", function(){
-        var s = skinDef(b.getAttribute("data-buy-skin"));
-        if(wallet.coins < s.price) return;
-        wallet.coins -= s.price; wallet.skins[s.id] = true; wallet.skin = s.id;
-        SFX.buy(); toast("已購買並換上皮膚「" + s.name + "」");
-        renderPanel("shop"); updateHUD(); checkAchievements();
-      });
-    });
-    body.querySelectorAll("[data-use-skin]").forEach(function(b){
-      b.addEventListener("click", function(){
-        wallet.skin = b.getAttribute("data-use-skin");
-        SFX.click(); renderPanel("shop");
-      });
-    });
-    body.querySelectorAll("[data-buy-theme]").forEach(function(b){
-      b.addEventListener("click", function(){
-        var s = themeDef(b.getAttribute("data-buy-theme"));
-        if(wallet.coins < s.price) return;
-        wallet.coins -= s.price; wallet.themes[s.id] = true; wallet.theme = s.id;
-        applyTheme(); SFX.buy(); toast("已購買並換上主題「" + s.name + "」");
-        renderPanel("shop"); updateHUD();
-      });
-    });
-    body.querySelectorAll("[data-use-theme]").forEach(function(b){
-      b.addEventListener("click", function(){
-        wallet.theme = b.getAttribute("data-use-theme");
-        applyTheme(); SFX.click(); renderPanel("shop");
-      });
-    });
+    renderShop(body);
   } else if(name === "ach"){
     $("modalTitle").textContent = "🏆 成就";
     var done = Object.keys(achDone).length;
@@ -4651,6 +5347,16 @@ $("playerIdInput").addEventListener("input", function(){
   $("idField").classList.remove("invalid");
   $("idError").textContent = "";
 });
+$("pinInput").addEventListener("input", function(){
+  this.value = this.value.replace(/\D/g, "").slice(0, 4);
+  $("idField").classList.remove("invalid");
+  $("idError").textContent = "";
+});
+$("logoutBtn").addEventListener("click", function(){ SFX.click(); logoutAccount(); });
+window.addEventListener("pagehide", function(){ saveAccountNow(true); });
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "hidden") saveAccountNow(true);
+});
 $("startBtn").addEventListener("click", function(){ startGame(pendingDaily); });
 $("againBtn").addEventListener("click", function(){ startGame(G && G.daily); });
 $("resumeBtn").addEventListener("click", function(){ SFX.click(); resumeGame(); });
@@ -4734,6 +5440,7 @@ state = "menu";
 showOverlay("menuOverlay");
 refreshDailyNote();
 updateDailySelection();
+syncAccountUI();
 updateHUD();
 /* 視窗變寬/變窄、Orbitron 字體載入完成後，重新量測 HUD 數字避免超格 */
 window.addEventListener("resize", refitHud);
