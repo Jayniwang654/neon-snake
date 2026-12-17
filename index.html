@@ -161,6 +161,17 @@
   /* 用 auto margin 置中：內容塞得下時置中，塞不下時從頂部捲動，標題不被裁切 */
   .overlay > :first-child{ margin-top:auto; }
   .overlay > :last-child{ margin-bottom:auto; }
+  /* 主選單造型預覽蛇：固定高度（依視窗高縮放、永遠不被壓到 0），
+     標題上方一定看得到目前裝備的蛇。所有子元素 flex:none 不互相擠壓，
+     極矮螢幕塞不下時整個選單在卡片內捲動，下方文字完整可達不裁切 */
+  #menuOverlay{ justify-content:safe center; gap:8px; padding:12px 16px;
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  #menuOverlay > :first-child{ margin-top:0; }
+  #menuOverlay > :last-child{ margin-bottom:0; }
+  #menuOverlay > *{ flex:0 0 auto; max-width:100%; }
+  .menu-snake{ position:relative; width:100%; max-width:540px;
+    height:clamp(84px,13dvh,118px); min-height:84px; }
+  .menu-snake canvas{ position:absolute; inset:0; display:block; width:100%; height:100%; }
   .overlay h1{
     margin:0; font-size:clamp(30px,7vw,46px); font-weight:900; letter-spacing:.06em; line-height:1.15;
     background:linear-gradient(90deg,var(--cyan),var(--green) 40%,var(--gold) 75%,var(--pink));
@@ -183,6 +194,8 @@
   .id-row input:disabled{ opacity:.65; }
   .account-bar{ display:flex; align-items:center; justify-content:center; gap:9px;
     margin-top:6px; font-size:13px; font-weight:800; color:var(--green); line-height:1.4; }
+  #accountStatus{ flex:1 1 auto; min-width:0; text-align:left; }
+  .account-bar button{ flex:0 0 auto; }
   .account-bar[hidden]{ display:none; }
   .account-bar.local{ color:var(--gold); }
   .account-bar button{ min-height:32px; border:1.5px solid var(--line); background:rgba(13,20,46,.85);
@@ -864,7 +877,12 @@
     .overlay .btn-row .btn{
       flex:1 1 0; min-width:0; padding:10px 6px; font-size:15px; white-space:nowrap; }
     .overlay .btn-row .btn.ghost{ font-size:13.5px; padding:10px 4px; }
-    .menu-hint{ font-size:11.5px !important; line-height:1.55; }
+    .menu-hint{ display:none; }
+    #menuOverlay{ gap:7px; padding:10px 12px; }
+    .menu-snake{ height:clamp(72px,11dvh,96px); min-height:72px; }
+    .menu-desc{ font-size:12px; line-height:1.5; }
+    .account-bar{ font-size:12px; margin-top:5px; gap:7px; }
+    .account-bar button{ min-height:30px; padding:2px 9px; font-size:11.5px; }
     .menu-daily-note{ font-size:12px !important; }
     #overOverlay .big-score{ font-size:clamp(34px,9.5vw,46px); }
     /* 結算統計標籤/數字上下排，大數字不被省略號裁切 */
@@ -918,6 +936,9 @@
     .overlay h1{ font-size:34px; }
     .overlay p{ font-size:13.5px; }
     #choiceOverlay{ gap:10px; }
+    #menuOverlay{ gap:7px; }
+    #menuOverlay h1{ font-size:32px; }
+    #menuOverlay .menu-desc{ font-size:12.5px; line-height:1.5; }
   }
   /* 矮螢幕（≤760 高，含 360×640）：再壓一級，保證各畫面不捲動不裁切 */
   @media (max-width:900px) and (max-height:760px){
@@ -945,6 +966,10 @@
     .mode-card h3, .diff-card h3{ margin-bottom:4px; }
     .mode-card .seg button, .diff-card .seg button{ min-height:38px; }
     #menuOverlay{ gap:4px; padding:7px 12px; }
+    .menu-snake{ height:60px; min-height:60px; }
+    body.battle-sel .menu-snake{ height:50px; min-height:50px; }
+    #menuOverlay .menu-entries button{ min-height:36px; }
+    #menuOverlay .btn{ min-height:42px; }
     #choiceOverlay{ gap:4px; padding:8px 10px; }
     #choiceOverlay h2{ font-size:18px; }
     #choiceOverlay p{ font-size:10px; line-height:1.35; }
@@ -967,6 +992,10 @@
     .modal h4{ margin:8px 0 5px; }
   }
   /* 矮橫屏：一屏塞不下方向鍵，回到可捲動、棋盤以高度為準，不縮成小方塊 */
+  @media (max-width:900px) and (max-height:600px){
+    .menu-snake{ height:52px; min-height:52px; }
+    #menuOverlay h1{ font-size:23px; }
+  }
   @media (max-width:900px) and (max-height:500px){
     body.in-game, body[data-state="menu"], body[data-state="over"]{ overflow:auto; }
     body.in-game .wrap, body[data-state="menu"] .wrap, body[data-state="over"] .wrap{ height:auto; }
@@ -993,6 +1022,69 @@
   }
   @media (pointer:coarse) and (min-width:901px){ .pad{ display:block; } }
   @media (prefers-reduced-motion: reduce){ .btn,.seg button,.toast,.banner,.skill-card{ transition:none; } }
+
+  /* ---------- 主選單真正一屏（手機，含宿主工具列吃掉的高度） ----------
+     實機回報：每日挑戰那行被裁、要滑才看得到全貌。宿主 App 上下
+     工具列讓實際可見高比 viewport 矮約 100px，所以不能只靠
+     max-height 媒體查詢分級——主選單在所有手機高度一律用緊湊版：
+     計分板壓成標籤與數字同行的小字兩列、通知條不占高（toast 疊在
+     計分板下緣顯示）、說明文字隱藏、蛇預覽縮小、入口按鈕更扁、
+     模式/難度卡壓扁。360×640 與 390×700 都完整一屏不捲動，
+     每日挑戰列與下方模式/難度同時可見。 */
+  @media (max-width:900px){
+    body[data-state="menu"] .wrap{ padding-top:5px; }
+    body[data-state="menu"] .hud{ padding:5px 4px 4px; margin-bottom:5px; row-gap:2px; }
+    body[data-state="menu"] .stat{
+      flex-direction:row; align-items:baseline; gap:5px; padding:0 8px; }
+    body[data-state="menu"] .stat.score{ padding-left:10px; }
+    body[data-state="menu"] .stat .label{ font-size:10px; }
+    body[data-state="menu"] .stat.score .value{ font-size:21px; line-height:1.15; }
+    body[data-state="menu"] .lives{ font-size:17px; line-height:1.15; }
+    body[data-state="menu"] .stat.level .value,
+    body[data-state="menu"] .stat.combo .value{ font-size:17px; line-height:1.15; }
+    body[data-state="menu"] .level-bar, body[data-state="menu"] .combo-bar{ display:none; }
+    body[data-state="menu"] .stat.best, body[data-state="menu"] .stat.coins{
+      padding-top:3px; }
+    body[data-state="menu"] .stat.best .value,
+    body[data-state="menu"] .stat.coins .value{ font-size:12.5px; }
+    /* 通知條不占版面高；toast/banner 疊在計分板下緣短暫顯示 */
+    body[data-state="menu"] .notice-bar{ height:0; margin-bottom:0; z-index:20; }
+    /* toast 下移到選單卡上緣，不遮計分板第二列的金幣標籤 */
+    body[data-state="menu"] .toast, body[data-state="menu"] .banner{ top:17px; }
+    body[data-state="menu"] .stage{ gap:6px; }
+    body[data-state="menu"] .side{ gap:6px; }
+    body[data-state="menu"] .mode-card, body[data-state="menu"] .diff-card{
+      padding:5px 8px 6px; }
+    body[data-state="menu"] .mode-card h3, body[data-state="menu"] .diff-card h3{
+      margin-bottom:3px; font-size:10px; }
+    body[data-state="menu"] .mode-card .seg button,
+    body[data-state="menu"] .diff-card .seg button{
+      min-height:34px; padding:4px 1px; font-size:12.5px; }
+    body[data-state="menu"] .ai-count-row{ margin-top:5px; }
+    body[data-state="menu"] #aiCountSeg button{ min-height:32px; }
+    /* 內容均勻分布填滿卡片：高螢幕不上下留大片空白，矮螢幕自動收緊 */
+    #menuOverlay{ gap:5px; padding:8px 12px; overflow:hidden;
+      justify-content:space-evenly; }
+    #menuOverlay .menu-snake{ height:clamp(48px,7dvh,64px); min-height:48px; }
+    body.battle-sel #menuOverlay .menu-snake{ height:44px; min-height:44px; }
+    #menuOverlay h1{ font-size:27px; line-height:1.1; }
+    #menuOverlay .menu-desc, #menuOverlay .menu-hint{ display:none; }
+    #menuOverlay .id-row input{ height:39px; font-size:16px; }
+    #menuOverlay .id-hint{ font-size:11px; line-height:1.4; margin-top:3px; }
+    #menuOverlay .account-bar{ margin-top:3px; font-size:11.5px; }
+    #menuOverlay .account-bar button{ min-height:28px; padding:2px 9px; }
+    #menuOverlay .btn{ min-height:42px; padding:8px 6px; font-size:16px; }
+    #menuOverlay .btn.ghost{ padding:8px 4px; font-size:15px; }
+    #menuOverlay .menu-entries{ gap:5px; }
+    #menuOverlay .menu-entries button{
+      min-height:36px; padding:5px 1px; font-size:12px; }
+    #menuOverlay .menu-daily-note{
+      font-size:11.5px !important; line-height:1.4 !important; }
+  }
+  /* 矮橫屏維持可捲動（覆蓋上方 overflow:hidden） */
+  @media (max-width:900px) and (max-height:500px){
+    #menuOverlay{ overflow-y:auto; }
+  }
 </style>
 </head>
 <body data-state="menu">
@@ -1042,8 +1134,9 @@
         </div>
 
         <div class="overlay" id="menuOverlay">
+          <div class="menu-snake" role="img" aria-label="目前裝備的蛇造型預覽"><canvas id="menuSnakeCanvas"></canvas></div>
           <h1>霓虹貪食蛇</h1>
-          <p class="menu-desc">六種模式（AI 對戰可選 1–5 名對手）、縮圈毒圈、升級技能四選一（可融合／進化）。<br>吃各式果實賺金幣，買皮膚、解成就、衝排行榜。</p>
+          <p class="menu-desc">六種模式（AI 對戰 1–5 名對手）、縮圈毒圈、升級技能四選一（可融合／進化）；吃果實賺金幣，買皮膚、解成就、衝排行榜。</p>
           <div class="id-field" id="idField">
             <div class="id-row">
               <label for="playerIdInput">玩家 ID</label>
@@ -1055,7 +1148,7 @@
                      autocomplete="current-password" enterkeyhint="go"
                      placeholder="4位密碼" aria-describedby="idHint idError" />
             </div>
-            <div class="id-hint" id="idHint">自訂 4 位數密碼綁定 ID：新 ID 自動註冊、舊 ID 登入，金幣／成就／皮膚長期保存；不想綁定就按「訪客」，資料不會長期保存，排行榜會以「ID（訪客）」登錄，不會跟帳號 ID 混在一起</div>
+            <div class="id-hint" id="idHint">4 位數密碼綁定 ID：新 ID 自動註冊、舊 ID 登入，進度長期保存；按「訪客」不綁定，排行榜以「ID（訪客）」登錄</div>
             <div class="account-bar" id="accountBar" hidden>
               <span id="accountStatus"></span>
               <button type="button" id="logoutBtn">登出／切換帳號</button>
@@ -1076,7 +1169,7 @@
             <button data-panel="legend">📖 圖鑑</button>
           </div>
           <p class="menu-daily-note" id="menuDailyNote" hidden></p>
-          <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）<br>先登入（或訪客），選好模式再按「開始遊戲」開局</p>
+          <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）</p>
         </div>
 
         <div class="overlay" id="pauseOverlay" hidden>
@@ -8548,6 +8641,108 @@ function drawPowerGlyph(id, cx, cy, r, color, cell, c){
   c.restore();
 }
 
+/* ---------- 主選單造型預覽蛇（標題上方，填滿面板剩餘高度） ----------
+   與商店預覽同一套繪製：目前裝備的皮膚＋頭飾＋拖尾＋果實包，
+   換裝回主選單立刻反映。約 30fps 節流、畫布小，不增加遊玩負擔；
+   容器被壓到太矮（矮橫屏）時直接不畫。 */
+var lastMenuSnakeT = 0, menuSnakeStaticKey = "";
+function drawMenuSnake(t){
+  var cv = $("menuSnakeCanvas");
+  if(!cv) return;
+  var w = cv.clientWidth, h = cv.clientHeight;
+  if(w < 120 || h < 36) return;
+  var reduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced){
+    /* 減少動態：只畫一張靜態圖，尺寸/裝備變了才重畫 */
+    var key = w + "x" + h + wallet.skin + wallet.head + wallet.trail;
+    if(key === menuSnakeStaticKey) return;
+    menuSnakeStaticKey = key; t = 900;
+  }
+  var scale = PERF.tier === 0 ? 2 : 1.5;
+  if(cv.width !== Math.round(w*scale) || cv.height !== Math.round(h*scale)){
+    cv.width = Math.round(w*scale); cv.height = Math.round(h*scale);
+  }
+  var c = cv.getContext("2d");
+  c.setTransform(scale,0,0,scale,0,0);
+  c.clearRect(0,0,w,h);
+  PERF.shopFx = true;
+  var skin = skinDef(wallet.skin);
+  /* 柔和光暈底座，讓預覽區像展示舞台而非空白 */
+  var glow = c.createRadialGradient(w/2,h/2,10,w/2,h/2,w*.52);
+  glow.addColorStop(0,"rgba(34,211,238,.16)");
+  glow.addColorStop(.6,"rgba(167,139,250,.08)");
+  glow.addColorStop(1,"rgba(0,0,0,0)");
+  c.fillStyle = glow; c.fillRect(0,0,w,h);
+  /* 漂浮小光點（固定種子位置，隨時間輕浮） */
+  for(var si=0; si<14; si++){
+    var sx = ((si*97) % 100)/100*w, sy = ((si*57) % 100)/100*h
+      + Math.sin(t/900 + si*1.7)*3;
+    c.globalAlpha = .25 + .2*Math.sin(t/700 + si*2.3);
+    c.fillStyle = si%3 ? "#a5f3fc" : "#fbcfe8";
+    c.beginPath(); c.arc(sx, sy, si%4 ? 1.4 : 2.2, 0, Math.PI*2); c.fill();
+  }
+  c.globalAlpha = 1;
+  var cell = Math.max(17, Math.min(38, h*.48));
+  /* 振幅留頭飾高度，蛇頭擺到最高點也不裁切 */
+  var amp = Math.max(4, Math.min(h*.18, h/2 - cell*.78));
+  var x1 = w - cell*1.15, x0 = Math.max(cell*2.4, w*.19);
+  /* 節距約 0.85 格（同商店預覽）：太疏 drawBodyPath 會斷開蛇身 */
+  var n = Math.max(13, Math.min(26, Math.round((x1-x0)/(cell*.85)) + 1));
+  var cy = h/2 + cell*.1, pts = [];
+  for(var i=0;i<n;i++){
+    var f = i/(n-1);
+    pts.push({ x:x0 + (x1-x0)*f, y:cy + Math.sin(f*5.2 - t/260)*amp });
+  }
+  /* 拖尾粒子（與遊戲內同顆數 8/11/13/16、出生全亮尾端淡出） */
+  var trail = shopItem("trail", wallet.trail);
+  if(trail.id !== "none"){
+    var tTier = trail.rarity === "legend" ? 3 : trail.rarity === "epic" ? 2
+              : trail.rarity === "rare" ? 1 : 0;
+    var pCount = TRAIL_ALIVE[tTier];
+    for(var pi=0; pi<pCount; pi++){
+      var prog = ((pi*(74/pCount) + t*.045) % 74) / 74;
+      var px = pts[0].x - cell*.45 - prog*cell*1.9;
+      var py = pts[0].y + Math.sin(pi*2.1 + t/300)*cell*.55*prog
+             - (trail.shape === "bubble" || trail.shape === "flame" ? prog*cell*.6 : 0)
+             + (trail.shape === "petal" || trail.shape === "snow" ? prog*cell*.45 : 0);
+      c.save();
+      c.globalAlpha = Math.min(1, 1.25 - prog*1.25);
+      var pColor = trail.color || ("hsl(" + ((t*.12 + pi*24) % 360) + ",95%,68%)");
+      if(trail.id === "phoenix") pColor = ["#fb7185","#f97316","#fbbf24"][pi%3];
+      drawParticleShape(c, { x:px/24, y:py/24, color:pColor, shape:trail.shape,
+        trail:1, rot:t/600+pi, r:(3.6+tTier*.55)*(1.15-prog*.4)*(cell/27) }, 24);
+      c.restore();
+    }
+  }
+  drawBodyPath(c, pts, cell, skin, t, 1, true);
+  var head = pts[n-1];
+  var hvx = head.x - pts[n-2].x, hvy = head.y - pts[n-2].y;
+  var hvl = Math.hypot(hvx, hvy) || 1;
+  drawSnakeHead(c, head.x, head.y, cell, { x:hvx/hvl, y:hvy/hvl }, skin, t,
+    { headStyle:wallet.head, neck:pts[n-2] });
+  /* 兩顆果實點綴（果實包風格同步） */
+  var pack = shopItem("fruit", wallet.fruitPack);
+  [[Math.max(24, cell*.8), h*.32, "#fb4d6d"],
+   [w-Math.max(24, cell*.8), h*.76, "#a855f7"]].forEach(function(pos,fi){
+    var bob = Math.sin(t/300 + fi*2.4)*2.5, r = cell*.34;
+    c.save();
+    c.fillStyle = pos[2]; c.shadowColor = pos[2]; c.shadowBlur = perfShadow(10);
+    c.beginPath(); c.arc(pos[0], pos[1]+bob, r, 0, Math.PI*2); c.fill();
+    c.shadowBlur = perfShadow(0); c.fillStyle = "#34d399";
+    c.beginPath();
+    c.ellipse(pos[0]+r*.45, pos[1]-r*1.05+bob, r*.62, r*.3, -.6, 0, Math.PI*2);
+    c.fill();
+    c.fillStyle = "rgba(255,255,255,.75)";
+    c.beginPath();
+    c.ellipse(pos[0]-r*.35, pos[1]-r*.3+bob, r*.28, r*.44, -.5, 0, Math.PI*2);
+    c.fill();
+    c.restore();
+    drawFruitStyle(c, pos[0], pos[1]+bob, cell*.92, pack, t, fi*3+1);
+  });
+  PERF.shopFx = false;
+}
+
 /* ---------- 主迴圈 ---------- */
 var lastDrawTs = 0;
 function frame(ts){
@@ -8616,6 +8811,11 @@ function frame(ts){
     lastDrawTs = ts;
     vsDraw(ts);
     return;
+  }
+  /* 主選單造型預覽蛇：約 30fps，面板（商店等）開啟時停畫省效能 */
+  if(state === "menu" && $("modalBack").hidden && ts - lastMenuSnakeT >= 33){
+    lastMenuSnakeT = ts;
+    drawMenuSnake(ts);
   }
   var covered = state === "menu" || state === "paused" ||
                 state === "choice" || state === "over" ||
