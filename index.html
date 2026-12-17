@@ -4,11 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
+<meta name="app-build" content="v45" />
 <link rel="icon" href="data:," />
 <title>霓虹貪食蛇</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Fira+Code:wght@600;700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root{
@@ -16,9 +17,10 @@
     --text:#e8ecff; --dim:#8b96c4; --cyan:#22d3ee; --pink:#f472b6;
     --green:#34d399; --gold:#fbbf24; --red:#fb7185; --violet:#a78bfa;
     --frame-a:#22d3ee; --frame-b:#a78bfa; --frame-c:#f472b6;
-    /* 數字一律等寬字體：Orbitron 無 tabular 數字，1 與 8 寬度不同、
-       位數一變整串跳動錯位；JetBrains Mono 每字同寬，千分位也對齊 */
-    --num:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    /* 數字一律等寬字體：每字同寬，位數變化不跳動、千分位對齊。
+       用 Fira Code：0 預設帶斜線，與 8/6/9 一眼可分（舊 JetBrains Mono
+       的 0 中間只有一點，小字加發光時糊成 8）。 */
+    --num:"Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   html,body{ margin:0; padding:0; }
   body{
@@ -57,9 +59,9 @@
     font-size:11px; letter-spacing:.14em; color:var(--dim); font-weight:700; white-space:nowrap;
   }
   .stat .value{
-    font-family:var(--num); font-weight:800; letter-spacing:-.02em;
+    font-family:var(--num); font-weight:700; letter-spacing:0;
     font-size:17px; line-height:1.3; white-space:nowrap;
-    /* overflow 不可 hidden：Orbitron 字面高（ascent+descent 約 1.46em）大於
+    /* overflow 不可 hidden：數字字面高（ascent+descent）大於
        line-height，hidden 會把數字上下與千分位逗號裁掉（360 結算實測裁 7px）。
        寬度由 fitHudText 實測縮字保證不超格。 */
     max-width:100%; font-variant-numeric:tabular-nums;
@@ -68,7 +70,8 @@
   /* 固定字級（不隨位數縮放）：大小以 7 位數 1,234,567 能塞進欄寬為準，
      1 位到 7 位數同字級、等寬對齊，數字跳動不忽大忽小 */
   .stat.score .value{ font-size:clamp(25px,3.4vw,33px); line-height:1.12; color:var(--cyan);
-    text-shadow:0 0 16px rgba(34,211,238,.55); }
+    /* 發光收斂：太強會把 0 的斜線糊掉、看起來像 8 */
+    text-shadow:0 0 9px rgba(34,211,238,.45); }
   .stat.level .value{ font-size:clamp(20px,3.4vw,27px); color:var(--violet);
     text-shadow:0 0 14px rgba(167,139,250,.55); }
   .stat.best .value{ color:var(--gold); text-shadow:0 0 12px rgba(251,191,36,.45); }
@@ -110,6 +113,27 @@
   .toast.show, .banner.show{ opacity:1; transform:translate(-50%,-50%) translateY(0); }
   .banner .big{ display:inline; font-size:16px; font-weight:900; letter-spacing:.05em; color:var(--gold); }
   .banner .sub{ display:inline; margin-left:8px; color:var(--text); font-weight:700; font-size:13px; }
+  /* 新版提示：舊快取頁面偵測到伺服器已有新版時出現，按鈕帶版本參數
+     重新整理繞過快取（排行榜/字體修正看不到多半是卡在舊版） */
+  .update-bar{
+    position:fixed; left:50%; transform:translateX(-50%); z-index:60;
+    bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display:flex; align-items:center; gap:10px; max-width:calc(100vw - 24px);
+    background:rgba(38,26,4,.96); border:1.5px solid rgba(251,191,36,.8);
+    border-radius:14px; padding:9px 12px; font-size:13px; font-weight:800;
+    color:var(--text); box-shadow:0 8px 28px rgba(0,0,0,.55);
+  }
+  .update-bar[hidden]{ display:none; }
+  .update-bar button{
+    flex:0 0 auto; border:0; border-radius:9px; padding:7px 13px;
+    background:linear-gradient(90deg,#fbbf24,#f97316); color:#1a1002;
+    font-size:13px; font-weight:900; min-height:36px;
+  }
+  .build-tag{
+    position:absolute; right:10px; bottom:5px; margin:0;
+    font-family:var(--num); font-size:10px; font-weight:600;
+    color:rgba(139,150,196,.75); pointer-events:none;
+  }
 
   /* ---------- Layout ---------- */
   .stage{ display:grid; grid-template-columns:minmax(0,1fr) 308px; gap:16px; align-items:start; }
@@ -175,9 +199,9 @@
   }
   .overlay h2{ margin:0; font-size:clamp(24px,5.5vw,34px); font-weight:900; letter-spacing:.05em; }
   .overlay p{ margin:0; color:var(--dim); font-size:14.5px; line-height:1.65; max-width:440px; }
-  .overlay .big-score{ font-family:var(--num); font-size:clamp(32px,7vw,46px); font-weight:800; color:var(--cyan);
-    font-variant-numeric:tabular-nums; letter-spacing:-.02em;
-    text-shadow:0 0 22px rgba(34,211,238,.65); line-height:1.25; max-width:100%; white-space:nowrap; }
+  .overlay .big-score{ font-family:var(--num); font-size:clamp(32px,7vw,46px); font-weight:700; color:var(--cyan);
+    font-variant-numeric:tabular-nums; letter-spacing:0;
+    text-shadow:0 0 12px rgba(34,211,238,.5); line-height:1.25; max-width:100%; white-space:nowrap; }
   .id-field{ width:min(460px,100%); text-align:left; }
   .id-row{ display:flex; align-items:center; gap:8px; }
   .id-row label{ flex:0 0 auto; font-weight:900; font-size:15px; letter-spacing:.06em; color:var(--text); }
@@ -253,7 +277,7 @@
   }
   .buffer-count[hidden]{ display:none; }
   .buffer-count .num{
-    font-family:"Orbitron","Noto Sans TC",sans-serif; font-weight:800; line-height:1;
+    font-family:var(--num); font-weight:700; line-height:1;
     font-size:clamp(64px,18vw,110px); color:var(--cyan);
     text-shadow:0 0 26px rgba(34,211,238,.8), 0 4px 18px rgba(0,0,0,.7);
   }
@@ -558,8 +582,9 @@
   .rank-table .pid{ font-weight:900; color:var(--text); max-width:7.5em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .rank-table .pid .you{ color:var(--cyan); font-size:11px; font-weight:800; margin-left:4px; }
   /* 分數欄等寬＋靠右：不同位數的個位數與千分位逗號上下對齊 */
-  .rank-table .sc{ font-family:var(--num); font-weight:800; color:var(--cyan);
-    font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+  .rank-table .sc{ font-family:var(--num); font-weight:700; font-size:15px; color:var(--cyan);
+    font-variant-numeric:tabular-nums; letter-spacing:.01em;
+    text-align:right; white-space:nowrap; }
   .rank-table th:nth-child(3), .rank-table td.col-level,
   .rank-table td.col-kills{ text-align:right; font-variant-numeric:tabular-nums; }
   @media (max-width:520px){
@@ -630,7 +655,7 @@
   .quest .claim .rw{ display:block; color:var(--gold); font-weight:900; font-size:12.5px; margin-bottom:4px; }
   .menu-entries button .dot{ color:var(--gold); }
   .entry-grid button .claimable{ color:var(--gold); font-weight:900; }
-  .room-code{ font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:34px; font-weight:800;
+  .room-code{ font-family:var(--num); font-size:34px; font-weight:700;
     letter-spacing:.22em; color:var(--gold); text-shadow:0 0 18px rgba(251,191,36,.6);
     text-align:center; margin:6px 0; }
   .room-status{ text-align:center; color:var(--dim); font-size:13.5px; line-height:1.7; margin:8px 0; }
@@ -638,7 +663,7 @@
   .room-join-row{ display:flex; gap:8px; margin:10px 0; }
   .room-join-row input{ flex:1; min-width:0; height:50px; border-radius:13px; padding:0 12px;
     border:1.5px solid var(--line); background:rgba(8,12,28,.92); color:var(--text);
-    font-family:"Orbitron","Noto Sans TC",sans-serif; font-size:19px; font-weight:800;
+    font-family:var(--num); font-size:19px; font-weight:700;
     letter-spacing:.18em; text-align:center; text-transform:uppercase; outline:none; }
   .room-join-row input:focus{ border-color:var(--cyan); box-shadow:0 0 16px rgba(34,211,238,.45); }
   .room-actions{ display:flex; flex-direction:column; gap:9px; margin-top:10px; }
@@ -1096,6 +1121,7 @@
   <div class="notice-bar" aria-live="polite">
     <div class="toast" id="toast" role="status"></div>
     <div class="banner" id="banner"><span class="big" id="bannerBig"></span><span class="sub" id="bannerSub"></span></div>
+    <div class="update-bar" id="updateBar" hidden role="alert"><span id="updateText"></span><button type="button" id="updateReload">重新整理</button></div>
   </div>
 
   <div class="versus-bar" id="versusBar" hidden aria-live="polite">
@@ -1161,6 +1187,7 @@
           </div>
           <p class="menu-daily-note" id="menuDailyNote" hidden></p>
           <p class="menu-hint" style="font-size:12.5px">方向鍵 / WASD 移動 · 空白鍵加速 · P 暫停<br>手機：滑動或螢幕方向鍵（中間暫停、右下加速）</p>
+          <p class="build-tag" id="buildTag" title="目前版本">v45</p>
         </div>
 
         <div class="overlay" id="pauseOverlay" hidden>
@@ -1955,6 +1982,31 @@ function fetchTimeout(url, opts){
   }, function(e){ clearTimeout(timer); throw e; });
 }
 /* ---------- 排行榜送出佇列（localStorage 待送，下次開頁補送） ---------- */
+var APP_BUILD = "v45";
+var buildCheckAt = 0, buildUpdateShown = false;
+/* 版本快取檢查：只抓頁面開頭（Range）比對 app-build，伺服器已有新版
+   而本頁是舊快取時跳提示、按鈕帶 ?v= 重新整理繞過快取。抓不到/
+   無標記（artifact 預覽等）就安靜略過，不打擾遊玩。 */
+function checkBuildUpdate(){
+  var now = Date.now();
+  if(buildUpdateShown || now - buildCheckAt < 300000) return;
+  if(!/^https?:$/.test(location.protocol)) return;
+  buildCheckAt = now;
+  fetchTimeout(location.pathname + "?_build=" + now,
+      { cache:"no-store", headers:{ "Range":"bytes=0-2047" } })
+    .then(function(r){ return r.ok ? r.text() : ""; })
+    .then(function(txt){
+      var m = txt && txt.match(/name="app-build" content="(v\d+)"/);
+      if(!m || m[1] === APP_BUILD) return;
+      buildUpdateShown = true;
+      $("updateText").textContent = "有新版 " + m[1] + "（目前 " + APP_BUILD +
+        "），重新整理後排行榜與數字才是最新版";
+      $("updateBar").hidden = false;
+      $("updateReload").onclick = function(){
+        location.replace(location.pathname + "?v=" + m[1]);
+      };
+    }).catch(function(){});
+}
 var RANK_QUEUE_KEY = "neonSnakeRankQueueV1";
 var rankQueue = [], rankFlushing = false, rankRetryTimer = null,
     rankRetryMs = 5000, rankWarnedAt = 0;
@@ -1984,6 +2036,38 @@ function rankBaseName(name){
   name = String(name || "");
   return name.slice(-GUEST_SUFFIX.length) === GUEST_SUFFIX
     ? name.slice(0, -GUEST_SUFFIX.length) : name;
+}
+function rankNameKey(name){ return rankBaseName(name).toLowerCase(); }
+/* 已登入帳號同名的待送筆一律正名為帳號成績（不標訪客）：舊版誤標
+   guest 的同名筆（例如登入玩的 67 萬分被標訪客）登入後自動修正，
+   補上 pin 送出驗證得過；本機榜上同名訪客列也同步正名，畫面不再
+   出現「自己明明登入、排行榜卻顯示訪客」。 */
+function normalizeQueueForAccount(){
+  if(typeof account === "undefined" || !account.name ||
+     (account.mode !== "account" && account.mode !== "local")) return false;
+  var key = account.name.toLowerCase(), changed = false;
+  rankQueue.forEach(function(e){
+    if(rankNameKey(e.name) !== key) return;
+    if(e.guest) e.normalizedFromGuest = true;
+    if(e.guest || e.name !== account.name ||
+       !/^\d{4}$/.test(String(e.pin || ""))){
+      e.guest = false; e.name = account.name;
+      e.pin = String(account.pin || e.pin || "");
+      changed = true;
+    }
+    var local = localRankEntry(e.runId);
+    if(local && (local.guest || local.id !== account.name)){
+      local.guest = false; local.id = account.name;
+      local.baseId = account.name;
+    }
+  });
+  leaderboard.forEach(function(e){
+    if(e.guest && rankNameKey(e.id) === key){
+      e.guest = false; e.id = account.name; e.baseId = account.name;
+    }
+  });
+  if(changed) saveRankQueue();
+  return changed;
 }
 function loadRankQueue(){
   try{
@@ -2162,11 +2246,52 @@ function fetchRankCat(cat, period){
       });
       rankServer[key] = { list:list, at:Date.now() };
       rankServerState[key] = "ok";
+      normalizeQueueForAccount();
+      pruneQueueAgainstServer(cat, list);
       return list;
     }).catch(function(err){
       rankServerState[key] = "error";
       throw err;
     });
+}
+/* 寬鬆比對（同名＋同分＋同模式/難度，不看等級/長度）：雲端已有
+   帳號列、本機還留著同名同分的訪客待送筆時，兩者是同一局的
+   重複紀錄——舊版嚴格比對（等級/長度也要全同）清不掉，才會
+   帳號列與「ID（訪客）」列同時出現。 */
+function rankLooseSameEntry(a, b){
+  return rankNameKey(a.name || a.id) === rankNameKey(b.id || b.name) &&
+    Number(a.score) === Number(b.score) &&
+    (a.mode || a.modeKey) === (b.modeKey || b.mode) &&
+    ((a.diff || a.diffKey || "") === (b.diffKey || b.diff || "") ||
+     (a.mode || a.modeKey) === "daily");
+}
+/* 主動清理：雲端榜抓回來後，把與雲端同名同分同模式的本機待送
+   訪客筆（及正名後與雲端帳號列重複的筆、曾送出但回應遺失的筆）
+   直接從佇列與本機榜移除，不只在顯示時合併——否則每次開頁它都
+   還在、還可能被補送成一筆真的訪客成績。從未送出的帳號新成績
+   不清（同分重打是合法新紀錄，照常送出）。 */
+function pruneQueueAgainstServer(cat, list){
+  if(!list || !list.length || !rankQueue.length) return 0;
+  var removed = [];
+  rankQueue = rankQueue.filter(function(e){
+    if(e.provisional || rankCatOf(e) !== cat) return true;
+    if(!e.guest && !e.attemptedAt && !e.normalizedFromGuest) return true;
+    var hit = null;
+    for(var i=0;i<list.length;i++)
+      if(rankLooseSameEntry(e, list[i])){ hit = list[i]; break; }
+    if(!hit) return true;
+    var local = localRankEntry(e.runId);
+    if(local && local.latest) hit.latest = true; /* 金框轉到雲端列 */
+    removed.push(e.runId);
+    return false;
+  });
+  if(removed.length){
+    leaderboard = leaderboard.filter(function(e){
+      return removed.indexOf(e.runId) < 0;
+    });
+    saveRankQueue();
+  }
+  return removed.length;
 }
 function rankSameEntry(a, b){
   /* 身分標記（guest）不參與比對：雲端已有同名（去後綴）同分同模式/
@@ -2187,12 +2312,14 @@ function submitRankEntry(entry, keepalive){
   /* 送出前身分把關：帶 pin 的筆一律帳號身分；非訪客但缺 pin、
      且目前登入的正是這個 ID 時補上 pin，確保伺服器驗證得過、
      名字不被加「（訪客）」後綴 */
+  normalizeQueueForAccount();
   if(/^\d{4}$/.test(String(entry.pin || ""))) entry.guest = false;
-  if(!entry.guest && !/^\d{4}$/.test(String(entry.pin || "")) &&
+  if(!/^\d{4}$/.test(String(entry.pin || "")) &&
      (account.mode === "account" || account.mode === "local") &&
      account.name &&
-     account.name.toLowerCase() ===
-       rankBaseName(entry.name).toLowerCase()){
+     account.name.toLowerCase() === rankNameKey(entry.name)){
+    if(entry.guest) entry.normalizedFromGuest = true;
+    entry.guest = false;
     entry.name = account.name;
     entry.pin = String(account.pin || "");
   }
@@ -2242,6 +2369,7 @@ function scheduleRankRetry(){
    60 秒），下次開頁/連上網路/開排行榜也會補送。 */
 function flushRankQueue(keepalive){
   if(rankFlushing) return;
+  normalizeQueueForAccount();
   var entry = null;
   for(var i=0;i<rankQueue.length;i++){
     var e = rankQueue[i];
@@ -2251,6 +2379,19 @@ function flushRankQueue(keepalive){
   }
   if(!entry) return;
   rankFlushing = true;
+  /* 訪客筆（或剛正名的筆）送出前先抓雲端榜清理：雲端已有同名同分
+     同模式就直接移除、不再送，避免把已登錄的帳號成績又送成一筆
+     訪客成績。keepalive（關頁補送）不等待查詢，照常直接送。 */
+  var preCheck = (!keepalive && (entry.guest || entry.normalizedFromGuest))
+    ? fetchRankCat(rankCatOf(entry)).catch(function(){ return null; })
+    : Promise.resolve(null);
+  preCheck.then(function(){
+    if(rankQueue.indexOf(entry) < 0){
+      rankFlushing = false;
+      if(panelName === "rank" && !$("modalBack").hidden) renderRank();
+      flushRankQueue(keepalive);
+      return;
+    }
   submitRankEntry(entry, keepalive).then(function(r){
     rankFlushing = false;
     rankRetryMs = 5000;
@@ -2295,10 +2436,12 @@ function flushRankQueue(keepalive){
     }
     scheduleRankRetry();
   });
+  });
 }
 /* 排行榜顯示：雲端前 20 為準，合併本機待送/最新一局（雲端已有
    完全相同成績就不重複列，改把最新/擊殺等本機資訊標上去）。 */
 function mergedEntriesFor(cat, period){
+  normalizeQueueForAccount();
   var key = rankCacheKey(cat, period);
   var server = (rankServer[key] && rankServer[key].list) || [];
   var out = server.map(function(e){ return Object.assign({}, e); });
@@ -2314,7 +2457,9 @@ function mergedEntriesFor(cat, period){
         level:local.level, length:local.length };
       var hit = null;
       for(var i=0;i<out.length;i++)
-        if(rankSameEntry(probe, out[i])){ hit = out[i]; break; }
+        if(rankSameEntry(probe, out[i]) ||
+           (!!local.guest !== !!out[i].guest &&
+            rankLooseSameEntry(probe, out[i]))){ hit = out[i]; break; }
       if(hit){
         /* 雲端已有這一局：併入雲端列，身分/後綴以雲端為準，
            本機筆（哪怕誤標訪客、還在待送）不再另列一列 */
@@ -5048,7 +5193,7 @@ function drawShareCard(){
   c.fillText("本局分數", W / 2, 615);
   var scoreTxt = fmtNum(G.score);
   var scoreSize = scoreTxt.length > 9 ? 104 : scoreTxt.length > 7 ? 128 : 156;
-  c.font = "800 " + scoreSize + "px Orbitron, 'Noto Sans TC', sans-serif";
+  c.font = "700 " + scoreSize + "px 'Fira Code', monospace";
   c.fillStyle = "#22d3ee";
   c.shadowColor = "rgba(34,211,238,.8)"; c.shadowBlur = 40;
   c.fillText(scoreTxt, W / 2, 615 + scoreSize * .92);
@@ -5090,7 +5235,7 @@ function drawShareCard(){
     c.font = "700 29px 'Noto Sans TC', sans-serif";
     c.fillText(cell[0], cx + cw / 2, cy + 42);
     c.fillStyle = "#e8ecff";
-    c.font = "800 44px Orbitron, 'Noto Sans TC', sans-serif";
+    c.font = "700 44px 'Fira Code', monospace";
     c.fillText(cell[1], cx + cw / 2, cy + 94);
   });
   /* 頁尾 */
@@ -10491,7 +10636,7 @@ function vsDraw(ts){
       : Math.ceil(v.startIn / 1000), W / 2, H / 2 - cell);
     c.shadowBlur = 0;
     if(v.over){
-      c.font = "800 " + Math.round(cell * .85) + "px Orbitron, sans-serif";
+      c.font = "700 " + Math.round(cell * .85) + "px 'Fira Code', monospace";
       c.fillStyle = "#fde68a";
       c.fillText(v.players[0].score + " : " + v.players[1].score,
         W / 2, H / 2 + cell * .8);
@@ -10591,7 +10736,7 @@ var panelWasPaused = false;
 var panelName = null;
 function openPanel(name){
   audio(); SFX.click();
-  if(name === "rank"){ rankSel = null; flushRankQueue(); } /* 預設顯示目前選的模式/難度，順便補送待送成績 */
+  if(name === "rank"){ rankSel = null; normalizeQueueForAccount(); flushRankQueue(); checkBuildUpdate(); } /* 預設顯示目前選的模式/難度，順便正名/清理/補送待送成績並檢查新版 */
   if(state === "playing" || state === "buffer"){ pauseGame(); panelWasPaused = true; }
   checkAchievements(); /* 開面板先全掃補發，進度滿格卻未解鎖的畫面不再出現 */
   renderPanel(name);
@@ -11658,7 +11803,8 @@ updateDailySelection();
 syncAccountUI();
 updateHUD();
 loadRankQueue();   /* 上次關頁/切走留下的待送成績先登錄本機榜 */
-flushRankQueue();  /* 並立刻補送雲端，成功提示名次 */
+flushRankQueue();  /* 並立刻補送雲端（訪客筆先查雲端清理同名同分重複） */
+checkBuildUpdate(); /* 舊快取頁面提示重新整理到新版 */
 ensureQuestPeriods(); /* 任務本期起點（跨日/跨週自動重置） */
 checkAchievements(true); /* 開頁即全掃：免費收藏已達標等成就不再等第一個事件 */
 syncQuestBadge();
@@ -11672,7 +11818,7 @@ try{
     toast("⚔️ 收到對戰邀請，房號 " + pendingRoomCode + "，按「加入」開始", 3600);
   }
 }catch(e){}
-/* 視窗變寬/變窄、Orbitron 字體載入完成後，重新量測 HUD 數字避免超格 */
+/* 視窗變寬/變窄、數字字體載入完成後，重新量測 HUD 數字避免超格 */
 window.addEventListener("resize", refitHud);
 window.addEventListener("orientationchange", function(){ setTimeout(refitHud, 60); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(refitHud);
